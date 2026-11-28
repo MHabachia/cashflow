@@ -711,3 +711,22 @@ export const recoveryCodes = sqliteTable(
   },
   (table) => [index("idx_recovery_codes_user").on(table.userId)]
 );
+
+// ==========================================
+// GESPEICHERTE FILTER DER UMSATZLISTE
+// ==========================================
+
+export const savedFilters = sqliteTable(
+  "saved_filters",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    // Bereinigte Abfrage ohne führendes „?“, z. B. "month=all&q=rewe"
+    query: text("query").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [uniqueIndex("idx_saved_filters_user_name").on(table.userId, table.name)]
+);

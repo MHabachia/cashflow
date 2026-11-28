@@ -737,6 +737,23 @@ export const MIGRATIONS: Migration[] = [
       if (!has("renewal_months")) sqlite.exec("ALTER TABLE recurring_expenses ADD COLUMN renewal_months INTEGER;");
     },
   },
+  {
+    id: 13,
+    name: "saved_filters",
+    up: (sqlite) => {
+      // Gespeicherte Ansichten der Umsatzliste (bereinigte Filter-Abfrage)
+      sqlite.exec(`
+        CREATE TABLE IF NOT EXISTS saved_filters (
+          id TEXT PRIMARY KEY NOT NULL,
+          user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          query TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_saved_filters_user_name ON saved_filters(user_id, name);
+      `);
+    },
+  },
 ];
 
 /**

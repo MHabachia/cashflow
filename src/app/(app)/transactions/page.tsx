@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import {
+  savedFilters,
   categories,
   variablePresets,
   bankAccounts,
@@ -64,6 +65,12 @@ export default async function TransactionsPage({
       nextCursor={firstPage.nextCursor}
       availableMonths={listAvailableMonths(user.id, currentMonth)}
       recentTransactions={loadRecentTransactions(user.id)}
+      savedFilters={db
+        .select({ id: savedFilters.id, name: savedFilters.name, query: savedFilters.query })
+        .from(savedFilters)
+        .where(eq(savedFilters.userId, user.id))
+        .orderBy(asc(savedFilters.name))
+        .all()}
       transactions={firstPage.rows}
       categories={userCategories.map((c) => ({
         id: c.id,
