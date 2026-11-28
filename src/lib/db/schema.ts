@@ -239,6 +239,11 @@ export const recurringExpenses = sqliteTable(
     endDate: text("end_date"), // optional YYYY-MM-DD
     nextDueDate: text("next_due_date").notNull(), // YYYY-MM-DD
     lastProcessedDate: text("last_processed_date"), // YYYY-MM-DD
+    // Optionale Vertragsdaten (Kündigungsfrist), siehe src/lib/contract-deadline.ts
+    contractEndDate: text("contract_end_date"), // YYYY-MM-DD, Ende der aktuellen Laufzeit
+    noticePeriodValue: integer("notice_period_value"),
+    noticePeriodUnit: text("notice_period_unit", { enum: ["days", "weeks", "months"] }),
+    renewalMonths: integer("renewal_months"), // verlängert sich automatisch um so viele Monate
     autoBook: integer("auto_book", { mode: "boolean" })
       .notNull()
       .default(true),

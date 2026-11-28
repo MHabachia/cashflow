@@ -11,7 +11,7 @@ import {
 } from "@/lib/db/schema";
 import { and, eq, desc, asc, gte, count } from "drizzle-orm";
 import { loadSplits, sumIncome, summarizeExpenses, toExpenseItems } from "@/lib/aggregation";
-import { formatCents, formatDateDE } from "@/lib/format";
+import { formatCents, formatDateDE, toLocalISODate } from "@/lib/format";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { SavingsGoalsSection } from "@/components/savings/savings-goals-section";
 import {
@@ -46,6 +46,7 @@ import {
 } from "@/lib/forecast";
 import { RECURRING_MATCH_WINDOW_DAYS, shiftIsoDate } from "@/lib/recurring-matching";
 import { getInboxCount } from "@/lib/inbox";
+import { upcomingDeadlines } from "@/lib/contract-deadline";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 const MONTH_NAMES_SHORT = [
@@ -385,6 +386,8 @@ export default async function DashboardPage({
 
   const monthLabel = `${MONTH_NAMES_FULL[selectedMonth - 1]} ${selectedYear}`;
   const activeFixed = userFixed.filter((f) => f.active && f.type === "expense");
+  // Kündigungsfristen, die in den nächsten 30 Tagen enden
+  const dueContracts = upcomingDeadlines(activeFixed, toLocalISODate(now));
 
   // Hauptzahl: im laufenden Monat der freie Betrag nach anstehenden Fixkosten,
   // sonst die Monatsbilanz
@@ -627,6 +630,21 @@ export default async function DashboardPage({
                 }
                 action={{ href: "/recurring", label: "Verwalten" }}
               >
+                {dueContracts.length > 0 && (
+                  <div className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
+                    <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">Bald kündbar</p>
+                    <ul className="mt-1 space-y-0.5">
+                      {dueContracts.map(({ item, status }) => (
+                        <li key={item.id} className="text-xs text-amber-900 dark:text-amber-200 flex justify-between gap-3">
+                          <span className="truncate">{item.name}</span>
+                          <span className="shrink-0 tabular-nums">
+                            bis {formatDateDE(status.deadline)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {activeFixed.length === 0 ? (
                   <EmptyHint action={{ href: "/recurring", label: "Fixkosten anlegen" }}>Noch keine Fixkosten angelegt.</EmptyHint>
                 ) : (

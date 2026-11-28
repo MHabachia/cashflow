@@ -11,7 +11,7 @@ import {
 import { requireUser } from "@/lib/session";
 import { publicErrorMessage } from "@/lib/errors";
 import { userOwnsCategory } from "@/lib/ownership";
-import { firstIssueMessage, idSchema, positiveCentsSchema } from "@/lib/validation";
+import { firstIssueMessage, idSchema, isoDateSchema, positiveCentsSchema } from "@/lib/validation";
 import { addIntervalToDate, processDueRecurringExpenses } from "@/lib/recurring-processor";
 import { todayISO } from "@/lib/format";
 import { and, eq } from "drizzle-orm";
@@ -41,6 +41,33 @@ const recurringSchema = z.object({
   nextDueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   autoBook: z.boolean().default(true),
   active: z.boolean().default(true),
+  // Vertragsdaten: undefined = unverändert lassen, null = entfernen
+  contractEndDate: isoDateSchema.nullable().optional(),
+  noticePeriodValue: z.number().int().min(1, "Die Kündigungsfrist muss mindestens 1 sein.").nullable().optional(),
+  noticePeriodUnit: z.enum(["days", "weeks", "months"]).nullable().optional(),
+  renewalMonths: z
+    .number()
+    .int()
+    .min(1, "Die Verlängerung muss mindestens 1 Monat sein.")
+    .max(36, "Die Verlängerung darf höchstens 36 Monate sein.")
+    .nullable()
+    .optional(),
+}).superRefine((data, ctx) => {
+  const fields = [data.contractEndDate, data.noticePeriodValue, data.noticePeriodUnit];
+  const set = fields.filter((v) => v !== null && v !== undefined).length;
+  if (fields.every((v) => v === undefined) && (data.renewalMonths === undefined || data.renewalMonths === null)) return;
+  if (set !== 0 && set !== 3) {
+    ctx.addIssue({ code: "custom", message: "Für eine Kündigungsfrist bitte Laufzeitende und Frist angeben." });
+    return;
+  }
+  if (set === 0 && data.renewalMonths) {
+    ctx.addIssue({ code: "custom", message: "Eine Verlängerung braucht ein Laufzeitende und eine Kündigungsfrist." });
+    return;
+  }
+  const max = { days: 365, weeks: 52, months: 24 } as const;
+  if (data.noticePeriodUnit && data.noticePeriodValue && data.noticePeriodValue > max[data.noticePeriodUnit]) {
+    ctx.addIssue({ code: "custom", message: "Die Kündigungsfrist ist zu lang (höchstens 365 Tage, 52 Wochen oder 24 Monate)." });
+  }
 });
 
 export type RecurringInput = z.infer<typeof recurringSchema>;
@@ -60,6 +87,13 @@ export async function saveRecurringExpenseAction(input: RecurringInput) {
   if (!userOwnsCategory(user.id, data.categoryId)) {
     return { success: false, error: "Ungültige Kategorie." };
   }
+  // Nur übergebene Vertragsfelder schreiben; andere Aufrufer (z. B. Abo-Vorschläge) lassen sie unberührt
+  const contract = {
+    ...(data.contractEndDate !== undefined ? { contractEndDate: data.contractEndDate } : {}),
+    ...(data.noticePeriodValue !== undefined ? { noticePeriodValue: data.noticePeriodValue } : {}),
+    ...(data.noticePeriodUnit !== undefined ? { noticePeriodUnit: data.noticePeriodUnit } : {}),
+    ...(data.renewalMonths !== undefined ? { renewalMonths: data.renewalMonths } : {}),
+  };
 
   if (data.id) {
     db.update(recurringExpenses)
@@ -76,6 +110,7 @@ export async function saveRecurringExpenseAction(input: RecurringInput) {
         nextDueDate: data.nextDueDate,
         autoBook: data.autoBook,
         active: data.active,
+        ...contract,
       })
       .where(
         and(
@@ -101,6 +136,7 @@ export async function saveRecurringExpenseAction(input: RecurringInput) {
         nextDueDate: data.nextDueDate,
         autoBook: data.autoBook,
         active: data.active,
+        ...contract,
         createdAt: new Date(),
       })
       .run();

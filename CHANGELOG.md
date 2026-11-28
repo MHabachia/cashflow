@@ -7,6 +7,7 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 ## [Unreleased]
 
 ### Added
+- Kündigungsfristen für Fixkosten: optional Laufzeitende, Kündigungsfrist (Tage, Wochen, Monate) und automatische Verlängerung. Die App zeigt „kündbar bis … zum …“ an den Fixkosten, einen Kasten „Bald kündbar“ auf dem Dashboard und schickt 30 Tage vor dem letzten Kündigungstag eine Push-Erinnerung. Enthält Migration 12 (neue, leere Spalten): vor dem Update eine Sicherung anlegen.
 - Gotify-Benachrichtigungen für Releases, CI, Dependabot, gemergte Pull Requests und Issues von Mitwirkenden (`.github/workflows/notify.yml`, Einrichtung in `docs/deployment.md`).
 
 ## [1.4.0] – 2026-11-28
