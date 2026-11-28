@@ -1,4 +1,13 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+/**
+ * Seite aufrufen und warten, bis die Skripte geladen sind. Jeder Test startet
+ * mit leerem Cache; Eingaben vor der Hydration setzt React sonst zurück.
+ */
+async function gotoReady(page: Page, url: string) {
+  await page.goto(url);
+  await page.waitForLoadState("networkidle");
+}
 
 test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
   test("1. Healthcheck-Endpunkt (/api/health) und PWA-Manifest (/manifest.webmanifest) sind erreichbar", async ({
@@ -16,104 +25,107 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     expect(manifestJson.display).toBe("standalone");
   });
 
-  test("2. Login, Dashboard, Schnellerfassung (Variable Vorlage & Neueintrag), Fixkosten & Admin-Panel", async ({
-    page,
-  }) => {
-    // Unauthentifizierter Aufruf leitet auf /login weiter
-    await page.goto("/");
-    await expect(page).toHaveURL(/\/login/);
-    await page.waitForLoadState("domcontentloaded");
+  // Prüft die Anmeldung selbst, daher ohne gespeicherte Sitzung
+  test.describe("ohne Sitzung", () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
 
-    // Login mit Seed-Admin
-    await page.fill('input[type="email"]', "admin@kosten.local");
-    await page.fill('input[type="password"]', "AdminPassword123!");
-    await page.click('button[type="submit"]');
+    test("2. Login, Dashboard, Schnellerfassung (Variable Vorlage & Neueintrag), Fixkosten & Admin-Panel", async ({
+      page,
+    }) => {
+      // Unauthentifizierter Aufruf leitet auf /login weiter
+      await page.goto("/");
+      await expect(page).toHaveURL(/\/login/);
+      await page.waitForLoadState("domcontentloaded");
 
-    // Dashboard lädt mit aktuellem Monat, Fixkosten & Variablen Kosten (erhöhter Timeout für CI-Runner)
-    await expect(page).toHaveURL("/", { timeout: 15000 });
-    await expect(page.getByText("Budgets").first()).toBeVisible();
-    await expect(
-      page.getByText("Fixkosten", { exact: true }).first()
-    ).toBeVisible();
-    await expect(
-      page.getByText("Variable Ausgaben", { exact: true }).first()
-    ).toBeVisible();
+      // Login mit Seed-Admin
+      await page.fill('input[type="email"]', "admin@kosten.local");
+      await page.fill('input[type="password"]', "AdminPassword123!");
+      await page.click('button[type="submit"]');
 
-    // Schnellerfassung über den großen "+"-Button in der Bottom-Navigation öffnen
-    await page.click('button[aria-label="Schnellerfassung öffnen"]');
-    await expect(
-      page.getByText("Vorlagen", { exact: true })
-    ).toBeVisible();
+      // Dashboard lädt mit aktuellem Monat, Fixkosten & Variablen Kosten (erhöhter Timeout für CI-Runner)
+      await expect(page).toHaveURL("/", { timeout: 15000 });
+      await expect(page.getByText("Budgets").first()).toBeVisible();
+      await expect(
+        page.getByText("Fixkosten", { exact: true }).first()
+      ).toBeVisible();
+      await expect(
+        page.getByText("Variable Ausgaben", { exact: true }).first()
+      ).toBeVisible();
 
-    // 1-Tap-Vorlage "Bäcker & Kaffee" antippen und speichern
-    await page.click('button:has-text("Bäcker & Kaffee")');
-    await page.click('button:has-text("Jetzt speichern")');
+      // Schnellerfassung über den großen "+"-Button in der Bottom-Navigation öffnen
+      await page.click('button[aria-label="Schnellerfassung öffnen"]');
+      await expect(
+        page.getByText("Vorlagen", { exact: true })
+      ).toBeVisible();
 
-    // Navigation zu Einträgen (/transactions)
-    // Nur den sichtbaren Link (Kopf-Navigation ist auf dem Handy per CSS ausgeblendet)
-    await page.locator('a[href="/transactions"]:visible').first().click();
-    await expect(page).toHaveURL(/\/transactions/);
-    await expect(page.getByText("Bäcker & Kaffee").first()).toBeVisible();
+      // 1-Tap-Vorlage "Bäcker & Kaffee" antippen und speichern
+      await page.click('button:has-text("Bäcker & Kaffee")');
+      await page.click('button:has-text("Jetzt speichern")');
 
-    // Navigation zu Monatlichen Fixkosten (/recurring)
-    // Nur den sichtbaren Link (Kopf-Navigation ist auf dem Handy per CSS ausgeblendet)
-    await page.locator('a[href="/recurring"]:visible').first().click();
-    await expect(page).toHaveURL(/\/recurring/);
-    await expect(page.getByText("Monatliche Fixkosten").first()).toBeVisible();
-    await expect(page.getByText("Warmmiete Wohnung")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Einnahme", exact: true })).toBeVisible();
-    await expect(
-      page.getByText("Feste Einnahmen (Gehalt & Eingänge)")
-    ).toBeVisible();
+      // Navigation zu Einträgen (/transactions)
+      // Nur den sichtbaren Link (Kopf-Navigation ist auf dem Handy per CSS ausgeblendet)
+      await page.locator('a[href="/transactions"]:visible').first().click();
+      await expect(page).toHaveURL(/\/transactions/);
+      await expect(page.getByText("Bäcker & Kaffee").first()).toBeVisible();
 
-    // Navigation zum dedizierten Banking-Hub (/banking) über Bottom-Nav
-    // Nur den sichtbaren Link (Kopf-Navigation ist auf dem Handy per CSS ausgeblendet)
-    await page.locator('a[href="/banking"]:visible').first().click();
-    await expect(page).toHaveURL(/\/banking/);
-    await expect(page.getByRole("heading", { name: "Konten", exact: true })).toBeVisible();
-    await expect(page.getByText(/^Gesamt · \d+ Konten?$/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Bank verbinden" }).first()).toBeVisible();
+      // Navigation zu Monatlichen Fixkosten (/recurring)
+      // Nur den sichtbaren Link (Kopf-Navigation ist auf dem Handy per CSS ausgeblendet)
+      await page.locator('a[href="/recurring"]:visible').first().click();
+      await expect(page).toHaveURL(/\/recurring/);
+      await expect(page.getByText("Monatliche Fixkosten").first()).toBeVisible();
+      await expect(page.getByText("Warmmiete Wohnung")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Einnahme", exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Feste Einnahmen (Gehalt & Eingänge)")
+      ).toBeVisible();
 
-    // Modal zum Verbinden einer Bank öffnen
-    await page.getByRole("button", { name: "Bank verbinden" }).first().click();
-    await expect(
-      page.getByPlaceholder("Bankname suchen")
-    ).toBeVisible();
-    // Nur sichtbare Treffer: „ING“ steckt sonst auch in „Bank·ing“ der (auf dem Handy versteckten) Kopf-Navigation
-    await expect(page.getByText(/^ING\b/).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByText("C24 Bank").filter({ visible: true }).first()).toBeVisible();
+      // Navigation zum dedizierten Banking-Hub (/banking) über Bottom-Nav
+      // Nur den sichtbaren Link (Kopf-Navigation ist auf dem Handy per CSS ausgeblendet)
+      await page.locator('a[href="/banking"]:visible').first().click();
+      await expect(page).toHaveURL(/\/banking/);
+      await expect(page.getByRole("heading", { name: "Konten", exact: true })).toBeVisible();
+      await expect(page.getByText(/^Gesamt · \d+ Konten?$/)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Bank verbinden" }).first()).toBeVisible();
 
-    // Navigation zum Admin-Panel (/admin)
-    await page.goto("/admin");
-    await expect(
-      page.getByText("Admin-Panel & App-Grundgerüst")
-    ).toBeVisible();
-    await expect(page.getByText("Benutzerkonten verwalten")).toBeVisible();
+      // Modal zum Verbinden einer Bank öffnen
+      await page.getByRole("button", { name: "Bank verbinden" }).first().click();
+      await expect(
+        page.getByPlaceholder("Bankname suchen")
+      ).toBeVisible();
+      // Nur sichtbare Treffer: „ING“ steckt sonst auch in „Bank·ing“ der (auf dem Handy versteckten) Kopf-Navigation
+      await expect(page.getByText(/^ING\b/).filter({ visible: true }).first()).toBeVisible();
+      await expect(page.getByText("C24 Bank").filter({ visible: true }).first()).toBeVisible();
 
-    // Tab-Wechsel zu Branding & App-Einstellungen im Admin-Panel
-    await page.click('button:has-text("Branding & App")');
-    await expect(
-      page.getByText("Branding & Globale App-Konfiguration")
-    ).toBeVisible();
+      // Navigation zum Admin-Panel (/admin)
+      await page.goto("/admin");
+      await expect(
+        page.getByText("Admin-Panel & App-Grundgerüst")
+      ).toBeVisible();
+      await expect(page.getByText("Benutzerkonten verwalten")).toBeVisible();
 
-    // Info-Seite (/info) über Header-Button öffnen und Techstack + API-Routes prüfen
-    // System-Info liegt im Profilmenü
-    await page.click('button[aria-label="Benutzerprofil & Menü öffnen"]');
-    await page.click('a[aria-label="System-Info (nur Admins)"]');
-    await expect(page).toHaveURL(/\/info/);
-    await expect(page.getByText("Techstack & Architektur")).toBeVisible();
-    await expect(page.getByText("API-Endpunkte")).toBeVisible();
-    await expect(page.getByText("GitHub Repository")).toBeVisible();
+      // Tab-Wechsel zu Branding & App-Einstellungen im Admin-Panel
+      await page.click('button:has-text("Branding & App")');
+      await expect(
+        page.getByText("Branding & Globale App-Konfiguration")
+      ).toBeVisible();
+
+      // Info-Seite (/info) über Header-Button öffnen und Techstack + API-Routes prüfen
+      // System-Info liegt im Profilmenü
+      await page.click('button[aria-label="Benutzerprofil & Menü öffnen"]');
+      await page.click('a[aria-label="System-Info (nur Admins)"]');
+      await expect(page).toHaveURL(/\/info/);
+      await expect(page.getByText("Techstack & Architektur")).toBeVisible();
+      await expect(page.getByText("API-Endpunkte")).toBeVisible();
+      await expect(page.getByText("GitHub Repository")).toBeVisible();
+    });
   });
 
   test("3. Löschen in der Umsatzliste blendet die Zeile sofort aus, „Rückgängig“ holt sie zurück", async ({
     page,
   }) => {
-    await page.goto("/login");
-    await page.fill('input[type="email"]', "admin@kosten.local");
-    await page.fill('input[type="password"]', "AdminPassword123!");
-    await page.click('button[type="submit"]');
-    await expect(page).toHaveURL("/", { timeout: 15000 });
+    // Angemeldet über die gespeicherte Sitzung (auth.setup.ts)
+    await gotoReady(page, "/");
+    await expect(page).toHaveURL("/");
 
     // Eigene Buchung mit eindeutigem Text über die Vorlage anlegen
     const description = `E2E Löschtest ${Date.now()}`;
@@ -124,7 +136,7 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     // Dialog schließt erst nach erfolgreichem Speichern
     await expect(page.getByRole("dialog", { name: "Buchung erfassen" })).toBeHidden({ timeout: 10000 });
 
-    await page.goto("/transactions");
+    await gotoReady(page, "/transactions");
     const text = page.getByText(description, { exact: true });
     await expect(text).toBeVisible();
     // Jede Zeile hat einen eigenen „Löschen“-Button (auf dem Handy erst nach „Aktionen anzeigen“ sichtbar);
@@ -141,37 +153,32 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
   });
 
   test("4. Suche und Monatsfilter der Umsatzliste laufen über die Adresse und den Server", async ({ page }) => {
-    await page.goto("/login");
-    await page.fill('input[type="email"]', "admin@kosten.local");
-    await page.fill('input[type="password"]', "AdminPassword123!");
-    await page.click('button[type="submit"]');
-    await expect(page).toHaveURL("/", { timeout: 15000 });
+    // Angemeldet über die gespeicherte Sitzung (auth.setup.ts)
+    await gotoReady(page, "/");
+    await expect(page).toHaveURL("/");
 
     // Seed-Buchung „Frischeinkauf & Getränke“ über alle Monate suchen
-    await page.goto("/transactions?month=all");
+    await gotoReady(page, "/transactions?month=all");
     await page.fill('input[placeholder^="Suche nach"]', "frischeinkauf");
     await expect(page).toHaveURL(/q=frischeinkauf/, { timeout: 5000 });
     await expect(page.getByText("Frischeinkauf & Getränke").first()).toBeVisible();
     await expect(page.getByText("Bäcker & Kaffee")).toHaveCount(0);
 
     // Direkter Aufruf mit Filtern in der Adresse liefert dasselbe Ergebnis
-    await page.goto("/transactions?month=all&q=frischeinkauf");
+    await gotoReady(page, "/transactions?month=all&q=frischeinkauf");
     await expect(page.getByText("Frischeinkauf & Getränke").first()).toBeVisible();
     await expect(page.getByText("Bäcker & Kaffee")).toHaveCount(0);
   });
 
   test("5. Dialoge: Fokus, Escape und App-Rückfrage statt Browser-confirm", async ({ page }) => {
-    // Ein Login für beide Prüfungen: Die Anmeldung ist auf 5 Versuche pro Minute begrenzt (#57)
     const browserDialogs: string[] = [];
     page.on("dialog", (d) => {
       browserDialogs.push(d.message());
       void d.dismiss();
     });
-    await page.goto("/login");
-    await page.fill('input[type="email"]', "admin@kosten.local");
-    await page.fill('input[type="password"]', "AdminPassword123!");
-    await page.click('button[type="submit"]');
-    await expect(page).toHaveURL("/", { timeout: 15000 });
+    // Angemeldet über die gespeicherte Sitzung (auth.setup.ts)
+    await gotoReady(page, "/");
+    await expect(page).toHaveURL("/");
 
     // Dialog: Fokus im Dialog, Escape schließt, Fokus zurück auf dem Auslöser
     const trigger = page.getByRole("button", { name: /Dashboard anpassen|Anpassen/ }).first();
