@@ -184,7 +184,7 @@ describe("Manuelle Zuordnung wird von Erkennung und Regeln respektiert", async (
         INSERT INTO categories (id, user_id, name, type, created_at) VALUES ('c', 'a', 'X', 'expense', 1);
         INSERT INTO transactions (id, user_id, category_id, type, cost_type, amount_cents, date, description, payment_method, created_at, updated_at)
           VALUES ('t', 'a', 'c', 'expense', 'variable', 1, '2026-01-01', 'x', 'card', 1, 1);`);
-      assert.deepEqual(runMigrations(conn, MIGRATIONS), [11]);
+      assert.deepEqual(runMigrations(conn, MIGRATIONS.filter((m) => m.id <= 11)), [11]);
       const r = conn.prepare("SELECT manually_classified FROM transactions WHERE id = 't'").get() as { manually_classified: number };
       assert.equal(r.manually_classified, 0, "bestehende Buchungen sind nicht gekennzeichnet");
       // Erneuter Lauf der Migration (z. B. nach Wiederherstellung) scheitert nicht

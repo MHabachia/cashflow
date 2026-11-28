@@ -45,6 +45,11 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import {
+  CONTRACT_REMINDER_DAYS,
+  contractStatus,
+  type NoticePeriodUnit,
+} from "@/lib/contract-deadline";
 
 export interface FixedCostRow {
   id: string;
@@ -61,6 +66,30 @@ export interface FixedCostRow {
   lastProcessedDate: string | null;
   autoBook: boolean;
   active: boolean;
+  contractEndDate: string | null;
+  noticePeriodValue: number | null;
+  noticePeriodUnit: NoticePeriodUnit | null;
+  renewalMonths: number | null;
+}
+
+/** „kündbar bis …“ an einer Fixkosten-Zeile; hervorgehoben, wenn die Frist bald endet. */
+function ContractHint({ item, today }: { item: FixedCostRow; today: string }) {
+  const status = contractStatus(item, today);
+  if (!status) return null;
+  if (status.kind === "passed") {
+    return (
+      <p className="text-xs text-zinc-500 mt-0.5">
+        Kündigungsfrist am {formatDateDE(status.deadline)} abgelaufen (Laufzeitende {formatDateDE(status.termEnd)})
+      </p>
+    );
+  }
+  const soon = status.daysLeft <= CONTRACT_REMINDER_DAYS;
+  return (
+    <p className={cn("text-xs mt-0.5", soon ? "font-semibold text-amber-700 dark:text-amber-400" : "text-zinc-500")}>
+      Kündbar bis {formatDateDE(status.deadline)} zum {formatDateDE(status.termEnd)}
+      {soon && ` (noch ${status.daysLeft} ${status.daysLeft === 1 ? "Tag" : "Tage"})`}
+    </p>
+  );
 }
 
 function getMonthlyEquivalentCents(
@@ -89,6 +118,7 @@ export function FixedCostsView({
   categories: CategoryItem[];
 }) {
   const formId = useId();
+  const today = todayISO();
   const [showForm, setShowForm] = useState(false);
   // Schutz gegen Doppelklick: Ref statt State, damit ein zweiter Klick im
   // selben Render-Durchlauf schon blockiert ist
@@ -122,6 +152,11 @@ export function FixedCostsView({
   const [dayOfMonth, setDayOfMonth] = useState<number>(1);
   const [nextDueDate, setNextDueDate] = useState<string>(todayISO());
   const [autoBook, setAutoBook] = useState(true);
+  // Vertragsdaten (optional); leeres Laufzeitende = keine Kündigungsfrist
+  const [contractEnd, setContractEnd] = useState("");
+  const [noticeValue, setNoticeValue] = useState("");
+  const [noticeUnit, setNoticeUnit] = useState<NoticePeriodUnit>("months");
+  const [renewalMonths, setRenewalMonths] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState<{
     id: string;
     name: string;
@@ -215,6 +250,10 @@ export function FixedCostsView({
     setDayOfMonth(1);
     setNextDueDate(todayISO());
     setAutoBook(true);
+    setContractEnd("");
+    setNoticeValue("");
+    setNoticeUnit("months");
+    setRenewalMonths("");
     setShowForm(true);
   }
 
@@ -243,6 +282,10 @@ export function FixedCostsView({
     setDayOfMonth(item.dayOfMonth);
     setNextDueDate(item.nextDueDate);
     setAutoBook(item.autoBook);
+    setContractEnd(item.contractEndDate ?? "");
+    setNoticeValue(item.noticePeriodValue ? String(item.noticePeriodValue) : "");
+    setNoticeUnit(item.noticePeriodUnit ?? "months");
+    setRenewalMonths(item.renewalMonths ? String(item.renewalMonths) : "");
     setShowForm(true);
   }
 
@@ -254,8 +297,15 @@ export function FixedCostsView({
       return;
     }
 
+    // Ohne Laufzeitende werden alle Vertragsdaten entfernt
+    const hasContract = contractEnd !== "";
+    const toInt = (v: string) => (v.trim() === "" ? null : Number.parseInt(v, 10));
     const res = await saveRecurringExpenseAction({
       id: editId,
+      contractEndDate: hasContract ? contractEnd : null,
+      noticePeriodValue: hasContract ? toInt(noticeValue) : null,
+      noticePeriodUnit: hasContract ? noticeUnit : null,
+      renewalMonths: hasContract ? toInt(renewalMonths) : null,
       name,
       description,
       categoryId,
@@ -558,6 +608,79 @@ export function FixedCostsView({
             </div>
           </div>
 
+          {type === "expense" && (
+            <details
+              open={contractEnd !== ""}
+              className="rounded-xl border border-zinc-200 dark:border-zinc-800 px-3 py-2"
+            >
+              <summary className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                Vertrag & Kündigung (optional)
+              </summary>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
+                <div>
+                  <label htmlFor={`${formId}-contract-end`} className="block text-xs font-medium text-zinc-500 mb-1">
+                    Laufzeitende
+                  </label>
+                  <input
+                    id={`${formId}-contract-end`}
+                    type="date"
+                    value={contractEnd}
+                    onChange={(e) => setContractEnd(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`${formId}-notice-value`} className="block text-xs font-medium text-zinc-500 mb-1">
+                    Kündigungsfrist
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id={`${formId}-notice-value`}
+                      type="number"
+                      min={1}
+                      inputMode="numeric"
+                      value={noticeValue}
+                      onChange={(e) => setNoticeValue(e.target.value)}
+                      required={contractEnd !== ""}
+                      placeholder="3"
+                      className="w-16 px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+                    />
+                    <select
+                      aria-label="Einheit der Kündigungsfrist"
+                      value={noticeUnit}
+                      onChange={(e) => setNoticeUnit(e.target.value as NoticePeriodUnit)}
+                      className="flex-1 px-2 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+                    >
+                      <option value="days">Tage</option>
+                      <option value="weeks">Wochen</option>
+                      <option value="months">Monate</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor={`${formId}-renewal`} className="block text-xs font-medium text-zinc-500 mb-1">
+                    Verlängert sich um (Monate)
+                  </label>
+                  <input
+                    id={`${formId}-renewal`}
+                    type="number"
+                    min={1}
+                    max={36}
+                    inputMode="numeric"
+                    value={renewalMonths}
+                    onChange={(e) => setRenewalMonths(e.target.value)}
+                    placeholder="z. B. 12"
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 pt-2">
+                Die App rechnet nur mit diesen Angaben und prüft nicht, welche Fristen für deinen Vertrag rechtlich gelten.
+                {CONTRACT_REMINDER_DAYS} Tage vor dem letzten Kündigungstag kommt eine Erinnerung.
+              </p>
+            </details>
+          )}
+
           <label className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer pt-1">
             <input
               type="checkbox"
@@ -834,6 +957,7 @@ export function FixedCostsView({
                         Nächster Abzug: {formatDateDE(item.nextDueDate)} •{" "}
                         {PAYMENT_METHOD_LABELS[item.paymentMethod]}
                       </p>
+                      <ContractHint item={item} today={today} />
                     </div>
                   </div>
 

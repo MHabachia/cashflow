@@ -32,6 +32,7 @@ Selbst gehostete Web-App (PWA) für Fixkosten, Einnahmen, Ausgaben und Konten.
 
 **Planung und Auswertung**
 - Fixkosten und Einnahmen mit Intervall, Fixkosten-Kalender und Erkennung von Abos.
+- Kündigungsfristen für Abos und Verträge (Laufzeitende, Frist, automatische Verlängerung) mit Hinweis auf dem Dashboard und Push-Erinnerung 30 Tage vorher.
 - Monatsbudgets mit Warnung bei 80 % und 100 %, Sparziele mit Zeitplan.
 - Dashboard mit Prognose zum Monatsende, Nettovermögen und Monatsabschluss.
 - Jahresbericht und CSV-Export (Buchungen oder Summen je Kategorie).

@@ -723,6 +723,20 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    id: 12,
+    name: "recurring_contract_deadlines",
+    up: (sqlite) => {
+      // Optionale Vertragsdaten für Kündigungsfristen. Nur neue, leere Spalten:
+      // bestehende Fixkosten ändern sich nicht.
+      const cols = sqlite.prepare("PRAGMA table_info(recurring_expenses)").all() as { name: string }[];
+      const has = (name: string) => cols.some((c) => c.name === name);
+      if (!has("contract_end_date")) sqlite.exec("ALTER TABLE recurring_expenses ADD COLUMN contract_end_date TEXT;");
+      if (!has("notice_period_value")) sqlite.exec("ALTER TABLE recurring_expenses ADD COLUMN notice_period_value INTEGER;");
+      if (!has("notice_period_unit")) sqlite.exec("ALTER TABLE recurring_expenses ADD COLUMN notice_period_unit TEXT;");
+      if (!has("renewal_months")) sqlite.exec("ALTER TABLE recurring_expenses ADD COLUMN renewal_months INTEGER;");
+    },
+  },
 ];
 
 /**

@@ -70,6 +70,10 @@ export default async function RecurringPage() {
         lastProcessedDate: i.lastProcessedDate,
         autoBook: i.autoBook,
         active: i.active,
+        contractEndDate: i.contractEndDate,
+        noticePeriodValue: i.noticePeriodValue,
+        noticePeriodUnit: i.noticePeriodUnit,
+        renewalMonths: i.renewalMonths,
       }))}
       categories={userCategories.map((c) => ({
         id: c.id,

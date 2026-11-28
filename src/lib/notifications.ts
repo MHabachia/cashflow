@@ -6,6 +6,7 @@ import {
   notificationLog,
   notificationSettings,
   pushSubscriptions,
+  recurringExpenses,
   transactions,
 } from "@/lib/db/schema";
 import { sendWebPush } from "@/lib/push/web-push";
@@ -13,11 +14,12 @@ import { loadSplits, summarizeExpenses, toExpenseItems } from "@/lib/aggregation
 import { formatCents, toLocalISODate, shiftedLocalISODate } from "@/lib/format";
 import { and, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { monthRange } from "@/lib/date-range";
+import { upcomingDeadlines } from "@/lib/contract-deadline";
 
 /**
  * Push-Benachrichtigungen: Versand an alle Geräte eines Benutzers und
  * periodische Prüfungen (Budgets, Bank-Zustimmungen, hohe Abbuchungen,
- * offene Umsätze zur Prüfung). Jede Meldung wird über einen dedupe-Schlüssel
+ * offene Umsätze zur Prüfung, Kündigungsfristen). Jede Meldung wird über einen dedupe-Schlüssel
  * höchstens einmal verschickt.
  */
 
@@ -246,6 +248,43 @@ async function checkLargeTransactions(userId: string, thresholdCents: number, no
   }
 }
 
+/**
+ * Kündigungsfrist eines Abos/Vertrags endet in ≤ 30 Tagen. Genau eine
+ * Nachricht je Frist; nach einer automatischen Verlängerung gilt die neue Frist.
+ */
+async function checkContractDeadlines(userId: string, now: Date, sender?: Sender) {
+  const items = db
+    .select()
+    .from(recurringExpenses)
+    .where(
+      and(
+        eq(recurringExpenses.userId, userId),
+        eq(recurringExpenses.active, true),
+        eq(recurringExpenses.type, "expense"),
+        isNotNull(recurringExpenses.contractEndDate)
+      )
+    )
+    .all();
+  for (const { item, status } of upcomingDeadlines(items, toLocalISODate(now))) {
+    const deadline = status.deadline.split("-").reverse().join(".");
+    await notifyUser(
+      userId,
+      {
+        title: `${item.name}: kündbar bis ${deadline}`,
+        body:
+          status.daysLeft === 0
+            ? "Heute ist der letzte Tag für die Kündigung."
+            : `Noch ${status.daysLeft} ${status.daysLeft === 1 ? "Tag" : "Tage"}, danach verlängert sich der Vertrag${
+                item.renewalMonths ? ` um ${item.renewalMonths} ${item.renewalMonths === 1 ? "Monat" : "Monate"}` : ""
+              }.`,
+        url: "/recurring",
+        tag: `contract-${item.id}`,
+      },
+      { dedupeKey: `contract:${item.id}:${status.deadline}`, sender }
+    );
+  }
+}
+
 /** Einmal täglich: Hinweis auf offene Umsätze zur Prüfung. */
 async function checkInbox(userId: string, now: Date, sender?: Sender) {
   const pending =
@@ -288,6 +327,8 @@ export async function runNotificationChecks(options: { now?: Date; sender?: Send
       if (settings.largeTxAlerts)
         await checkLargeTransactions(userId, settings.largeTxThresholdCents, now, options.sender);
       if (settings.inboxAlerts) await checkInbox(userId, now, options.sender);
+      // Ohne eigenen Schalter: Kündigungsfristen sind selten und zeitkritisch
+      await checkContractDeadlines(userId, now, options.sender);
     } catch (err) {
       console.warn(`[Benachrichtigungen] Prüfung für Benutzer fehlgeschlagen:`, err);
     }
