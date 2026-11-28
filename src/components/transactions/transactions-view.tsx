@@ -18,6 +18,9 @@ import { saveRecentTransactionsSnapshot, type CachedTransactionSnapshot } from "
 import { loadMoreTransactionsAction, listTransactionIdsAction } from "@/actions/transaction-list-actions";
 import { MAX_SELECTABLE_IDS, PAGE_SIZE } from "@/lib/transactions-list-constants";
 import type { TransactionListFilter, TransactionListSummary } from "@/lib/transactions-list";
+import { serializeListFilter } from "@/lib/transactions-filter-query";
+import { deleteSavedFilterAction, saveFilterAction } from "@/actions/saved-filter-actions";
+import { useConfirm } from "@/components/ui/use-confirm";
 import { BANK_TRANSACTION_DELETE_ERROR } from "@/lib/transaction-messages";
 import {
   formatCents,
@@ -60,6 +63,8 @@ import {
   CreditCard,
   Calendar,
   GitFork,
+  Bookmark,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -102,6 +107,7 @@ export function TransactionsView({
   nextCursor,
   availableMonths,
   recentTransactions,
+  savedFilters = [],
   categories,
   presets,
   bankAccounts = [],
@@ -114,6 +120,8 @@ export function TransactionsView({
   nextCursor: string | null;
   availableMonths: string[];
   recentTransactions: CachedTransactionSnapshot[];
+  /** Gespeicherte Ansichten (bereinigte Abfrage ohne „?“) */
+  savedFilters?: Array<{ id: string; name: string; query: string }>;
   categories: (CategoryItem & { isArchived?: boolean })[];
   presets: VariablePresetItem[];
   bankAccounts?: Array<{
@@ -237,6 +245,41 @@ export function TransactionsView({
   }, [filter.search, filter.categoryId, filter.costType, filter.bankAccountId]);
   const hasActiveFilters =
     filter.search !== "" || selectedCategory !== "all" || selectedCostType !== "all" || selectedBankAccountId !== "all";
+  // Gespeicherte Ansichten: Die aktuelle Abfrage ohne Standardwerte und ohne den aktuellen Monat
+  const currentQuery = serializeListFilter(filter, todayISO().slice(0, 7));
+  const currentIsSaved = savedFilters.some((sf) => sf.query === currentQuery);
+  const { confirm, confirmDialog } = useConfirm();
+  const [saveViewOpen, setSaveViewOpen] = useState(false);
+  const [viewName, setViewName] = useState("");
+  const [savingView, setSavingView] = useState(false);
+  const saveViewDialog = useDialogA11y({ open: saveViewOpen, onClose: () => setSaveViewOpen(false) });
+
+  async function handleSaveView(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingView(true);
+    try {
+      const res = await saveFilterAction({ name: viewName, query: currentQuery });
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.replaced ? `Ansicht „${viewName.trim()}“ aktualisiert.` : `Ansicht „${viewName.trim()}“ gespeichert.`);
+      setSaveViewOpen(false);
+      setViewName("");
+    } catch {
+      toast.error("Die Ansicht konnte nicht gespeichert werden.");
+    } finally {
+      setSavingView(false);
+    }
+  }
+
+  async function handleDeleteView(view: { id: string; name: string }) {
+    if (!(await confirm({ title: "Ansicht löschen?", confirmText: "Löschen", variant: "danger", message: `Die gespeicherte Ansicht „${view.name}“ wird entfernt. Die Buchungen bleiben unverändert.` }))) return;
+    const res = await deleteSavedFilterAction(view.id);
+    if (res.success) toast.success(`Ansicht „${view.name}“ gelöscht.`);
+    else toast.error(res.error);
+  }
+
   function resetFilters() {
     setSearch("");
     updateFilter({ search: "", categoryId: "all", costType: "all", bankAccountId: "all" });
@@ -710,6 +753,48 @@ export function TransactionsView({
 
       {/* Suche & Filter */}
       <div className="space-y-3 pb-4 border-b border-zinc-200/80 dark:border-zinc-800">
+        {(savedFilters.length > 0 || (currentQuery && !currentIsSaved)) && (
+          <div role="group" aria-label="Gespeicherte Ansichten" className="flex flex-wrap items-center gap-2">
+            {savedFilters.map((view) => (
+              <span
+                key={view.id}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border pl-3 pr-1 text-xs font-medium",
+                  view.query === currentQuery
+                    ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                    : "border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
+                )}
+              >
+                <Link
+                  href={`${pathname}?${view.query}`}
+                  aria-current={view.query === currentQuery ? "true" : undefined}
+                  className="py-1.5 inline-flex items-center gap-1.5"
+                >
+                  <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
+                  {view.name}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteView(view)}
+                  aria-label={`Ansicht „${view.name}“ löschen`}
+                  className="inline-flex items-center justify-center min-w-11 min-h-11 -my-2.5 -mr-2 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                >
+                  <X aria-hidden="true" className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            ))}
+            {currentQuery && !currentIsSaved && (
+              <button
+                type="button"
+                onClick={() => setSaveViewOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900"
+              >
+                <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
+                Ansicht speichern
+              </button>
+            )}
+          </div>
+        )}
         <div className="relative">
           <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -1397,6 +1482,52 @@ export function TransactionsView({
           categories={categories}
         />
       )}
+      {saveViewOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 duration-150">
+          <div
+            {...saveViewDialog.dialogProps}
+            className="w-full max-w-sm rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 shadow-lg"
+          >
+          <form onSubmit={handleSaveView} className="space-y-4">
+            <h3 id={saveViewDialog.titleId} className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">
+              Ansicht speichern
+            </h3>
+            <div>
+              <label htmlFor={`${formId}-view-name`} className="block text-xs font-medium text-zinc-500 mb-1">
+                Name
+              </label>
+              <input
+                id={`${formId}-view-name`}
+                value={viewName}
+                onChange={(e) => setViewName(e.target.value)}
+                maxLength={40}
+                required
+                placeholder="z. B. Lebensmittel dieses Jahr"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+              />
+              <p className="text-xs text-zinc-500 mt-1">Gleicher Name überschreibt eine vorhandene Ansicht.</p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSaveViewOpen(false)}
+                className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold"
+              >
+                Abbrechen
+              </button>
+              <button
+                type="submit"
+                disabled={savingView}
+                className="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold disabled:opacity-50"
+              >
+                Speichern
+              </button>
+            </div>
+          </form>
+          </div>
+        </div>
+      )}
+      {confirmDialog}
     </div>
   );
 }

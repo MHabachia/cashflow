@@ -7,6 +7,7 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 ## [Unreleased]
 
 ### Added
+- Gespeicherte Ansichten in der Umsatzliste: Filter (Monat, Suche, Kategorie, Kostenart, Konto) lassen sich unter einem Namen speichern und mit einem Klick öffnen, höchstens 20 je Benutzer. Ist der aktuelle Monat gewählt, zeigt die Ansicht auch später den jeweils aktuellen Monat. Enthält Migration 13 (neue Tabelle).
 - Kündigungsfristen für Fixkosten: optional Laufzeitende, Kündigungsfrist (Tage, Wochen, Monate) und automatische Verlängerung. Die App zeigt „kündbar bis … zum …“ an den Fixkosten, einen Kasten „Bald kündbar“ auf dem Dashboard und schickt 30 Tage vor dem letzten Kündigungstag eine Push-Erinnerung. Enthält Migration 12 (neue, leere Spalten): vor dem Update eine Sicherung anlegen.
 - Gotify-Benachrichtigungen für Releases, CI, Dependabot, gemergte Pull Requests und Issues von Mitwirkenden (`.github/workflows/notify.yml`, Einrichtung in `docs/deployment.md`).
 
