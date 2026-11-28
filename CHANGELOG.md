@@ -6,6 +6,10 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+## [1.4.0] – 2026-11-28
+
+Umsatzliste mit Suche, Filtern und Summen auf dem Server und seitenweisem Nachladen, Filter in der Adresse; Rückfragen im App-Dialog statt Browser-Fenster; durchgängige Barrierefreiheit für Dialoge, Formulare und Buttons. Keine neue Datenbank-Migration.
+
 ### Changed
 - E2E-Tests melden sich einmal an und nutzen die gespeicherte Sitzung (Playwright `storageState`), statt sich je Test neu anzumelden. Vorher griff ab dem sechsten Login pro Minute das Rate-Limit, und Wiederholungen scheiterten an der Anmeldung.
 - Umsatzliste: Suche, Filter, Summen und Anzahl berechnet der Server; die Liste lädt 100 Buchungen und weitere mit „Weitere Buchungen laden“, auch bei „Alle Monate“. Die Filter stehen in der Adresse (`?q=`, `category`, `costType`, `bankAccountId`) und lassen sich so teilen und mit Zurück wiederherstellen. „Alle auswählen“ erfasst alle Treffer (höchstens 5.000). Die Suche unterscheidet auch bei Umlauten nicht zwischen Groß- und Kleinschreibung. „Alle anzeigen“ entfällt.
@@ -235,7 +239,8 @@ Einfachere Bedienung, neue Auswertungen, Werkzeuge für Admins.
 - Next.js, TypeScript, SQLite mit Drizzle, Anmeldung mit Better Auth.
 - Kategorien und manuell erfasste Buchungen.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/MHabachia/cashflow/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/MHabachia/cashflow/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/MHabachia/cashflow/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/MHabachia/cashflow/compare/v1.2.0...v1.2.1
