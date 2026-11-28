@@ -6,6 +6,10 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+## [1.5.0] – 2026-11-28
+
+Kündigungsfristen für Abos und Verträge mit Erinnerung, gespeicherte Ansichten in der Umsatzliste, Gotify-Benachrichtigungen für das Repository. Enthält die Datenbank-Migrationen 12 und 13: vor dem Update eine Sicherung anlegen.
+
 ### Added
 - Gespeicherte Ansichten in der Umsatzliste: Filter (Monat, Suche, Kategorie, Kostenart, Konto) lassen sich unter einem Namen speichern und mit einem Klick öffnen, höchstens 20 je Benutzer. Ist der aktuelle Monat gewählt, zeigt die Ansicht auch später den jeweils aktuellen Monat. Enthält Migration 13 (neue Tabelle).
 - Kündigungsfristen für Fixkosten: optional Laufzeitende, Kündigungsfrist (Tage, Wochen, Monate) und automatische Verlängerung. Die App zeigt „kündbar bis … zum …“ an den Fixkosten, einen Kasten „Bald kündbar“ auf dem Dashboard und schickt 30 Tage vor dem letzten Kündigungstag eine Push-Erinnerung. Enthält Migration 12 (neue, leere Spalten): vor dem Update eine Sicherung anlegen.
@@ -244,7 +248,8 @@ Einfachere Bedienung, neue Auswertungen, Werkzeuge für Admins.
 - Next.js, TypeScript, SQLite mit Drizzle, Anmeldung mit Better Auth.
 - Kategorien und manuell erfasste Buchungen.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/MHabachia/cashflow/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/MHabachia/cashflow/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/MHabachia/cashflow/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/MHabachia/cashflow/compare/v1.2.1...v1.3.0
