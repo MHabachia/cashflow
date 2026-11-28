@@ -6,7 +6,7 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
-## [1.5.0] – 2026-11-28
+## [1.5.0] – 2026-11-29
 
 Kündigungsfristen für Abos und Verträge mit Erinnerung, gespeicherte Ansichten in der Umsatzliste, Gotify-Benachrichtigungen für das Repository. Enthält die Datenbank-Migrationen 12 und 13: vor dem Update eine Sicherung anlegen.
 
