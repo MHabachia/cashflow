@@ -1,4 +1,13 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+/**
+ * Seite aufrufen und warten, bis die Skripte geladen sind. Jeder Test startet
+ * mit leerem Cache; Eingaben vor der Hydration setzt React sonst zurück.
+ */
+async function gotoReady(page: Page, url: string) {
+  await page.goto(url);
+  await page.waitForLoadState("networkidle");
+}
 
 test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
   test("1. Healthcheck-Endpunkt (/api/health) und PWA-Manifest (/manifest.webmanifest) sind erreichbar", async ({
@@ -115,7 +124,7 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     page,
   }) => {
     // Angemeldet über die gespeicherte Sitzung (auth.setup.ts)
-    await page.goto("/");
+    await gotoReady(page, "/");
     await expect(page).toHaveURL("/");
 
     // Eigene Buchung mit eindeutigem Text über die Vorlage anlegen
@@ -127,7 +136,7 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     // Dialog schließt erst nach erfolgreichem Speichern
     await expect(page.getByRole("dialog", { name: "Buchung erfassen" })).toBeHidden({ timeout: 10000 });
 
-    await page.goto("/transactions");
+    await gotoReady(page, "/transactions");
     const text = page.getByText(description, { exact: true });
     await expect(text).toBeVisible();
     // Jede Zeile hat einen eigenen „Löschen“-Button (auf dem Handy erst nach „Aktionen anzeigen“ sichtbar);
@@ -145,18 +154,18 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
 
   test("4. Suche und Monatsfilter der Umsatzliste laufen über die Adresse und den Server", async ({ page }) => {
     // Angemeldet über die gespeicherte Sitzung (auth.setup.ts)
-    await page.goto("/");
+    await gotoReady(page, "/");
     await expect(page).toHaveURL("/");
 
     // Seed-Buchung „Frischeinkauf & Getränke“ über alle Monate suchen
-    await page.goto("/transactions?month=all");
+    await gotoReady(page, "/transactions?month=all");
     await page.fill('input[placeholder^="Suche nach"]', "frischeinkauf");
     await expect(page).toHaveURL(/q=frischeinkauf/, { timeout: 5000 });
     await expect(page.getByText("Frischeinkauf & Getränke").first()).toBeVisible();
     await expect(page.getByText("Bäcker & Kaffee")).toHaveCount(0);
 
     // Direkter Aufruf mit Filtern in der Adresse liefert dasselbe Ergebnis
-    await page.goto("/transactions?month=all&q=frischeinkauf");
+    await gotoReady(page, "/transactions?month=all&q=frischeinkauf");
     await expect(page.getByText("Frischeinkauf & Getränke").first()).toBeVisible();
     await expect(page.getByText("Bäcker & Kaffee")).toHaveCount(0);
   });
@@ -168,7 +177,7 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
       void d.dismiss();
     });
     // Angemeldet über die gespeicherte Sitzung (auth.setup.ts)
-    await page.goto("/");
+    await gotoReady(page, "/");
     await expect(page).toHaveURL("/");
 
     // Dialog: Fokus im Dialog, Escape schließt, Fokus zurück auf dem Auslöser
