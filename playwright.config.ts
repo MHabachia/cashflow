@@ -13,6 +13,16 @@ export default defineConfig({
     ...devices["iPhone 14"],
     defaultBrowserType: "chromium",
   },
+  projects: [
+    // Meldet sich einmal an und speichert die Sitzung (siehe auth.setup.ts)
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    {
+      name: "app",
+      testMatch: /app\.spec\.ts/,
+      dependencies: ["setup"],
+      use: { storageState: "playwright/.auth/admin.json" },
+    },
+  ],
   webServer: {
     command: "PORT=3123 BETTER_AUTH_URL=http://localhost:3123 APP_URL=http://localhost:3123 NEXT_PUBLIC_APP_URL=http://localhost:3123 npm run start",
     url: "http://localhost:3123/api/health",

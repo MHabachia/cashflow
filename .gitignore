@@ -21,3 +21,5 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+# Gespeicherte E2E-Sitzung (enthält Session-Cookie)
+/playwright/.auth/
