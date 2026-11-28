@@ -6,6 +6,9 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+### Added
+- Gotify-Benachrichtigungen für Releases, CI, Dependabot, gemergte Pull Requests und Issues von Mitwirkenden (`.github/workflows/notify.yml`, Einrichtung in `docs/deployment.md`).
+
 ## [1.4.0] – 2026-11-28
 
 Umsatzliste mit Suche, Filtern und Summen auf dem Server und seitenweisem Nachladen, Filter in der Adresse; Rückfragen im App-Dialog statt Browser-Fenster; durchgängige Barrierefreiheit für Dialoge, Formulare und Buttons. Keine neue Datenbank-Migration.

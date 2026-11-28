@@ -123,3 +123,16 @@ Die Anwendung lässt sich ohne App-Store aus dem Browser installieren und läuft
 - **Android (Chrome / Edge / Firefox):** Öffne die Webseite, tippe im Browser-Menü (⋮) auf **„App installieren“** oder **„Zum Startbildschirm hinzufügen“**.
 - **iOS / iPadOS (Safari):** Öffne die Webseite, tippe auf das **Teilen-Symbol** und wähle **„Zum Home-Bildschirm“**.
 - **Desktop (Chrome / Edge / Safari):** Klicke rechts in der Adressleiste auf das **App-Installations-Icon** bzw. wähle *„Zum Dock hinzufügen“*.
+
+## Benachrichtigungen (Gotify)
+
+`.github/workflows/notify.yml` schickt Push-Nachrichten an einen Gotify-Server: Releases (mit Image-Tag), CI auf `main`, fehlgeschlagene CI in Pull Requests, Dependabot-Pull-Requests, neue und geschlossene Issues von Mitwirkenden und gemergte Pull Requests. Bei Fehlschlägen nennt die Nachricht die gescheiterten Jobs und Schritte.
+
+Einrichtung:
+
+1. In Gotify eine App anlegen und deren Token kopieren.
+2. Unter **Settings → Secrets and variables → Actions** die Secrets `GOTIFY_URL` (`https://…`, aus dem Internet erreichbar) und `GOTIFY_TOKEN` anlegen.
+3. Für Dependabot-Pull-Requests dieselben Secrets zusätzlich unter **Settings → Secrets and variables → Dependabot** anlegen.
+4. Unter **Actions → Benachrichtigungen → Run workflow** eine Probenachricht senden.
+
+Ohne Secrets oder mit `http://`-Adresse sendet der Workflow nichts und gibt nur eine Warnung aus. Zur Absicherung von `pull_request_target` siehe `docs/adr/0002-benachrichtigungen-pull-request-target.md`.
