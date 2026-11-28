@@ -210,7 +210,11 @@ function RegisterFormContent() {
             className="w-full py-3 px-4 rounded-xl bg-brand text-white hover:opacity-90 font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60"
           >
             {submitting ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <>
+                {/* Ohne Text hätte der Button beim Laden keinen Namen */}
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                <span className="sr-only">Konto wird erstellt …</span>
+              </>
             ) : (
               <span>Konto erstellen & starten</span>
             )}

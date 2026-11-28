@@ -392,12 +392,12 @@ export function SavingsGoalsSection({
               <h3 id={goalDialog.titleId} className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
                 {editingGoal ? "Sparziel bearbeiten" : "Neues Sparziel anlegen"}
               </h3>
-              <button
+              <button aria-label="Schließen"
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
               >
-                <X className="w-4 h-4" />
+                <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 
@@ -509,12 +509,12 @@ export function SavingsGoalsSection({
               <h3 id={adjustDialog.titleId} className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
                 {adjustMode === "deposit" ? "Geld einzahlen" : "Geld entnehmen"}
               </h3>
-              <button
+              <button aria-label="Schließen"
                 type="button"
                 onClick={() => setAdjustModalOpen(false)}
-                className="p-1 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
               >
-                <X className="w-4 h-4" />
+                <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 

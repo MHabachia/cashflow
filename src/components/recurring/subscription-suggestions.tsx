@@ -117,7 +117,7 @@ export function SubscriptionSuggestions({
                   )
                 }
                 aria-label={`Vorschlag ${s.displayName} ausblenden`}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

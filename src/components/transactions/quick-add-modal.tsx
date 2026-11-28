@@ -391,9 +391,9 @@ export function QuickAddModal({
             aria-label="Schließen"
             type="button"
             onClick={handleCancelModal}
-            className="p-2 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="inline-flex items-center justify-center min-w-11 min-h-11 -m-1.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
           >
-            <X className="w-5 h-5" />
+            <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
 
