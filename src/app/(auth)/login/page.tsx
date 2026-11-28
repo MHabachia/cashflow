@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 export default function LoginPage() {
+  const formId = useId();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -233,12 +234,12 @@ export default function LoginPage() {
           className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-6 space-y-4"
         >
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+            <label htmlFor={`${formId}-e-mail-adresse`} className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
               E-Mail-Adresse
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+              <input id={`${formId}-e-mail-adresse`}
                 type="email"
                 required
                 autoComplete="email"
@@ -252,7 +253,7 @@ export default function LoginPage() {
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              <label htmlFor={`${formId}-passwort`} className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                 Passwort
               </label>
               <Link
@@ -264,7 +265,7 @@ export default function LoginPage() {
             </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+              <input id={`${formId}-passwort`}
                 type="password"
                 required
                 autoComplete="current-password"

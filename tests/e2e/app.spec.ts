@@ -131,7 +131,8 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     const description = `E2E Löschtest ${Date.now()}`;
     await page.click('button[aria-label="Schnellerfassung öffnen"]');
     await page.click('button:has-text("Bäcker & Kaffee")');
-    await page.fill('input[placeholder^="z. B. Bäcker"]', description);
+    // Über das Label statt über den Platzhalter: prüft die Verknüpfung (htmlFor)
+    await page.getByLabel("Beschreibung / Verwendungszweck").fill(description);
     await page.click('button:has-text("Jetzt speichern")');
     // Dialog schließt erst nach erfolgreichem Speichern
     await expect(page.getByRole("dialog", { name: "Buchung erfassen" })).toBeHidden({ timeout: 10000 });

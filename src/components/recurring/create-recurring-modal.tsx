@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useId } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { createRecurringFromTransactionAction } from "@/actions/recurring-actions";
 import { parseEuroToCents, centsToInput } from "@/lib/format";
@@ -39,6 +39,7 @@ export function CreateRecurringModal({
   prefill?: PrefillRecurringData | null;
   onSuccess?: (recurringId: string) => void;
 }) {
+  const formId = useId();
   const [name, setName] = useState("");
   const [amountStr, setAmountStr] = useState("");
   const [type, setType] = useState<"expense" | "income">("expense");
@@ -208,10 +209,10 @@ export function CreateRecurringModal({
 
           {/* Name */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <label htmlFor={`${formId}-bezeichnung-name`} className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               Bezeichnung / Name
             </label>
-            <input
+            <input id={`${formId}-bezeichnung-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -223,11 +224,11 @@ export function CreateRecurringModal({
 
           {/* Betrag */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <label htmlFor={`${formId}-betrag`} className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               Betrag (€)
             </label>
             <div className="relative">
-              <input
+              <input id={`${formId}-betrag`}
                 type="text"
                 inputMode="decimal"
                 value={amountStr}
@@ -245,10 +246,10 @@ export function CreateRecurringModal({
           {/* Intervall & Tag im Monat */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              <label htmlFor={`${formId}-wiederholung`} className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                 Wiederholung
               </label>
-              <select
+              <select id={`${formId}-wiederholung`}
                 value={interval}
                 onChange={(e) => setInterval(e.target.value as any)}
                 className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-indigo-500 outline-hidden"
@@ -262,10 +263,10 @@ export function CreateRecurringModal({
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              <label htmlFor={`${formId}-tag-im-monat`} className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                 Tag im Monat (1–31)
               </label>
-              <input
+              <input id={`${formId}-tag-im-monat`}
                 type="number"
                 min={1}
                 max={31}
@@ -278,10 +279,10 @@ export function CreateRecurringModal({
 
           {/* Kategorie Auswahl */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <p id={`${formId}-kategorie`} className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               Kategorie
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-36 overflow-y-auto p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
+            </p>
+            <div role="group" aria-labelledby={`${formId}-kategorie`} className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-36 overflow-y-auto p-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
               {matchingCategories.map((cat) => {
                 const isSelected = cat.id === categoryId;
                 return (

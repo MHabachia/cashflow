@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { useRouter } from "next/navigation";
 import {
@@ -80,6 +80,7 @@ export function CategoriesAndPresetsView({
   budgets?: BudgetItem[];
   rules?: CategoryRuleItem[];
 }) {
+  const formId = useId();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<
     "presets" | "categories" | "rules" | "budgets"
@@ -491,10 +492,10 @@ export function CategoriesAndPresetsView({
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-bezeichnung-z-b`} className="block text-xs font-medium text-zinc-500 mb-1">
                     Bezeichnung (z. B. Bäcker, Tanken, Kantine)
                   </label>
-                  <input
+                  <input id={`${formId}-bezeichnung-z-b`}
                     type="text"
                     required
                     value={presetName}
@@ -504,10 +505,10 @@ export function CategoriesAndPresetsView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-standardbetrag-in-optional`} className="block text-xs font-medium text-zinc-500 mb-1">
                     Standardbetrag in € (optional)
                   </label>
-                  <input
+                  <input id={`${formId}-standardbetrag-in-optional`}
                     type="text"
                     inputMode="decimal"
                     value={presetAmountStr}
@@ -520,10 +521,10 @@ export function CategoriesAndPresetsView({
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-kategorie`} className="block text-xs font-medium text-zinc-500 mb-1">
                     Kategorie
                   </label>
-                  <select
+                  <select id={`${formId}-kategorie`}
                     value={presetCatId}
                     onChange={(e) => setPresetCatId(e.target.value)}
                     className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
@@ -538,10 +539,10 @@ export function CategoriesAndPresetsView({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-standard-zahlungsart`} className="block text-xs font-medium text-zinc-500 mb-1">
                     Standard-Zahlungsart
                   </label>
-                  <select
+                  <select id={`${formId}-standard-zahlungsart`}
                     value={presetPayment}
                     onChange={(e) =>
                       setPresetPayment(e.target.value as PaymentMethod)
@@ -673,10 +674,10 @@ export function CategoriesAndPresetsView({
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-name`} className="block text-xs font-medium text-zinc-500 mb-1">
                     Name
                   </label>
-                  <input
+                  <input id={`${formId}-name`}
                     type="text"
                     required
                     value={catName}
@@ -686,10 +687,10 @@ export function CategoriesAndPresetsView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-art`} className="block text-xs font-medium text-zinc-500 mb-1">
                     Art
                   </label>
-                  <select
+                  <select id={`${formId}-art`}
                     value={catType}
                     onChange={(e) =>
                       setCatType(e.target.value as "expense" | "income")
@@ -703,10 +704,10 @@ export function CategoriesAndPresetsView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-500 mb-1">
+                <label htmlFor={`${formId}-uebergeordnete-hauptkategorie-optional`} className="block text-xs font-medium text-zinc-500 mb-1">
                   Übergeordnete Hauptkategorie (Optional)
                 </label>
-                <select
+                <select id={`${formId}-uebergeordnete-hauptkategorie-optional`}
                   value={catParentId || ""}
                   onChange={(e) => setCatParentId(e.target.value || null)}
                   className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
@@ -723,10 +724,10 @@ export function CategoriesAndPresetsView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-500 mb-1.5">
+                <p id={`${formId}-farbe`} className="block text-xs font-medium text-zinc-500 mb-1.5">
                   Farbe
-                </label>
-                <div className="flex flex-wrap gap-2">
+                </p>
+                <div role="group" aria-labelledby={`${formId}-farbe`} className="flex flex-wrap gap-2">
                   {CATEGORY_COLORS.map((color) => (
                     <button
                       key={color}
@@ -744,10 +745,10 @@ export function CategoriesAndPresetsView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-500 mb-1.5">
+                <p id={`${formId}-icon`} className="block text-xs font-medium text-zinc-500 mb-1.5">
                   Icon
-                </label>
-                <div className="grid grid-cols-7 sm:grid-cols-10 gap-2">
+                </p>
+                <div role="group" aria-labelledby={`${formId}-icon`} className="grid grid-cols-7 sm:grid-cols-10 gap-2">
                   {AVAILABLE_ICON_NAMES.map((iconName) => (
                     <button
                       key={iconName}
@@ -1142,10 +1143,10 @@ export function CategoriesAndPresetsView({
 
                 <form onSubmit={handleSaveRule} className="space-y-3">
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    <label htmlFor={`${formId}-suchbegriff-haendler-muster`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                       Suchbegriff / Händler-Muster
                     </label>
-                    <input
+                    <input id={`${formId}-suchbegriff-haendler-muster`}
                       type="text"
                       required
                       value={rulePattern}
@@ -1156,10 +1157,10 @@ export function CategoriesAndPresetsView({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    <label htmlFor={`${formId}-regel-name-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                       Regel-Name (Optional)
                     </label>
-                    <input
+                    <input id={`${formId}-regel-name-optional`}
                       type="text"
                       value={ruleName}
                       onChange={(e) => setRuleName(e.target.value)}
@@ -1169,10 +1170,10 @@ export function CategoriesAndPresetsView({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    <label htmlFor={`${formId}-ziel-kategorie`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                       Ziel-Kategorie
                     </label>
-                    <select
+                    <select id={`${formId}-ziel-kategorie`}
                       value={ruleCatId}
                       onChange={(e) => setRuleCatId(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
@@ -1187,10 +1188,10 @@ export function CategoriesAndPresetsView({
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                      <label htmlFor={`${formId}-suchfeld`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                         Suchfeld
                       </label>
-                      <select
+                      <select id={`${formId}-suchfeld`}
                         value={ruleMatchField}
                         onChange={(e) =>
                           setRuleMatchField(
@@ -1211,10 +1212,10 @@ export function CategoriesAndPresetsView({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                      <label htmlFor={`${formId}-kostentyp`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                         Kostentyp
                       </label>
-                      <select
+                      <select id={`${formId}-kostentyp`}
                         value={ruleCostType}
                         onChange={(e) =>
                           setRuleCostType(

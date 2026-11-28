@@ -1,7 +1,7 @@
 "use client";
 
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useId } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 
 function RegisterFormContent() {
+  const formId = useId();
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get("token") || undefined;
@@ -151,12 +152,12 @@ function RegisterFormContent() {
           )}
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+            <label htmlFor={`${formId}-name`} className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
               Name
             </label>
             <div className="relative">
               <User className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+              <input id={`${formId}-name`}
                 type="text"
                 required
                 value={name}
@@ -168,12 +169,12 @@ function RegisterFormContent() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+            <label htmlFor={`${formId}-e-mail-adresse`} className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
               E-Mail-Adresse
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+              <input id={`${formId}-e-mail-adresse`}
                 type="email"
                 required
                 readOnly={Boolean(status.inviteEmail)}
@@ -186,12 +187,12 @@ function RegisterFormContent() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+            <label htmlFor={`${formId}-passwort-mind-zeichen`} className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
               Passwort (mind. {PASSWORD_MIN_LENGTH} Zeichen)
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+              <input id={`${formId}-passwort-mind-zeichen`}
                 type="password"
                 required
                 minLength={PASSWORD_MIN_LENGTH}

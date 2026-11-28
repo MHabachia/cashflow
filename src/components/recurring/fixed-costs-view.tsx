@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useId } from "react";
 import Link from "next/link";
 import {
   saveRecurringExpenseAction,
@@ -88,6 +88,7 @@ export function FixedCostsView({
   items: FixedCostRow[];
   categories: CategoryItem[];
 }) {
+  const formId = useId();
   const [showForm, setShowForm] = useState(false);
   // Schutz gegen Doppelklick: Ref statt State, damit ein zweiter Klick im
   // selben Render-Durchlauf schon blockiert ist
@@ -436,12 +437,12 @@ export function FixedCostsView({
 
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label htmlFor={`${formId}-feld`} className="block text-xs font-medium text-zinc-500 mb-1">
                 {type === "income"
                   ? "Bezeichnung (z. B. Gehalt Arbeitgeber, Kindergeld)"
                   : "Bezeichnung (z. B. Miete, Strom, Netflix)"}
               </label>
-              <input
+              <input id={`${formId}-feld`}
                 type="text"
                 required
                 value={name}
@@ -456,10 +457,10 @@ export function FixedCostsView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label htmlFor={`${formId}-betrag-in-eur`} className="block text-xs font-medium text-zinc-500 mb-1">
                 Betrag in EUR
               </label>
-              <input
+              <input id={`${formId}-betrag-in-eur`}
                 type="text"
                 inputMode="decimal"
                 required
@@ -473,10 +474,10 @@ export function FixedCostsView({
 
           <div className="grid sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label htmlFor={`${formId}-kategorie`} className="block text-xs font-medium text-zinc-500 mb-1">
                 Kategorie
               </label>
-              <select
+              <select id={`${formId}-kategorie`}
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
@@ -490,10 +491,10 @@ export function FixedCostsView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label htmlFor={`${formId}-intervall`} className="block text-xs font-medium text-zinc-500 mb-1">
                 Intervall
               </label>
-              <select
+              <select id={`${formId}-intervall`}
                 value={interval}
                 onChange={(e) =>
                   setInterval(e.target.value as RecurringInterval)
@@ -509,10 +510,10 @@ export function FixedCostsView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label htmlFor={`${formId}-zahlungsart`} className="block text-xs font-medium text-zinc-500 mb-1">
                 Zahlungsart
               </label>
-              <select
+              <select id={`${formId}-zahlungsart`}
                 value={paymentMethod}
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as PaymentMethod)
@@ -530,10 +531,10 @@ export function FixedCostsView({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label htmlFor={`${formId}-1-31`} className="block text-xs font-medium text-zinc-500 mb-1">
                 {type === "income" ? "Eingangstag im Monat" : "Abbuchungstag im Monat"} (1–31)
               </label>
-              <input
+              <input id={`${formId}-1-31`}
                 type="number"
                 min={1}
                 max={31}
@@ -544,10 +545,10 @@ export function FixedCostsView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">
+              <label htmlFor={`${formId}-naechste-faelligkeit`} className="block text-xs font-medium text-zinc-500 mb-1">
                 Nächste Fälligkeit
               </label>
-              <input
+              <input id={`${formId}-naechste-faelligkeit`}
                 type="date"
                 required
                 value={nextDueDate}

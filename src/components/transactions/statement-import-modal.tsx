@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useId } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import {
   X,
@@ -46,6 +46,7 @@ export function StatementImportModal({
   defaultAccountId,
   onSuccess,
 }: StatementImportModalProps) {
+  const formId = useId();
   const [activeFormat, setActiveFormat] = useState<"pdf" | "csv">(defaultFormat);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(
     defaultAccountId || "auto"
@@ -138,10 +139,10 @@ export function StatementImportModal({
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
           {/* Format-Auswahl (PDF vs CSV) */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+            <p id={`${formId}-1-dateiformat-waehlen`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
               1. Dateiformat wählen
-            </label>
-            <div className="grid grid-cols-2 gap-2">
+            </p>
+            <div role="group" aria-labelledby={`${formId}-1-dateiformat-waehlen`} className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -210,10 +211,10 @@ export function StatementImportModal({
 
           {/* Zielkonto-Auswahl (Dropdown) */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label htmlFor={`${formId}-2-konto-oder`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               2. Konto oder Kreditkarte zuordnen
             </label>
-            <select
+            <select id={`${formId}-2-konto-oder`}
               value={selectedAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
@@ -238,11 +239,11 @@ export function StatementImportModal({
 
           {/* Datei Upload / Dropzone */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label htmlFor={`${formId}-3-datei-hochladen`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               3. Datei hochladen ({activeFormat.toUpperCase()})
             </label>
 
-            <input
+            <input id={`${formId}-3-datei-hochladen`}
               ref={fileInputRef}
               type="file"
               accept={

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { X, CreditCard, Landmark, PiggyBank, Coins, Wallet, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,6 +33,7 @@ export function ManualAccountModal({
   accountToEdit,
   settlementAccountOptions = [],
 }: ManualAccountModalProps) {
+  const formId = useId();
   const [accountName, setAccountName] = useState("");
   const [accountType, setAccountType] = useState<
     "checking" | "credit_card" | "savings" | "cash" | "paypal"
@@ -291,10 +292,10 @@ export function ManualAccountModal({
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
           {/* Typ-Auswahl */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+            <p id={`${formId}-kategorie-kontotyp`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
               Kategorie / Kontotyp
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            </p>
+            <div role="group" aria-labelledby={`${formId}-kategorie-kontotyp`} className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {[
                 { type: "credit_card" as const, label: "Kreditkarte", icon: CreditCard },
                 { type: "checking" as const, label: "Girokonto", icon: Landmark },
@@ -332,10 +333,10 @@ export function ManualAccountModal({
 
           {/* Name */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label htmlFor={`${formId}-bezeichnung-name`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               Bezeichnung / Name *
             </label>
-            <input
+            <input id={`${formId}-bezeichnung-name`}
               type="text"
               required
               value={accountName}
@@ -360,10 +361,10 @@ export function ManualAccountModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  <label htmlFor={`${formId}-kartenlimit-kreditrahmen`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Kartenlimit / Kreditrahmen (€) *
                   </label>
-                  <input
+                  <input id={`${formId}-kartenlimit-kreditrahmen`}
                     type="text"
                     required
                     value={creditLimitInput}
@@ -377,10 +378,10 @@ export function ManualAccountModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  <label htmlFor={`${formId}-noch-verfuegbarer-betrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Noch verfügbarer Betrag (€)
                   </label>
-                  <input
+                  <input id={`${formId}-noch-verfuegbarer-betrag`}
                     type="text"
                     value={availableInput}
                     onChange={(e) => handleAvailableChange(e.target.value)}
@@ -395,10 +396,10 @@ export function ManualAccountModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  <label htmlFor={`${formId}-berechneter-saldo-schulden`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Berechneter Saldo / Schulden (€)
                   </label>
-                  <input
+                  <input id={`${formId}-berechneter-saldo-schulden`}
                     type="text"
                     value={balanceInput}
                     onChange={(e) => handleBalanceChange(e.target.value)}
@@ -411,10 +412,10 @@ export function ManualAccountModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  <label htmlFor={`${formId}-monatlicher-abrechnungstag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Monatlicher Abrechnungstag
                   </label>
-                  <input
+                  <input id={`${formId}-monatlicher-abrechnungstag`}
                     type="number"
                     min="1"
                     max="31"
@@ -512,10 +513,10 @@ export function ManualAccountModal({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                <label htmlFor={`${formId}-maskierte-kartennummer-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   Maskierte Kartennummer (optional)
                 </label>
-                <input
+                <input id={`${formId}-maskierte-kartennummer-optional`}
                   type="text"
                   value={ibanMasked}
                   onChange={(e) => setIbanMasked(e.target.value)}
@@ -528,10 +529,10 @@ export function ManualAccountModal({
             /* Standard Girokonto / PayPal / Tagesgeld / Bargeld */
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                <label htmlFor={`${formId}-aktueller-saldo-guthaben`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   Aktueller Saldo / Guthaben (€)
                 </label>
-                <input
+                <input id={`${formId}-aktueller-saldo-guthaben`}
                   type="text"
                   value={balanceInput}
                   onChange={(e) => setBalanceInput(e.target.value)}
@@ -544,10 +545,10 @@ export function ManualAccountModal({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                <label htmlFor={`${formId}-feld`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   {accountType === "paypal" ? "PayPal E-Mail / ID (optional)" : "IBAN / Kontonummer (optional)"}
                 </label>
-                <input
+                <input id={`${formId}-feld`}
                   type="text"
                   value={ibanMasked}
                   onChange={(e) => setIbanMasked(e.target.value)}
@@ -561,10 +562,10 @@ export function ManualAccountModal({
 
           {/* Notizen */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label htmlFor={`${formId}-notizen-memo-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               Notizen / Memo (optional)
             </label>
-            <input
+            <input id={`${formId}-notizen-memo-optional`}
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}

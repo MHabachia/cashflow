@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { X, ArrowRightLeft, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ export function AccountTransferModal({
   accounts,
   defaultTargetAccountId,
 }: AccountTransferModalProps) {
+  const formId = useId();
   const [sourceAccountId, setSourceAccountId] = useState("");
   const [targetAccountId, setTargetAccountId] = useState("");
   const [amountInput, setAmountInput] = useState("");
@@ -150,10 +151,10 @@ export function AccountTransferModal({
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {/* Ausgangskonto */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label htmlFor={`${formId}-ausgangskonto-belastung`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               Ausgangskonto (Belastung)
             </label>
-            <select
+            <select id={`${formId}-ausgangskonto-belastung`}
               value={sourceAccountId}
               onChange={(e) => setSourceAccountId(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
@@ -168,10 +169,10 @@ export function AccountTransferModal({
 
           {/* Zielkonto */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label htmlFor={`${formId}-zielkonto-gutschrift-kartenausgleich`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               Zielkonto (Gutschrift / Kartenausgleich)
             </label>
-            <select
+            <select id={`${formId}-zielkonto-gutschrift-kartenausgleich`}
               value={targetAccountId}
               onChange={(e) => setTargetAccountId(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
@@ -187,10 +188,10 @@ export function AccountTransferModal({
           {/* Betrag & Datum */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+              <label htmlFor={`${formId}-betrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                 Betrag (€) *
               </label>
-              <input
+              <input id={`${formId}-betrag`}
                 type="text"
                 required
                 value={amountInput}
@@ -201,10 +202,10 @@ export function AccountTransferModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+              <label htmlFor={`${formId}-wertstellungsdatum`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                 Wertstellungsdatum
               </label>
-              <input
+              <input id={`${formId}-wertstellungsdatum`}
                 type="date"
                 required
                 value={dateInput}
@@ -216,10 +217,10 @@ export function AccountTransferModal({
 
           {/* Verwendungszweck */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label htmlFor={`${formId}-verwendungszweck-buchungstext-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               Verwendungszweck / Buchungstext (optional)
             </label>
-            <input
+            <input id={`${formId}-verwendungszweck-buchungstext-optional`}
               type="text"
               value={descriptionInput}
               onChange={(e) => setDescriptionInput(e.target.value)}

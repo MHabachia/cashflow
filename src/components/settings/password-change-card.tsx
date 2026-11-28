@@ -1,12 +1,13 @@
 "use client";
 
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
-import { useState } from "react";
+import { useState, useId } from "react";
 import { changeOwnPasswordAction } from "@/actions/auth-actions";
 import { KeyRound, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function PasswordChangeCard() {
+  const formId = useId();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -41,10 +42,10 @@ export function PasswordChangeCard() {
 
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-medium text-zinc-500 mb-1">
+          <label htmlFor={`${formId}-aktuelles-passwort`} className="block text-xs font-medium text-zinc-500 mb-1">
             Aktuelles Passwort
           </label>
-          <input
+          <input id={`${formId}-aktuelles-passwort`}
             type="password"
             required
             autoComplete="current-password"
@@ -55,10 +56,10 @@ export function PasswordChangeCard() {
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-zinc-500 mb-1">
+          <label htmlFor={`${formId}-neues-passwort-mind`} className="block text-xs font-medium text-zinc-500 mb-1">
             Neues Passwort (mind. {PASSWORD_MIN_LENGTH} Zeichen)
           </label>
-          <input
+          <input id={`${formId}-neues-passwort-mind`}
             type="password"
             required
             minLength={PASSWORD_MIN_LENGTH}
