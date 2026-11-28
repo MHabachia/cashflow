@@ -396,12 +396,12 @@ export function FixedCostsView({
                   ? "Neue feste Einnahme anlegen"
                   : "Neue monatliche Fixkosten anlegen"}
             </h2>
-            <button
+            <button aria-label="Schließen"
               type="button"
               onClick={() => setShowForm(false)}
-              className="p-1 text-zinc-400 hover:text-zinc-600"
+              className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 text-zinc-400 hover:text-zinc-600"
             >
-              <X className="w-4 h-4" />
+              <X aria-hidden="true" className="w-4 h-4" />
             </button>
           </div>
 

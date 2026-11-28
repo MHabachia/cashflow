@@ -205,12 +205,12 @@ export function TwoFactorCard({
             <h3 className="text-xs font-bold text-zinc-500">
               Schritt 1: QR-Code mit Authenticator-App scannen
             </h3>
-            <button
+            <button aria-label="Einrichtung abbrechen"
               type="button"
               onClick={() => setStep("idle")}
-              className="p-1 text-zinc-400"
+              className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 text-zinc-400"
             >
-              <X className="w-4 h-4" />
+              <X aria-hidden="true" className="w-4 h-4" />
             </button>
           </div>
 

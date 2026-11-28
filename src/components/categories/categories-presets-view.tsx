@@ -481,12 +481,12 @@ export function CategoriesAndPresetsView({
                     ? "Variable Vorlage bearbeiten"
                     : "Neue variable Kosten-Vorlage"}
                 </h2>
-                <button
+                <button aria-label="Schließen"
                   type="button"
                   onClick={() => setShowPresetForm(false)}
-                  className="p-1 text-zinc-400"
+                  className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 text-zinc-400"
                 >
-                  <X className="w-4 h-4" />
+                  <X aria-hidden="true" className="w-4 h-4" />
                 </button>
               </div>
 
@@ -597,14 +597,14 @@ export function CategoriesAndPresetsView({
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button
+                    <button aria-label={`Vorlage „${p.name}“ bearbeiten`}
                       type="button"
                       onClick={() => openEditPreset(p)}
                       className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
-                    <button
+                    <button aria-label={`Vorlage „${p.name}“ löschen`}
                       type="button"
                       onClick={() => {
                         setDeleteConfirm({
@@ -663,12 +663,12 @@ export function CategoriesAndPresetsView({
                 <h2 className="font-semibold text-sm">
                   {catId ? "Kategorie bearbeiten" : "Neue Kategorie"}
                 </h2>
-                <button
+                <button aria-label="Schließen"
                   type="button"
                   onClick={() => setShowCatForm(false)}
-                  className="p-1 text-zinc-400"
+                  className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 text-zinc-400"
                 >
-                  <X className="w-4 h-4" />
+                  <X aria-hidden="true" className="w-4 h-4" />
                 </button>
               </div>
 
@@ -750,7 +750,7 @@ export function CategoriesAndPresetsView({
                 </p>
                 <div role="group" aria-labelledby={`${formId}-icon`} className="grid grid-cols-7 sm:grid-cols-10 gap-2">
                   {AVAILABLE_ICON_NAMES.map((iconName) => (
-                    <button
+                    <button aria-label={`Icon ${iconName}`} aria-pressed={catIcon === iconName}
                       key={iconName}
                       type="button"
                       onClick={() => setCatIcon(iconName)}
@@ -797,14 +797,14 @@ export function CategoriesAndPresetsView({
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button
+                  <button aria-label={`Kategorie „${c.name}“ bearbeiten`}
                     type="button"
                     onClick={() => openEditCategory(c)}
                     className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                   >
                     <Pencil className="w-4 h-4" />
                   </button>
-                  <button
+                  <button aria-label={`Kategorie „${c.name}“ löschen`}
                     type="button"
                     onClick={() => {
                       setDeleteConfirm({
@@ -1132,12 +1132,12 @@ export function CategoriesAndPresetsView({
                     <Zap className="w-4 h-4 text-blue-600" />
                     <span>{ruleId ? "Regel bearbeiten" : "Neue Auto-Regel"}</span>
                   </h3>
-                  <button
+                  <button aria-label="Schließen"
                     type="button"
                     onClick={() => setShowRuleForm(false)}
-                    className="p-1 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                    className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
                   >
-                    <X className="w-4 h-4" />
+                    <X aria-hidden="true" className="w-4 h-4" />
                   </button>
                 </div>
 

@@ -1078,12 +1078,12 @@ export function BankingHubView({
                   Wähle deine Bank aus.
                 </p>
               </div>
-              <button
+              <button aria-label="Schließen"
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 transition"
+                className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 transition"
               >
-                <X className="w-5 h-5" />
+                <X aria-hidden="true" className="w-5 h-5" />
               </button>
             </div>
 
@@ -1251,12 +1251,12 @@ export function BankingHubView({
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Schließen"
                 type="button"
                 onClick={() => setLiveInfoOpen(false)}
-                className="p-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 transition"
+                className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 transition"
               >
-                <X className="w-5 h-5" />
+                <X aria-hidden="true" className="w-5 h-5" />
               </button>
             </div>
 

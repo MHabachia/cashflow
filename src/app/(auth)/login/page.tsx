@@ -193,7 +193,11 @@ export default function LoginPage() {
             className="w-full py-3 px-4 rounded-xl bg-brand text-white hover:opacity-90 font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60"
           >
             {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <>
+                {/* Ohne Text hätte der Button beim Laden keinen Namen */}
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                <span className="sr-only">Wird angemeldet …</span>
+              </>
             ) : (
               <>
                 <span>Bestätigen & Anmelden</span>
@@ -283,7 +287,11 @@ export default function LoginPage() {
             className="w-full py-3 px-4 rounded-xl bg-brand hover:opacity-90 active:scale-[0.99] text-white font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60"
           >
             {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <>
+                {/* Ohne Text hätte der Button beim Laden keinen Namen */}
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                <span className="sr-only">Wird angemeldet …</span>
+              </>
             ) : (
               <>
                 <span>Anmelden</span>

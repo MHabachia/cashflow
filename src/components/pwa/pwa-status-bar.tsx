@@ -282,10 +282,10 @@ export function PwaStatusBar({ userId }: { userId: string }) {
               localStorage.setItem("kosten_ios_install_dismissed", "1");
               setShowIosInstallHint(false);
             }}
-            className="p-1 text-zinc-400 hover:text-zinc-700"
+            className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 text-zinc-400 hover:text-zinc-700"
             aria-label="Schließen"
           >
-            <X className="w-4 h-4" />
+            <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
       )}
