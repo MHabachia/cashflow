@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect, useTransition } from "react";
+import { useState, useMemo, useRef, useEffect, useTransition, useId } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -123,6 +123,7 @@ export function TransactionsView({
     institutionName?: string | null;
   }>;
 }) {
+  const formId = useId();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -1221,10 +1222,10 @@ export function TransactionsView({
 
             <form onSubmit={handleSaveRule} className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                <label htmlFor={`${formId}-suchbegriff-muster`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   Suchbegriff / Muster *
                 </label>
-                <input
+                <input id={`${formId}-suchbegriff-muster`}
                   type="text"
                   required
                   value={rulePattern}
@@ -1239,10 +1240,10 @@ export function TransactionsView({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  <label htmlFor={`${formId}-suchfeld`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Suchfeld
                   </label>
-                  <select
+                  <select id={`${formId}-suchfeld`}
                     value={ruleMatchField}
                     onChange={(e) =>
                       setRuleMatchField(e.target.value as "all" | "merchant" | "description")
@@ -1256,10 +1257,10 @@ export function TransactionsView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  <label htmlFor={`${formId}-kostenart`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Kostenart
                   </label>
-                  <select
+                  <select id={`${formId}-kostenart`}
                     value={ruleCostType}
                     onChange={(e) =>
                       setRuleCostType(e.target.value as "variable" | "fixed" | "transfer")
@@ -1274,10 +1275,10 @@ export function TransactionsView({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                <label htmlFor={`${formId}-ziel-kategorie`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   Ziel-Kategorie *
                 </label>
-                <select
+                <select id={`${formId}-ziel-kategorie`}
                   required
                   value={ruleCategoryId}
                   onChange={(e) => setRuleCategoryId(e.target.value)}

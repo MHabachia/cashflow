@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { formatCents, formatDateDE, parseEuroToCents } from "@/lib/format";
@@ -72,6 +72,7 @@ export function SavingsGoalsSection({
 }: {
   goals: SavingsGoalItem[];
 }) {
+  const formId = useId();
   const { confirm, confirmDialog } = useConfirm();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoalItem | null>(null);
@@ -402,10 +403,10 @@ export function SavingsGoalsSection({
 
             <form onSubmit={handleSaveGoal} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                <label htmlFor={`${formId}-name-des-sparziels`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   Name des Sparziels
                 </label>
-                <input
+                <input id={`${formId}-name-des-sparziels`}
                   type="text"
                   required
                   value={name}
@@ -417,10 +418,10 @@ export function SavingsGoalsSection({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  <label htmlFor={`${formId}-zielbetrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Zielbetrag (€)
                   </label>
-                  <input
+                  <input id={`${formId}-zielbetrag`}
                     type="text"
                     required
                     value={targetAmountStr}
@@ -430,10 +431,10 @@ export function SavingsGoalsSection({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  <label htmlFor={`${formId}-bereits-gespart`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Bereits gespart (€)
                   </label>
-                  <input
+                  <input id={`${formId}-bereits-gespart`}
                     type="text"
                     value={currentAmountStr}
                     onChange={(e) => setCurrentAmountStr(e.target.value)}
@@ -444,10 +445,10 @@ export function SavingsGoalsSection({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                <label htmlFor={`${formId}-zieldatum-optional-fuer`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   Zieldatum (Optional für monatliche Sparrate)
                 </label>
-                <input
+                <input id={`${formId}-zieldatum-optional-fuer`}
                   type="date"
                   value={targetDate}
                   onChange={(e) => setTargetDate(e.target.value)}
@@ -457,10 +458,10 @@ export function SavingsGoalsSection({
 
               {/* Farbwahl */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+                <p id={`${formId}-farbe`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                   Farbe
-                </label>
-                <div className="flex items-center gap-2">
+                </p>
+                <div role="group" aria-labelledby={`${formId}-farbe`} className="flex items-center gap-2">
                   {COLOR_OPTIONS.map((c) => (
                     <button
                       key={c}
@@ -523,10 +524,10 @@ export function SavingsGoalsSection({
 
             <form onSubmit={handleAdjustSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                <label htmlFor={`${formId}-betrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   Betrag (€)
                 </label>
-                <input
+                <input id={`${formId}-betrag`}
                   type="text"
                   required
                   autoFocus

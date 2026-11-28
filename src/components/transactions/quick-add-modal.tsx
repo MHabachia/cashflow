@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useId } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import {
@@ -91,6 +91,7 @@ export function QuickAddModal({
   bankAccounts?: BankAccountItem[];
   editTransaction?: EditableTransaction | null;
 }) {
+  const formId = useId();
   const amountInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -462,11 +463,11 @@ export function QuickAddModal({
           {/* 2. Großes Betragsfeld (inputMode="decimal" für numerische iOS-Tastatur) */}
           <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 flex items-center justify-between">
             <div className="flex-1">
-              <label className="block text-xs font-medium text-zinc-500">
+              <label htmlFor={`${formId}-betrag-in-eur`} className="block text-xs font-medium text-zinc-500">
                 Betrag in EUR
               </label>
               <div className="flex items-baseline gap-2 mt-1">
-                <input
+                <input id={`${formId}-betrag-in-eur`}
                   ref={amountInputRef}
                   type="text"
                   inputMode="decimal"
@@ -483,10 +484,10 @@ export function QuickAddModal({
 
           {/* 3. Kategorien als Touch-Grid */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
+            <p id={`${formId}-kategorie-waehlen`} className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
               Kategorie wählen
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-52 overflow-y-auto pr-1">
+            </p>
+            <div role="group" aria-labelledby={`${formId}-kategorie-waehlen`} className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-52 overflow-y-auto pr-1">
               {filteredCategories.map((cat) => {
                 const active = cat.id === categoryId;
                 const parentCat = cat.parentId
@@ -527,10 +528,10 @@ export function QuickAddModal({
 
           {/* 4. Beschreibung (oder Freitext-Neueintrag) */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+            <label htmlFor={`${formId}-beschreibung-verwendungszweck`} className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
               Beschreibung / Verwendungszweck
             </label>
-            <input
+            <input id={`${formId}-beschreibung-verwendungszweck`}
               type="text"
               value={description}
               onChange={(e) => {
@@ -620,11 +621,11 @@ export function QuickAddModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5 flex items-center gap-1">
+              <label htmlFor={`${formId}-zahlungsart`} className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5 flex items-center gap-1">
                 <CreditCard className="w-3.5 h-3.5" />
                 Zahlungsart
               </label>
-              <select
+              <select id={`${formId}-zahlungsart`}
                 value={paymentMethod}
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as PaymentMethod)
@@ -643,7 +644,7 @@ export function QuickAddModal({
           {/* Geldquelle / Bankkonto-Zuordnung (Optional) */}
           {bankAccounts && bankAccounts.length > 0 && (
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5 flex items-center justify-between">
+              <label htmlFor={`${formId}-geldquelle-konto-aktualisiert`} className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5 flex items-center justify-between">
                 <span className="flex items-center gap-1">
                   <Landmark className="w-3.5 h-3.5" />
                   Geldquelle / Konto
@@ -652,7 +653,7 @@ export function QuickAddModal({
                   Aktualisiert Kontosaldo automatisch
                 </span>
               </label>
-              <select
+              <select id={`${formId}-geldquelle-konto-aktualisiert`}
                 value={bankAccountId || ""}
                 onChange={(e) => setBankAccountId(e.target.value || null)}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200"

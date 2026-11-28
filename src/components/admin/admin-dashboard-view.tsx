@@ -1,7 +1,7 @@
 "use client";
 
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
-import { useState, useRef } from "react";
+import { useState, useRef, useId } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -74,6 +74,7 @@ export function AdminDashboardView({
   users: AdminUserRow[];
   invitations: InviteRow[];
 }) {
+  const formId = useId();
   const { confirm, confirmDialog } = useConfirm();
   const router = useRouter();
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -378,10 +379,10 @@ export function AdminDashboardView({
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-name`} className="block text-xs font-medium text-zinc-500 mb-1">
                     Name
                   </label>
-                  <input
+                  <input id={`${formId}-name`}
                     type="text"
                     required
                     value={newName}
@@ -391,10 +392,10 @@ export function AdminDashboardView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-e-mail-adresse`} className="block text-xs font-medium text-zinc-500 mb-1">
                     E-Mail-Adresse
                   </label>
-                  <input
+                  <input id={`${formId}-e-mail-adresse`}
                     type="email"
                     required
                     value={newEmail}
@@ -407,10 +408,10 @@ export function AdminDashboardView({
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-initiales-passwort-mind`} className="block text-xs font-medium text-zinc-500 mb-1">
                     Initiales Passwort (mind. {PASSWORD_MIN_LENGTH} Zeichen)
                   </label>
-                  <input
+                  <input id={`${formId}-initiales-passwort-mind`}
                     type="password"
                     required
                     minLength={PASSWORD_MIN_LENGTH}
@@ -421,10 +422,10 @@ export function AdminDashboardView({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-rolle`} className="block text-xs font-medium text-zinc-500 mb-1">
                     Rolle
                   </label>
-                  <select
+                  <select id={`${formId}-rolle`}
                     value={newRole}
                     onChange={(e) =>
                       setNewRole(e.target.value as "user" | "admin")
@@ -732,10 +733,10 @@ export function AdminDashboardView({
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1.5">
+              <label htmlFor={`${formId}-app-name-header`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
                 App-Name (Header, Login & PWA-Manifest)
               </label>
-              <input
+              <input id={`${formId}-app-name-header`}
                 type="text"
                 required
                 value={appName}
@@ -746,10 +747,10 @@ export function AdminDashboardView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1.5">
+              <label htmlFor={`${formId}-untertitel-slogan`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
                 Untertitel / Slogan
               </label>
-              <input
+              <input id={`${formId}-untertitel-slogan`}
                 type="text"
                 required
                 value={appSubtitle}
@@ -761,10 +762,10 @@ export function AdminDashboardView({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-500 mb-2">
+            <p id={`${formId}-branding-akzentfarbe-theme`} className="block text-xs font-semibold text-zinc-500 mb-2">
               Branding-Akzentfarbe (Theme Color & Logo)
-            </label>
-            <div className="flex flex-wrap items-center gap-2.5">
+            </p>
+            <div role="group" aria-labelledby={`${formId}-branding-akzentfarbe-theme`} className="flex flex-wrap items-center gap-2.5">
               {["#2563eb", ...CATEGORY_COLORS].map((col) => (
                 <button
                   key={col}
@@ -810,10 +811,10 @@ export function AdminDashboardView({
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1.5">
+              <label htmlFor={`${formId}-standard-zahlungsart-bei`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
                 Standard-Zahlungsart bei neuen Einträgen
               </label>
-              <select
+              <select id={`${formId}-standard-zahlungsart-bei`}
                 value={defaultPaymentMethod}
                 onChange={(e) =>
                   setDefaultPaymentMethod(e.target.value as PaymentMethod)
@@ -829,10 +830,10 @@ export function AdminDashboardView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1.5">
+              <label htmlFor={`${formId}-max-upload-groesse`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
                 Max. Upload-Größe für Belegfotos (in MB)
               </label>
-              <input
+              <input id={`${formId}-max-upload-groesse`}
                 type="number"
                 min={1}
                 max={50}
@@ -846,13 +847,13 @@ export function AdminDashboardView({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-500 mb-1.5 flex items-center gap-1.5">
+            <label htmlFor={`${formId}-globale-system-mitteilung`} className="block text-xs font-semibold text-zinc-500 mb-1.5 flex items-center gap-1.5">
               <Megaphone className="w-3.5 h-3.5 text-amber-500" />
               <span>
                 Globale System-Mitteilung / Banner (optional für alle Benutzer)
               </span>
             </label>
-            <input
+            <input id={`${formId}-globale-system-mitteilung`}
               type="text"
               value={systemAnnouncement}
               onChange={(e) => setSystemAnnouncement(e.target.value)}

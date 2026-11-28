@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useId } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { useRouter } from "next/navigation";
 import {
@@ -50,6 +50,7 @@ export function UserProfileEditor({
   role: string;
   sessions: SessionInfoItem[];
 }) {
+  const formId = useId();
   const { confirm, confirmDialog } = useConfirm();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -204,12 +205,12 @@ export function UserProfileEditor({
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-zinc-500 mb-1.5">
+            <label htmlFor={`${formId}-anzeigename`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
               Anzeigename
             </label>
             <div className="relative">
               <User className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+              <input id={`${formId}-anzeigename`}
                 type="text"
                 required
                 value={name}
@@ -220,12 +221,12 @@ export function UserProfileEditor({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-500 mb-1.5">
+            <label htmlFor={`${formId}-e-mail-adresse`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
               E-Mail-Adresse
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+              <input id={`${formId}-e-mail-adresse`}
                 type="email"
                 required
                 value={email}

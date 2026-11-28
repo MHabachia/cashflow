@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { X, Scale, Loader2, ArrowRight } from "lucide-react";
 import { parseSignedCents, formatCents } from "@/lib/format";
@@ -17,6 +17,7 @@ export function BalanceReconciliationModal({
   onClose: () => void;
   account: ConnectedAccountItem | null;
 }) {
+  const formId = useId();
   const [actualInput, setActualInput] = useState("");
   const [mode, setMode] = useState<"adjustment_transaction" | "set_balance">(
     "adjustment_transaction"
@@ -90,10 +91,10 @@ export function BalanceReconciliationModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label htmlFor={`${formId}-tatsaechlicher-stand-lt`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               Tatsächlicher Stand lt. Bank-App / Geldbeutel (€) *
             </label>
-            <input
+            <input id={`${formId}-tatsaechlicher-stand-lt`}
               type="text"
               required
               value={actualInput}
@@ -123,10 +124,10 @@ export function BalanceReconciliationModal({
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <p id={`${formId}-wie-soll-die`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               Wie soll die Differenz verbucht werden?
-            </label>
-            <div className="space-y-2">
+            </p>
+            <div role="radiogroup" aria-labelledby={`${formId}-wie-soll-die`} className="space-y-2">
               <label className="flex items-start gap-2.5 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer transition">
                 <input
                   type="radio"
@@ -166,10 +167,10 @@ export function BalanceReconciliationModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label htmlFor={`${formId}-notiz-bemerkung-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               Notiz / Bemerkung (optional)
             </label>
-            <input
+            <input id={`${formId}-notiz-bemerkung-optional`}
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
