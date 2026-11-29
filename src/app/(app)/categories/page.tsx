@@ -8,9 +8,15 @@ import {
 } from "@/lib/db/schema";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { CategoriesAndPresetsView } from "@/components/categories/categories-presets-view";
+import { parseCategoriesTab } from "@/lib/categories-tabs";
 
-export default async function CategoriesPage() {
+export default async function CategoriesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await requireUser();
+  const initialTab = parseCategoriesTab((await searchParams)?.tab);
 
   const userCategories = db
     .select()
@@ -43,6 +49,7 @@ export default async function CategoriesPage() {
 
   return (
     <CategoriesAndPresetsView
+      initialTab={initialTab}
       categories={userCategories.map((c) => ({
         id: c.id,
         name: c.name,

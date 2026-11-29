@@ -216,7 +216,7 @@ export function CommandBar({
         icon: FileSpreadsheet,
         group: "Aktionen",
         keywords: ["import", "pdf", "csv", "auszug"],
-        action: () => navigate("/transactions?tab=import"),
+        action: () => navigate("/transactions?import=1"),
       },
       {
         id: "action-add-card",
