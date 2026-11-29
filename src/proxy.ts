@@ -31,7 +31,7 @@ function isHttps(request: NextRequest): boolean {
   return forwarded ? forwarded === "https" : request.nextUrl.protocol === "https:";
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const isDev = process.env.NODE_ENV === "development";
   const https = isHttps(request);
