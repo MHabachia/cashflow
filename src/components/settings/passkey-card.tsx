@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessage } from "@/lib/auth-error-messages";
 import {
   Fingerprint,
   Plus,
@@ -42,8 +43,10 @@ export function PasskeyCard({
 
       if (res?.error) {
         toast.error(
-          res.error.message ||
+          authErrorMessage(
+            res.error,
             "Passkey konnte nicht registriert werden (HTTPS / Passkey-Unterstützung erforderlich)."
+          )
         );
         setAdding(false);
         return;
@@ -82,7 +85,7 @@ export function PasskeyCard({
     }
     const res = await authClient.passkey.deletePasskey({ id });
     if (res?.error) {
-      toast.error(res.error.message || "Löschen fehlgeschlagen.");
+      toast.error(authErrorMessage(res.error, "Löschen fehlgeschlagen."));
       return;
     }
     setPasskeys((prev) => prev.filter((p) => p.id !== id));

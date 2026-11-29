@@ -4,6 +4,7 @@ import { useState, useEffect, useId } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessage } from "@/lib/auth-error-messages";
 import { getBrandingAction } from "@/actions/auth-actions";
 import { clearCachedFinancialData } from "@/lib/offline-queue";
 import { CashflowLogo } from "@/components/ui/cashflow-logo";
@@ -71,7 +72,7 @@ export default function LoginPage() {
 
       if (error) {
         toast.error(
-          error.message || "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen."
+          authErrorMessage(error, "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen.")
         );
         setLoading(false);
         return;
@@ -108,7 +109,7 @@ export default function LoginPage() {
           });
 
       if (error) {
-        toast.error(error.message || "Ungültiger 2FA-Code.");
+        toast.error(authErrorMessage(error, "Ungültiger 2FA-Code."));
         setLoading(false);
         return;
       }
@@ -128,7 +129,7 @@ export default function LoginPage() {
       const res = await authClient.signIn.passkey();
       if (res?.error) {
         toast.error(
-          res.error.message || "Passkey-Anmeldung fehlgeschlagen."
+          authErrorMessage(res.error, "Passkey-Anmeldung fehlgeschlagen.")
         );
         setLoading(false);
         return;

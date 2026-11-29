@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessage } from "@/lib/auth-error-messages";
 import QRCode from "qrcode";
 import {
   ShieldCheck,
@@ -41,7 +42,7 @@ export function TwoFactorCard({
 
       if (error || !data || !("totpURI" in data) || !data.totpURI) {
         toast.error(
-          error?.message || "Passwort ungültig oder 2FA konnte nicht gestartet werden."
+          authErrorMessage(error, "Passwort ungültig oder 2FA konnte nicht gestartet werden.")
         );
         setLoading(false);
         return;
@@ -72,7 +73,7 @@ export function TwoFactorCard({
       });
 
       if (error) {
-        toast.error(error.message || "Ungültiger 6-stelliger Code.");
+        toast.error(authErrorMessage(error, "Ungültiger 6-stelliger Code."));
         setLoading(false);
         return;
       }
@@ -98,7 +99,7 @@ export function TwoFactorCard({
       });
 
       if (error) {
-        toast.error(error.message || "Passwort falsch.");
+        toast.error(authErrorMessage(error, "Passwort falsch."));
         setLoading(false);
         return;
       }
