@@ -59,6 +59,7 @@ export function ForecastNetWorthWidget({
       <Section
         title="Kontostand am Monatsende"
         description={forecast.hasAccounts ? `Prognose für den ${formatDateDE(forecast.monthEnd)}` : undefined}
+        action={{ href: "/reports#prognose", label: "6 Monate" }}
       >
         {!forecast.hasAccounts ? (
           <EmptyHint>Lege ein Konto mit Kontostand an, um eine Prognose zu sehen.</EmptyHint>
