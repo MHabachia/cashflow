@@ -35,7 +35,7 @@ Selbst gehostete Web-App (PWA) für Fixkosten, Einnahmen, Ausgaben und Konten.
 - Kündigungsfristen für Abos und Verträge (Laufzeitende, Frist, automatische Verlängerung) mit Hinweis auf dem Dashboard und Push-Erinnerung 30 Tage vorher.
 - Monatsbudgets mit Warnung bei 80 % und 100 %, optional mit Übertrag von Rest oder Überziehung in den Folgemonat; Sparziele mit Zeitplan.
 - Umsatzliste mit Suche und Filtern; häufige Filter lassen sich als Ansicht speichern.
-- Dashboard mit Prognose zum Monatsende, Nettovermögen und Monatsabschluss.
+- Dashboard mit Prognose zum Monatsende, Nettovermögen und Monatsabschluss; Prognose über 3, 6 oder 12 Monate unter Berichte.
 - Jahresbericht und CSV-Export (Buchungen oder Summen je Kategorie).
 - Regeln, die Buchungen automatisch kategorisieren.
 

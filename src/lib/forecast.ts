@@ -131,46 +131,45 @@ export function unpaidOccurrences(
   );
 }
 
-export function computeLiquidityForecast(userId: string, now: Date = new Date()): LiquidityForecast {
-  const today = isoDate(now);
-  const monthEnd = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-  const remainingDays = Number(monthEnd.slice(8, 10)) - Number(today.slice(8, 10)) + 1;
-
+/** Saldo der liquiden Konten (Giro, Bargeld, PayPal, Kreditkarte) mit bekanntem Saldo. */
+function liquidStartBalance(userId: string): { hasAccounts: boolean; startBalanceCents: number } {
   const accounts = db
     .select({ type: bankAccounts.accountType, balance: bankAccounts.balanceCents })
     .from(bankAccounts)
     .where(eq(bankAccounts.userId, userId))
     .all()
     .filter((a) => LIQUID_TYPES.has(a.type) && a.balance !== null);
-  const startBalanceCents = accounts.reduce((sum, a) => sum + (a.balance ?? 0), 0);
+  return {
+    hasAccounts: accounts.length > 0,
+    startBalanceCents: accounts.reduce((sum, a) => sum + (a.balance ?? 0), 0),
+  };
+}
 
+/** Noch nicht bezahlte Fixkosten und Fixeinnahmen zwischen `from` und `to`, nach Datum sortiert. */
+function upcomingFixedItems(userId: string, from: string, to: string): UpcomingItem[] {
   const recurring = db
     .select()
     .from(recurringExpenses)
     .where(and(eq(recurringExpenses.userId, userId), eq(recurringExpenses.active, true)))
     .all();
 
-  // Größtes Abgleichfenster, damit auch Zahlungen kurz vor `today` zählen
+  // Größtes Abgleichfenster, damit auch Zahlungen kurz vor `from` zählen
   const paymentDates = recurringPaymentDates(
     userId,
-    shiftDays(today, -RECURRING_MATCH_WINDOW_DAYS),
-    shiftDays(monthEnd, RECURRING_MATCH_WINDOW_DAYS)
+    shiftDays(from, -RECURRING_MATCH_WINDOW_DAYS),
+    shiftDays(to, RECURRING_MATCH_WINDOW_DAYS)
   );
   const upcoming: UpcomingItem[] = [];
   for (const r of recurring) {
-    for (const date of unpaidOccurrences(r, today, monthEnd, paymentDates)) {
+    for (const date of unpaidOccurrences(r, from, to, paymentDates)) {
       upcoming.push({ name: r.name, date, amountCents: r.amountCents, type: r.type });
     }
   }
-  upcoming.sort((a, b) => a.date.localeCompare(b.date));
+  return upcoming.sort((a, b) => a.date.localeCompare(b.date));
+}
 
-  const upcomingExpenseCents = upcoming
-    .filter((u) => u.type === "expense")
-    .reduce((s, u) => s + u.amountCents, 0);
-  const upcomingIncomeCents = upcoming
-    .filter((u) => u.type === "income")
-    .reduce((s, u) => s + u.amountCents, 0);
-
+/** Tagesdurchschnitt der variablen Ausgaben der letzten 90 Tage vor `today`. */
+function averageDailyVariable(userId: string, today: string): number {
   const lookbackStart = shiftDays(today, -VARIABLE_LOOKBACK_DAYS);
   const variable = db
     .select({ total: sql<number>`coalesce(sum(${transactions.amountCents}), 0)` })
@@ -185,11 +184,27 @@ export function computeLiquidityForecast(userId: string, now: Date = new Date())
       )
     )
     .get();
-  const averageDailyVariableCents = Math.round((variable?.total ?? 0) / VARIABLE_LOOKBACK_DAYS);
+  return Math.round((variable?.total ?? 0) / VARIABLE_LOOKBACK_DAYS);
+}
+
+function sumByType(items: UpcomingItem[], type: UpcomingItem["type"]): number {
+  return items.filter((u) => u.type === type).reduce((s, u) => s + u.amountCents, 0);
+}
+
+export function computeLiquidityForecast(userId: string, now: Date = new Date()): LiquidityForecast {
+  const today = isoDate(now);
+  const monthEnd = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  const remainingDays = Number(monthEnd.slice(8, 10)) - Number(today.slice(8, 10)) + 1;
+
+  const { hasAccounts, startBalanceCents } = liquidStartBalance(userId);
+  const upcoming = upcomingFixedItems(userId, today, monthEnd);
+  const upcomingExpenseCents = sumByType(upcoming, "expense");
+  const upcomingIncomeCents = sumByType(upcoming, "income");
+  const averageDailyVariableCents = averageDailyVariable(userId, today);
   const expectedVariableCents = averageDailyVariableCents * remainingDays;
 
   return {
-    hasAccounts: accounts.length > 0,
+    hasAccounts,
     startBalanceCents,
     upcomingExpenseCents,
     upcomingIncomeCents,
@@ -200,6 +215,79 @@ export function computeLiquidityForecast(userId: string, now: Date = new Date())
       startBalanceCents - upcomingExpenseCents + upcomingIncomeCents - expectedVariableCents,
     monthEnd,
     upcoming,
+  };
+}
+
+/** Zulässige Zeiträume der Mehrmonatsprognose (Monate) */
+export const FORECAST_HORIZONS = [3, 6, 12] as const;
+export type ForecastHorizon = (typeof FORECAST_HORIZONS)[number];
+export const DEFAULT_FORECAST_HORIZON: ForecastHorizon = 6;
+
+export function parseForecastHorizon(value: string | string[] | undefined): ForecastHorizon {
+  const n = Number(Array.isArray(value) ? value[0] : value);
+  return (FORECAST_HORIZONS as readonly number[]).includes(n) ? (n as ForecastHorizon) : DEFAULT_FORECAST_HORIZON;
+}
+
+export interface MonthForecast {
+  /** YYYY-MM */
+  month: string;
+  /** im ersten Monat nur die Resttage ab heute */
+  days: number;
+  incomeCents: number;
+  fixedExpenseCents: number;
+  variableExpenseCents: number;
+  endBalanceCents: number;
+}
+
+export interface MultiMonthForecast {
+  hasAccounts: boolean;
+  startBalanceCents: number;
+  averageDailyVariableCents: number;
+  months: MonthForecast[];
+  lowestEndBalanceCents: number;
+  /** erster Monat mit negativem Saldo am Monatsende, sonst null */
+  firstNegativeMonth: string | null;
+}
+
+/**
+ * Prognose über mehrere Monate: je Monat Fixeinnahmen, Fixkosten (echte
+ * Termine), variable Ausgaben als 90-Tage-Durchschnitt × Tage und der
+ * fortgeschriebene Saldo. Der erste Monat entspricht computeLiquidityForecast.
+ */
+export function computeMultiMonthForecast(
+  userId: string,
+  monthCount: number,
+  now: Date = new Date()
+): MultiMonthForecast {
+  const today = isoDate(now);
+  const horizonEnd = isoDate(new Date(now.getFullYear(), now.getMonth() + monthCount, 0));
+  const { hasAccounts, startBalanceCents } = liquidStartBalance(userId);
+  const upcoming = upcomingFixedItems(userId, today, horizonEnd);
+  const averageDailyVariableCents = averageDailyVariable(userId, today);
+
+  const months: MonthForecast[] = [];
+  let balance = startBalanceCents;
+  for (let i = 0; i < monthCount; i++) {
+    const first = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const month = isoDate(first).slice(0, 7);
+    const from = i === 0 ? today : isoDate(first);
+    const to = isoDate(new Date(first.getFullYear(), first.getMonth() + 1, 0));
+    const days = Number(to.slice(8, 10)) - Number(from.slice(8, 10)) + 1;
+    const inMonth = upcoming.filter((u) => u.date >= from && u.date <= to);
+    const incomeCents = sumByType(inMonth, "income");
+    const fixedExpenseCents = sumByType(inMonth, "expense");
+    const variableExpenseCents = averageDailyVariableCents * days;
+    balance += incomeCents - fixedExpenseCents - variableExpenseCents;
+    months.push({ month, days, incomeCents, fixedExpenseCents, variableExpenseCents, endBalanceCents: balance });
+  }
+
+  return {
+    hasAccounts,
+    startBalanceCents,
+    averageDailyVariableCents,
+    months,
+    lowestEndBalanceCents: months.reduce((min, m) => Math.min(min, m.endBalanceCents), startBalanceCents),
+    firstNegativeMonth: months.find((m) => m.endBalanceCents < 0)?.month ?? null,
   };
 }
 

@@ -7,6 +7,7 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 ## [Unreleased]
 
 ### Added
+- Prognose über mehrere Monate unter Berichte: Kontostand der nächsten 3, 6 oder 12 Monate aus den Terminen der Fixkosten und Fixeinnahmen und den üblichen Ausgaben (Durchschnitt der letzten 90 Tage), mit Hinweis auf den ersten Monat im Minus. Der erste Monat entspricht der Prognose bis Monatsende im Dashboard, das dorthin verlinkt.
 - Budget-Übertrag: Je Monatsbudget lässt sich einschalten, dass der Rest des Vormonats dazukommt bzw. eine Überziehung abgezogen wird (nur aus dem Vormonat, nie unter 0). Dashboard, Tagesbudget und die Hinweise bei 80 %/100 % rechnen mit dem verfügbaren Budget; das Dashboard zeigt den Übertrag an. Enthält Migration 14 (neue Spalte).
 
 ## [1.5.0] – 2026-11-29
