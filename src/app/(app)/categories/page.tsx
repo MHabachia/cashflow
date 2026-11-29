@@ -64,6 +64,7 @@ export default async function CategoriesPage() {
         id: b.id,
         categoryId: b.categoryId,
         amountCents: b.amountCents,
+        rollover: b.rollover,
       }))}
       rules={userRules.map((r) => ({
         id: r.id,

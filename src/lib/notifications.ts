@@ -10,11 +10,10 @@ import {
   transactions,
 } from "@/lib/db/schema";
 import { sendWebPush } from "@/lib/push/web-push";
-import { loadSplits, summarizeExpenses, toExpenseItems } from "@/lib/aggregation";
 import { formatCents, toLocalISODate, shiftedLocalISODate } from "@/lib/format";
 import { and, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
-import { monthRange } from "@/lib/date-range";
 import { upcomingDeadlines } from "@/lib/contract-deadline";
+import { budgetAvailability, budgetSpentCents, expenseTotalsForMonth, previousMonth } from "@/lib/budget-rollover";
 
 /**
  * Push-Benachrichtigungen: Versand an alle Geräte eines Benutzers und
@@ -112,7 +111,10 @@ function monthPrefix(now: Date) {
   return toLocalISODate(now).slice(0, 7);
 }
 
-/** Budget zu 80 % bzw. 100 % ausgeschöpft (einmal pro Monat und Stufe). */
+/**
+ * Budget zu 80 % bzw. 100 % ausgeschöpft (einmal pro Monat und Stufe).
+ * Mit Übertrag zählt das verfügbare Budget (Limit + Rest/Überziehung des Vormonats).
+ */
 async function checkBudgets(userId: string, now: Date, sender?: Sender) {
   const month = monthPrefix(now);
   const userBudgets = db
@@ -120,59 +122,38 @@ async function checkBudgets(userId: string, now: Date, sender?: Sender) {
       id: budgets.id,
       categoryId: budgets.categoryId,
       amountCents: budgets.amountCents,
+      rollover: budgets.rollover,
       categoryName: categories.name,
     })
     .from(budgets)
-    .leftJoin(categories, eq(budgets.categoryId, categories.id))
+    .leftJoin(categories, and(eq(budgets.categoryId, categories.id), eq(categories.userId, userId)))
     .where(eq(budgets.userId, userId))
     .all();
+  if (userBudgets.length === 0) return;
 
-  // Ausgaben des Monats nach denselben Regeln wie im Dashboard (Splits, Erstattungen)
-  const range = monthRange(month);
-  const monthTx = db
-    .select({
-      id: transactions.id,
-      type: transactions.type,
-      costType: transactions.costType,
-      amountCents: transactions.amountCents,
-      categoryId: transactions.categoryId,
-      isSplit: transactions.isSplit,
-    })
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.userId, userId),
-        gte(transactions.date, range.from),
-        lt(transactions.date, range.to)
-      )
-    )
-    .all();
-  const categoryTypes = new Map(
-    db
-      .select({ id: categories.id, type: categories.type })
-      .from(categories)
-      .where(eq(categories.userId, userId))
-      .all()
-      .map((c) => [c.id, c.type] as const)
-  );
-  const expenseTotals = summarizeExpenses(
-    toExpenseItems(monthTx, categoryTypes, loadSplits(monthTx))
-  );
+  // Ausgaben nach denselben Regeln wie im Dashboard (Splits, Erstattungen)
+  const expenseTotals = expenseTotalsForMonth(userId, month);
+  const previousTotals = userBudgets.some((b) => b.rollover)
+    ? expenseTotalsForMonth(userId, previousMonth(month))
+    : null;
 
   for (const b of userBudgets) {
     if (b.amountCents <= 0) continue;
-    const spent = b.categoryId
-      ? Math.max(0, expenseTotals.byCategory[b.categoryId] ?? 0)
-      : Math.max(0, expenseTotals.fixedCents + expenseTotals.variableCents);
-
-    const ratio = spent / b.amountCents;
+    const spent = budgetSpentCents(expenseTotals, b.categoryId);
+    const { availableCents } = budgetAvailability(
+      b.amountCents,
+      b.rollover,
+      previousTotals ? budgetSpentCents(previousTotals, b.categoryId) : 0
+    );
+    // Übertrag kann das verfügbare Budget auf 0 senken: dann gilt jede Ausgabe als Überschreitung
+    const ratio = availableCents > 0 ? spent / availableCents : spent > 0 ? 1 : 0;
     const label = b.categoryName ?? "Gesamtbudget";
     if (ratio >= 1) {
       await notifyUser(
         userId,
         {
           title: `Budget überschritten: ${label}`,
-          body: `${formatCents(spent)} von ${formatCents(b.amountCents)} ausgegeben.`,
+          body: `${formatCents(spent)} von ${formatCents(availableCents)} ausgegeben.`,
           url: "/",
           tag: `budget-${b.id}`,
         },
@@ -183,7 +164,7 @@ async function checkBudgets(userId: string, now: Date, sender?: Sender) {
         userId,
         {
           title: `Budget fast aufgebraucht: ${label}`,
-          body: `${Math.round(ratio * 100)} % genutzt (${formatCents(spent)} von ${formatCents(b.amountCents)}).`,
+          body: `${Math.round(ratio * 100)} % genutzt (${formatCents(spent)} von ${formatCents(availableCents)}).`,
           url: "/",
           tag: `budget-${b.id}`,
         },

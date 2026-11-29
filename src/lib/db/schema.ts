@@ -491,6 +491,8 @@ export const budgets = sqliteTable(
       onDelete: "cascade",
     }), // Wenn null -> Gesamt-Monatsbudget für alle Kategorien
     amountCents: integer("amount_cents").notNull(),
+    // Rest bzw. Überziehung des Vormonats übernehmen (siehe src/lib/budget-rollover.ts)
+    rollover: integer("rollover", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },

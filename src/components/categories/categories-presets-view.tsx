@@ -56,6 +56,7 @@ export interface BudgetItem {
   id: string;
   categoryId: string | null;
   amountCents: number;
+  rollover: boolean;
 }
 
 export interface CategoryRuleItem {
@@ -117,6 +118,11 @@ export function CategoriesAndPresetsView({
         centsToInput(b.amountCents),
       ])
     )
+  );
+
+  // Übertrag je Budget (Rest bzw. Überziehung in den Folgemonat)
+  const [rolloverInputs, setRolloverInputs] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(budgets.map((b) => [b.categoryId || "GLOBAL", b.rollover]))
   );
 
   // State für Auto-Regeln
@@ -378,6 +384,7 @@ export function CategoriesAndPresetsView({
     const res = await saveBudgetAction({
       categoryId,
       amountCents: amountCents ?? 0,
+      rollover: rolloverInputs[key] ?? false,
     });
 
     if (res.success) {
@@ -846,6 +853,11 @@ export function CategoriesAndPresetsView({
               automatisch bei 80 % (Gelb) und 100 % (Rot). Leer oder 0 entfernt
               das Budget.
             </p>
+            <p className="text-xs text-zinc-500 mt-1">
+              Mit „Übertrag“ kommt der Rest des Vormonats dazu, eine Überziehung wird abgezogen
+              (nur aus dem Vormonat, nie unter 0). Gerechnet wird mit dem aktuellen Limit. Änderung
+              mit „Speichern“ übernehmen.
+            </p>
           </div>
 
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -863,7 +875,18 @@ export function CategoriesAndPresetsView({
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer" title="Rest bzw. Überziehung in den Folgemonat übertragen">
                 <input
+                  type="checkbox"
+                  checked={rolloverInputs["GLOBAL"] ?? false}
+                  onChange={(e) =>
+                    setRolloverInputs((prev) => ({ ...prev, ["GLOBAL"]: e.target.checked }))
+                  }
+                  className="rounded text-blue-600"
+                />
+                <span>Übertrag</span>
+              </label>
+              <input
                   type="text"
                   inputMode="decimal"
                   value={budgetInputs["GLOBAL"] || ""}
@@ -913,7 +936,18 @@ export function CategoriesAndPresetsView({
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <input
+                      <label className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer" title="Rest bzw. Überziehung in den Folgemonat übertragen">
+                            <input
+                              type="checkbox"
+                              checked={rolloverInputs[c.id] ?? false}
+                              onChange={(e) =>
+                                setRolloverInputs((prev) => ({ ...prev, [c.id]: e.target.checked }))
+                              }
+                              className="rounded text-blue-600"
+                            />
+                            <span>Übertrag</span>
+                          </label>
+                          <input
                         type="text"
                         inputMode="decimal"
                         value={budgetInputs[c.id] || ""}
