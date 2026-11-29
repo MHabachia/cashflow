@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { FieldError } from "@/components/ui/field";
 
 export interface CategoryItem {
   id: string;
@@ -98,6 +99,7 @@ export function QuickAddModal({
   const [type, setType] = useState<"expense" | "income">("expense");
   const [costType, setCostType] = useState<"variable" | "fixed" | "transfer">("variable");
   const [amountStr, setAmountStr] = useState("");
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
   const [date, setDate] = useState(todayISO());
@@ -140,6 +142,7 @@ export function QuickAddModal({
 
   useEffect(() => {
     if (!open) return;
+    setAmountError(null);
 
     if (editTransaction) {
       setType(editTransaction.type);
@@ -191,6 +194,7 @@ export function QuickAddModal({
     setPaymentMethod(preset.paymentMethod);
     if (preset.defaultAmountCents) {
       setAmountStr(centsToInput(preset.defaultAmountCents));
+      setAmountError(null);
     } else {
       amountInputRef.current?.focus();
     }
@@ -244,8 +248,10 @@ export function QuickAddModal({
 
     const amountCents = parseEuroToCents(amountStr);
     if (!amountCents) {
-      toast.error("Bitte einen gültigen Betrag eingeben (z. B. 12,50).");
-      amountInputRef.current?.focus();
+      setAmountError("Bitte einen gültigen Betrag eingeben (z. B. 12,50).");
+      // Das Feld kann im Dialog weggescrollt sein (Speichern-Button steht unten)
+      amountInputRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      amountInputRef.current?.focus({ preventScroll: true });
       return;
     }
 
@@ -412,6 +418,7 @@ export function QuickAddModal({
                       setSelectedPresetId(null);
                       setDescription("");
                       setAmountStr("");
+                      setAmountError(null);
                     }}
                     className="text-xs text-blue-600 dark:text-blue-400 font-medium"
                   >
@@ -461,25 +468,42 @@ export function QuickAddModal({
           )}
 
           {/* 2. Großes Betragsfeld (inputMode="decimal" für numerische iOS-Tastatur) */}
-          <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 flex items-center justify-between">
-            <div className="flex-1">
-              <label htmlFor={`${formId}-betrag-in-eur`} className="block text-xs font-medium text-zinc-500">
-                Betrag in EUR
-              </label>
-              <div className="flex items-baseline gap-2 mt-1">
-                <input id={`${formId}-betrag-in-eur`}
-                  ref={amountInputRef}
-                  type="text"
-                  inputMode="decimal"
-                  required
-                  value={amountStr}
-                  onChange={(e) => setAmountStr(e.target.value)}
-                  placeholder="0,00"
-                  className="w-full text-3xl font-bold tracking-tight bg-transparent focus:outline-none text-zinc-900 dark:text-white"
-                />
-                <span className="text-2xl font-bold text-zinc-400">€</span>
+          <div>
+            <div
+              className={cn(
+                "bg-zinc-50 dark:bg-zinc-950 border rounded-lg p-4 flex items-center justify-between",
+                amountError ? "border-red-500" : "border-zinc-200 dark:border-zinc-800"
+              )}
+            >
+              <div className="flex-1">
+                <label htmlFor={`${formId}-betrag-in-eur`} className="block text-xs font-medium text-zinc-500">
+                  Betrag in EUR
+                </label>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <input id={`${formId}-betrag-in-eur`}
+                    ref={amountInputRef}
+                    type="text"
+                    inputMode="decimal"
+                    required
+                    value={amountStr}
+                    onChange={(e) => {
+                      setAmountStr(e.target.value);
+                      setAmountError(null);
+                    }}
+                    aria-invalid={amountError ? true : undefined}
+                    aria-describedby={amountError ? `${formId}-betrag-fehler` : undefined}
+                    placeholder="0,00"
+                    className="w-full text-3xl font-bold tracking-tight bg-transparent focus:outline-none text-zinc-900 dark:text-white"
+                  />
+                  <span className="text-2xl font-bold text-zinc-400">€</span>
+                </div>
               </div>
             </div>
+            {amountError && (
+              <div className="mt-1.5">
+                <FieldError id={`${formId}-betrag-fehler`}>{amountError}</FieldError>
+              </div>
+            )}
           </div>
 
           {/* 3. Kategorien als Touch-Grid */}
