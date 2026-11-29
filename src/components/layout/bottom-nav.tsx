@@ -90,7 +90,7 @@ export function BottomNav({
       <div
         className={cn(
           "fixed right-4 sm:right-6 md:right-8 z-40 transition-all duration-200",
-          "bottom-20 lg:bottom-6"
+          "bottom-fab lg:bottom-6"
         )}
       >
         <button

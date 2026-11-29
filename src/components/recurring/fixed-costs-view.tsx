@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useRef, useId } from "react";
-import Link from "next/link";
 import {
   saveRecurringExpenseAction,
   toggleRecurringActiveAction,
@@ -27,7 +26,6 @@ import { CategoryIcon } from "@/components/ui/category-icon";
 import type { CategoryItem } from "@/components/transactions/quick-add-modal";
 import {
   Repeat,
-  ListOrdered,
   Plus,
   Pencil,
   Trash2,
@@ -333,24 +331,6 @@ export function FixedCostsView({
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto pb-12">
-      {/* Sub-Navigation: Umsätze & Buchungen vs. Fixkosten & Daueraufträge */}
-      <div className="flex items-center gap-1 p-1 bg-zinc-100 dark:bg-zinc-800/80 rounded-lg w-fit">
-        <Link
-          href="/transactions"
-          className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 transition"
-        >
-          <ListOrdered className="w-3.5 h-3.5" />
-          <span>Umsätze</span>
-        </Link>
-        <Link
-          href="/recurring"
-          className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
-        >
-          <Repeat className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-100" />
-          <span>Fixkosten</span>
-        </Link>
-      </div>
-
       {/* Header & Cashflow-Balance Übersicht */}
       <div className="pb-6 border-b border-zinc-200/80 dark:border-zinc-800 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
