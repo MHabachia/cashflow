@@ -42,6 +42,7 @@ import {
 import { toast } from "sonner";
 import { createPasswordResetLinkAction } from "@/actions/password-recovery-actions";
 import { cn } from "@/lib/utils";
+import { Tabs, TabPanel } from "@/components/ui/tabs";
 import { accentContrastIssue } from "@/lib/color-contrast";
 
 interface AdminUserRow {
@@ -78,6 +79,7 @@ export function AdminDashboardView({
   const { confirm, confirmDialog } = useConfirm();
   const router = useRouter();
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const tabsId = useId();
   const [activeTab, setActiveTab] = useState<"users" | "branding" | "invites">(
     "users"
   );
@@ -293,51 +295,20 @@ export function AdminDashboardView({
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-1.5 grid grid-cols-3 gap-1.5">
-        <button
-          type="button"
-          onClick={() => setActiveTab("users")}
-          className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition",
-            activeTab === "users"
-              ? "bg-brand text-white "
-              : "text-zinc-600 dark:text-zinc-400"
-          )}
-        >
-          <Users className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Benutzer ({users.length})</span>
-        </button>
+      <Tabs
+        id={tabsId}
+        label="Admin-Bereiche"
+        value={activeTab}
+        onChange={setActiveTab}
+        className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 grid-cols-3"
+        tabs={[
+          { id: "users", label: `Benutzer (${users.length})`, icon: <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+          { id: "branding", label: "Branding & App", icon: <Palette className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+          { id: "invites", label: "Einladungen", icon: <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+        ]}
+      />
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("branding")}
-          className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition",
-            activeTab === "branding"
-              ? "bg-brand text-white "
-              : "text-zinc-600 dark:text-zinc-400"
-          )}
-        >
-          <Palette className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Branding & App</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("invites")}
-          className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition",
-            activeTab === "invites"
-              ? "bg-brand text-white "
-              : "text-zinc-600 dark:text-zinc-400"
-          )}
-        >
-          <Link2 className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Einladungen</span>
-        </button>
-      </div>
-
+      <TabPanel tabsId={tabsId} value={activeTab}>
       {/* TAB 1: BENUTZERVERWALTUNG */}
       {activeTab === "users" && (
         <div className="space-y-4">
@@ -1031,6 +1002,7 @@ export function AdminDashboardView({
           )}
         </div>
       )}
+      </TabPanel>
       {confirmDialog}
     </div>
   );

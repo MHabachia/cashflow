@@ -51,6 +51,7 @@ import {
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Tabs, TabPanel } from "@/components/ui/tabs";
 
 export interface BudgetItem {
   id: string;
@@ -83,6 +84,7 @@ export function CategoriesAndPresetsView({
 }) {
   const formId = useId();
   const router = useRouter();
+  const tabsId = useId();
   const [activeTab, setActiveTab] = useState<
     "presets" | "categories" | "rules" | "budgets"
   >("presets");
@@ -400,61 +402,21 @@ export function CategoriesAndPresetsView({
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
-      {/* 4-Tab-Umschalter: Variable Vorlagen | Kategorien | Auto-Regeln | Monatsbudgets (Open Canvas) */}
-      <div className="bg-zinc-100 dark:bg-zinc-800/80 rounded-lg p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-        <button
-          type="button"
-          onClick={() => setActiveTab("presets")}
-          className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition",
-            activeTab === "presets"
-              ? "bg-brand text-white "
-              : "text-zinc-600 dark:text-zinc-400"
-          )}
-        >
-          <span className="truncate">Vorlagen</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("categories")}
-          className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition",
-            activeTab === "categories"
-              ? "bg-brand text-white "
-              : "text-zinc-600 dark:text-zinc-400"
-          )}
-        >
-          <Tag className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Kategorien</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("rules")}
-          className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition",
-            activeTab === "rules"
-              ? "bg-brand text-white "
-              : "text-zinc-600 dark:text-zinc-400"
-          )}
-        >
-          <Zap className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Auto-Regeln ({rules.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("budgets")}
-          className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition",
-            activeTab === "budgets"
-              ? "bg-brand text-white "
-              : "text-zinc-600 dark:text-zinc-400"
-          )}
-        >
-          <Wallet className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Budgets</span>
-        </button>
-      </div>
+      <Tabs
+        id={tabsId}
+        label="Bereiche"
+        value={activeTab}
+        onChange={setActiveTab}
+        className="bg-zinc-100 dark:bg-zinc-800/80 grid-cols-2 sm:grid-cols-4"
+        tabs={[
+          { id: "presets", label: "Vorlagen" },
+          { id: "categories", label: "Kategorien", icon: <Tag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+          { id: "rules", label: `Auto-Regeln (${rules.length})`, icon: <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+          { id: "budgets", label: "Budgets", icon: <Wallet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+        ]}
+      />
 
+      <TabPanel tabsId={tabsId} value={activeTab}>
       {activeTab === "presets" && (
         <div className="space-y-4">
           <div className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
@@ -1286,6 +1248,8 @@ export function CategoriesAndPresetsView({
           )}
         </div>
       )}
+
+      </TabPanel>
 
       {/* App-eigener Bestätigungsdialog für Regeln, Kategorien & Vorlagen */}
       <ConfirmModal
