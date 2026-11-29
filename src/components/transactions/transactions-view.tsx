@@ -144,6 +144,7 @@ export function TransactionsView({
     const next = { ...filter, ...change };
     const params = new URLSearchParams(searchParams.toString());
     params.delete("quickAdd");
+    params.delete("import");
     params.set("month", next.month);
     const setOrDelete = (key: string, value: string, empty: string) => {
       if (value && value !== empty) params.set(key, value);
@@ -167,6 +168,18 @@ export function TransactionsView({
       window.dispatchEvent(new CustomEvent("open-quick-add"));
     }
   }, [searchParams]);
+
+  // ?import=1 (Suche, Dashboard, Werkzeuge) öffnet den Import-Dialog. Der
+  // Parameter wird ohne Server-Anfrage aus der Adresse entfernt, damit ein
+  // Neuladen den Dialog nicht erneut öffnet.
+  useEffect(() => {
+    if (searchParams.get("import") !== "1") return;
+    setStatementImportModalOpen(true);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("import");
+    const query = params.toString();
+    window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
+  }, [searchParams, pathname]);
 
   // Lokalen IndexedDB-Snapshot der letzten Buchungen für die Offline-Ansicht
   // aktualisieren; unabhängig vom gewählten Monat immer die neuesten

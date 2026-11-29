@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useId } from "react";
+import { useState, useId, useEffect } from "react";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { useRouter } from "next/navigation";
 import {
@@ -52,6 +52,7 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Tabs, TabPanel } from "@/components/ui/tabs";
+import type { CategoriesTab } from "@/lib/categories-tabs";
 
 export interface BudgetItem {
   id: string;
@@ -76,7 +77,10 @@ export function CategoriesAndPresetsView({
   presets,
   budgets = [],
   rules = [],
+  initialTab = "presets",
 }: {
+  /** Start-Tab aus `?tab=` (siehe src/lib/categories-tabs.ts) */
+  initialTab?: CategoriesTab;
   categories: CategoryItem[];
   presets: VariablePresetItem[];
   budgets?: BudgetItem[];
@@ -85,9 +89,11 @@ export function CategoriesAndPresetsView({
   const formId = useId();
   const router = useRouter();
   const tabsId = useId();
-  const [activeTab, setActiveTab] = useState<
-    "presets" | "categories" | "rules" | "budgets"
-  >("presets");
+  const [activeTab, setActiveTab] = useState<CategoriesTab>(initialTab);
+  // Neuer Link auf dieselbe Seite (z. B. aus der Suche) wechselt den Tab
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   // State für Variable-Kosten-Vorlage
   const [presetId, setPresetId] = useState<string | undefined>(undefined);

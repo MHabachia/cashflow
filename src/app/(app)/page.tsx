@@ -811,7 +811,7 @@ export default async function DashboardPage({
               <Section title="Werkzeuge">
                 <ul className="divide-y divide-zinc-100 dark:divide-zinc-800 text-sm">
                   {[
-                    { href: "/transactions", label: "Kontoauszug importieren" },
+                    { href: "/transactions?import=1", label: "Kontoauszug importieren" },
                     { href: "/tools", label: "Export und Sicherungen" },
                     { href: "/reports", label: "Jahresbericht" },
                   ].map((l) => (
