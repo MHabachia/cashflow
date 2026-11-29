@@ -121,3 +121,18 @@ export function findDuplicateGroups(
   }
   return groups;
 }
+
+/**
+ * Entfernt eine gelöschte Buchung aus den Gruppen. Gruppen mit weniger als
+ * zwei Buchungen sind kein Duplikat mehr und fallen weg.
+ */
+export function removeDuplicateItem(groups: DuplicateGroup[], groupId: string, txId: string): DuplicateGroup[] {
+  return groups
+    .map((g) => (g.groupId === groupId ? { ...g, items: g.items.filter((item) => item.id !== txId) } : g))
+    .filter((g) => g.items.length > 1);
+}
+
+/** Von der Bank übernommene Buchungen lassen sich nicht löschen (siehe deleteTransactionAction). */
+export function isDeletableDuplicate(item: Pick<DuplicateGroupItem, "bankTransactionId">): boolean {
+  return !item.bankTransactionId;
+}
