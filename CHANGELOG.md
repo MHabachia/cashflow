@@ -12,6 +12,7 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ### Changed
 - Next.js 16 statt 15.5 (siehe `docs/adr/0003-next-16.md`). Der Produktionsbuild läuft weiter mit Webpack (`next build --webpack`), weil Serwist den Service Worker über ein Webpack-Plugin erzeugt; `next dev` nutzt Turbopack. Die Middleware für die Content-Security-Policy heißt nach der neuen Konvention `src/proxy.ts` und läuft in der Node-Runtime.
+- Abhängigkeiten: Der Override für PostCSS in Next.js entfällt; Next.js 16 bringt selbst PostCSS 8.5.23 ohne bekannte Schwachstellen mit.
 
 ### Fixed
 - Umsatzliste: Die Suche wurde etwa jedes dritte Mal nicht übernommen, die Liste blieb ungefiltert (#76). Ursache war ein Fehler im Router von Next.js 15.5 (vercel/next.js#98305), der mit Next.js 16 entfällt.
