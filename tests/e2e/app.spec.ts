@@ -217,4 +217,19 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     await expect(page.getByText(goalName)).toBeHidden({ timeout: 10000 });
     expect(browserDialogs).toEqual([]);
   });
+
+  test("6. Suche, die vor dem vollständigen Laden getippt wird, wird ausgeführt (#73)", async ({ page }) => {
+    // Skripte der App verzögern, damit die Eingabe sicher vor der Hydration liegt
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await route.continue();
+    });
+    await page.goto("/transactions?month=all", { waitUntil: "domcontentloaded" });
+    await page.fill('input[placeholder^="Suche nach"]', "frischeinkauf");
+    await expect(page.locator('input[placeholder^="Suche nach"]')).toHaveValue("frischeinkauf");
+
+    // Nach der Hydration muss die schon getippte Suche greifen
+    await expect(page).toHaveURL(/q=frischeinkauf/, { timeout: 15000 });
+    await expect(page.getByText("Bäcker & Kaffee")).toHaveCount(0);
+  });
 });
