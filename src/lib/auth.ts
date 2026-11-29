@@ -14,8 +14,7 @@ import { buildTrustedOrigins } from "./trusted-origins";
 import { isUserBanned } from "./user-status";
 import { logAudit } from "./audit";
 import { APIError } from "better-auth/api";
-
-const BANNED_MESSAGE = "Dieses Benutzerkonto wurde vom Administrator gesperrt.";
+import { BANNED_MESSAGE, USER_BANNED_CODE } from "./auth-error-messages";
 
 /**
  * Kontobezogene Sperre nach fehlgeschlagenen Anmeldungen.
@@ -241,7 +240,7 @@ export const auth = betterAuth({
             details: { reason: "banned", path: context?.path ?? null },
             headers: context?.headers ?? context?.request?.headers ?? null,
           });
-          throw new APIError("FORBIDDEN", { message: BANNED_MESSAGE });
+          throw new APIError("FORBIDDEN", { message: BANNED_MESSAGE, code: USER_BANNED_CODE });
         },
         // Schließt das Zeitfenster, in dem ein Benutzer zwischen Prüfung und
         // Anlage der Sitzung gesperrt wird: Die Sperre hat dessen Sitzungen
