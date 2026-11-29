@@ -105,7 +105,7 @@ export function TopHeader({
   const desktopNavItems = [
     { href: "/", label: "Übersicht", icon: LayoutDashboard },
     { href: "/transactions", label: "Umsätze", icon: ListOrdered },
-    { href: "/banking", label: "Banking", icon: Landmark },
+    { href: "/banking", label: "Konten", icon: Landmark },
     { href: "/categories", label: "Kategorien", icon: Tag },
   ];
 

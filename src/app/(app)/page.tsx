@@ -693,7 +693,7 @@ export default async function DashboardPage({
           {/* Rechte Spalte */}
           <div className="lg:col-span-4 space-y-10">
             <DashboardWidget id="accounts">
-              <Section title="Konten" action={{ href: "/banking", label: "Banking" }}>
+              <Section title="Konten" action={{ href: "/banking", label: "Alle Konten" }}>
                 {userBankAccounts.length === 0 ? (
                   <EmptyHint action={{ href: "/banking", label: "Konto hinzufügen" }}>Noch kein Konto.</EmptyHint>
                 ) : (

@@ -100,11 +100,11 @@ export function CommandBar({
       // Navigation
       {
         id: "nav-dashboard",
-        title: "Dashboard",
+        title: "Übersicht",
         subtitle: "Monatsüberblick, Saldo & Budget",
         icon: LayoutDashboard,
         group: "Navigation",
-        keywords: ["home", "übersicht", "start"],
+        keywords: ["home", "dashboard", "start"],
         action: () => navigate("/"),
       },
       {
@@ -118,11 +118,11 @@ export function CommandBar({
       },
       {
         id: "nav-banking",
-        title: "Banken & Konten",
-        subtitle: "PSD2 Open Banking & Kreditkarten",
+        title: "Konten",
+        subtitle: "Bankanbindung, Karten & Bargeld",
         icon: Landmark,
         group: "Navigation",
-        keywords: ["ing", "advanzia", "giro", "kreditkarte", "saldo"],
+        keywords: ["banking", "bank", "ing", "advanzia", "giro", "kreditkarte", "saldo"],
         action: () => navigate("/banking"),
       },
       {
@@ -145,7 +145,7 @@ export function CommandBar({
       },
       {
         id: "nav-tools",
-        title: "Tools, Import & Export",
+        title: "Werkzeuge",
         subtitle: "CSV/PDF-Import, Backups & Auto-Regeln",
         icon: FileSpreadsheet,
         group: "Navigation",
@@ -155,7 +155,7 @@ export function CommandBar({
       {
         id: "nav-settings",
         title: "Profil & Einstellungen",
-        subtitle: "Nutzerprofil, PWA & CSV Import/Export",
+        subtitle: "Profil, Sicherheit & App",
         icon: Settings,
         group: "Navigation",
         keywords: ["profil", "sicherheit", "daten"],

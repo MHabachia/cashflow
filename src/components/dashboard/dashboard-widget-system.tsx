@@ -32,7 +32,7 @@ export const AVAILABLE_WIDGETS: WidgetConfig[] = [
   },
   {
     id: "accounts",
-    label: "Konten & Karten Leiste",
+    label: "Konten",
     description: "Live-Salden von Bankkonten, Kreditkarten & PayPal",
     defaultVisible: true,
   },
@@ -44,7 +44,7 @@ export const AVAILABLE_WIDGETS: WidgetConfig[] = [
   },
   {
     id: "recent_transactions",
-    label: "Letzte Aktivitäten",
+    label: "Letzte Buchungen",
     description: "Chronologische Liste der jüngsten Ausgaben & Einnahmen",
     defaultVisible: true,
   },
