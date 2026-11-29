@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useId } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
@@ -26,6 +27,7 @@ export default function LoginPage() {
   const [useBackupCode, setUseBackupCode] = useState(false);
   const [totpCode, setTotpCode] = useState("");
   const [loading, setLoading] = useState(false);
+  const hydrated = useHydrated();
   const [branding, setBranding] = useState<{
     appName: string;
     appSubtitle: string;
@@ -160,7 +162,6 @@ export default function LoginPage() {
 
       {needsTwoFactor ? (
         <form
-          action="javascript:void(0);"
           onSubmit={handleVerifyTwoFactor}
           className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-6 space-y-4"
         >
@@ -189,7 +190,7 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !hydrated}
             className="w-full py-3 px-4 rounded-xl bg-brand text-white hover:opacity-90 font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60"
           >
             {loading ? (
@@ -233,7 +234,6 @@ export default function LoginPage() {
         </form>
       ) : (
         <form
-          action="javascript:void(0);"
           onSubmit={handleSubmit}
           className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-6 space-y-4"
         >
@@ -283,7 +283,7 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !hydrated}
             className="w-full py-3 px-4 rounded-xl bg-brand hover:opacity-90 active:scale-[0.99] text-white font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60"
           >
             {loading ? (
