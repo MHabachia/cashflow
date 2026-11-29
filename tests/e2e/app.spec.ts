@@ -218,8 +218,32 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     expect(browserDialogs).toEqual([]);
   });
 
-  // Ohne Service Worker: Sein erstes Einrichten lädt die Seite sonst neu (#75), und
-  // von ihm bediente Skripte ließen sich nicht verzögern
+  test("7. Erster Besuch: Das Einrichten des Service Workers lädt die Seite nicht neu (#75)", async ({ page }) => {
+    // Jeder Test hat einen frischen Browser-Kontext, der Service Worker wird hier also neu eingerichtet
+    const documentLoads: string[] = [];
+    page.on("request", (request) => {
+      if (request.resourceType() === "document" && request.frame() === page.mainFrame()) {
+        documentLoads.push(request.url());
+      }
+    });
+    await page.goto("/transactions?month=all");
+    // Ein Neuladen würde diese Markierung verwerfen
+    await page.evaluate(() => {
+      (window as unknown as { __firstVisitMarker?: boolean }).__firstVisitMarker = true;
+    });
+
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 15000 });
+    // Kurz warten, damit ein durch controllerchange ausgelöstes Neuladen sichtbar würde
+    await page.waitForTimeout(1500);
+
+    const markerKept = await page.evaluate(
+      () => (window as unknown as { __firstVisitMarker?: boolean }).__firstVisitMarker === true
+    );
+    expect(markerKept).toBe(true);
+    expect(documentLoads).toHaveLength(1);
+  });
+
+  // Ohne Service Worker: Von ihm bediente Skripte ließen sich nicht verzögern
   test.describe("ohne Service Worker", () => {
     test.use({ serviceWorkers: "block" });
 

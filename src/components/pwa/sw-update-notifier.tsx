@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { createControllerChangeHandler } from "./controller-change";
 
 /**
  * Zeigt einen Hinweis, sobald eine neue App-Version installiert ist.
@@ -14,12 +15,10 @@ export function SwUpdateNotifier() {
   useEffect(() => {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
-    let reloading = false;
-    const onControllerChange = () => {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
-    };
+    const onControllerChange = createControllerChangeHandler({
+      initiallyControlled: navigator.serviceWorker.controller !== null,
+      reload: () => window.location.reload(),
+    });
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
 
     let cancelled = false;
