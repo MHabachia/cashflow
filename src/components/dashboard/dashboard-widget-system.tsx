@@ -74,7 +74,7 @@ export const AVAILABLE_WIDGETS: WidgetConfig[] = [
   },
   {
     id: "savings",
-    label: "Sparziele & Sinking Funds",
+    label: "Sparziele & Rücklagen",
     description: "Sparfortschritt, Zielbeträge & monatliche Sparraten",
     defaultVisible: false,
   },

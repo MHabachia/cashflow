@@ -500,7 +500,7 @@ export function BankingHubView({
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-bold text-xs transition cursor-pointer"
             >
               <CreditCard className="w-4 h-4" />
-              <span>Manuelle Karte anlegen (z. B. Advanzia)</span>
+              <span>Manuelle Karte anlegen</span>
             </button>
           </div>
 
@@ -598,7 +598,7 @@ export function BankingHubView({
                                   ? "text-amber-600 dark:text-amber-400"
                                   : "text-zinc-500 dark:text-zinc-400"
                             )}
-                            title={`PSD2-Zustimmung gültig bis ${formatDateDE(bank.consentExpiresAt)}`}
+                            title={`Bankzugriff gültig bis ${formatDateDE(bank.consentExpiresAt)}`}
                           >
                             <Calendar className="w-3 h-3" />
                             {isExpired
@@ -1244,7 +1244,7 @@ export function BankingHubView({
                 </div>
                 <div>
                   <h3 id={liveInfoDialog.titleId} className="font-bold text-base text-zinc-900 dark:text-zinc-100">
-                    Live Open Banking (PSD2) aktivieren
+                    Bankanbindung aktivieren
                   </h3>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
                     Echte Konten von ING, C24, Sparkasse & Co. anbinden

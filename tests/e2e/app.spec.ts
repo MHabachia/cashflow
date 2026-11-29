@@ -189,7 +189,7 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     await expect(widgets).toHaveAttribute("aria-modal", "true");
     await expect.poll(() => widgets.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     // Sparziel-Widget einschalten (standardmäßig ausgeblendet)
-    await widgets.getByRole("button", { name: "Sparziele & Sinking Funds ein- oder ausschalten" }).click();
+    await widgets.getByRole("button", { name: "Sparziele & Rücklagen ein- oder ausschalten" }).click();
     await page.keyboard.press("Escape");
     await expect(widgets).toBeHidden();
     await expect(trigger).toBeFocused();

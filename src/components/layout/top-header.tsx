@@ -185,8 +185,8 @@ export function TopHeader({
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("toggle-command-bar"))}
-            title="Spotlight-Suche & Schnellaktionen (⌘K)"
-            aria-label="Spotlight-Suche (⌘K)"
+            title="Suche & Schnellaktionen (⌘K)"
+            aria-label="Suche (⌘K)"
             className="min-w-11 min-h-11 flex items-center justify-center rounded-md text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
           >
             <Search className="w-4 h-4" aria-hidden="true" />

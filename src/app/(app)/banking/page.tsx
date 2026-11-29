@@ -16,7 +16,7 @@ import {
 export const metadata = {
   title: "Bankverbindungen & Konten",
   description:
-    "Verwalte deine Bankkonten, Kreditkarten und Salden per PSD2 Open Banking.",
+    "Verwalte deine Bankkonten, Kreditkarten und Salden, auf Wunsch mit Bankanbindung.",
 };
 
 export default async function BankingPage() {
