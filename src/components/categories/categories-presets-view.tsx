@@ -987,7 +987,7 @@ export function CategoriesAndPresetsView({
                 </span>
               </h1>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Ordnet Umsätze aus Bankabruf (PSD2) und CSV/PDF-Importen automatisch anhand von Händlern und Begriffen zu.
+                Ordnet Umsätze aus Bankabruf und CSV/PDF-Importen automatisch anhand von Händlern und Begriffen zu.
               </p>
             </div>
 

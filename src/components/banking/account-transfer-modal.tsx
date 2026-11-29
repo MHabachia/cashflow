@@ -124,7 +124,7 @@ export function AccountTransferModal({
                 Kartenausgleich & Umbuchung
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Geld zwischen Girokonto, Kreditkarte (Advanzia / TF Bank) oder Bar übertragen.
+                Geld zwischen Girokonto, Kreditkarte oder Bargeld übertragen.
               </p>
             </div>
           </div>
@@ -224,7 +224,7 @@ export function AccountTransferModal({
               type="text"
               value={descriptionInput}
               onChange={(e) => setDescriptionInput(e.target.value)}
-              placeholder="z. B. Ausgleich Kreditkartenabrechnung Advanzia November"
+              placeholder="z. B. Ausgleich Kreditkartenabrechnung November"
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
             />
           </div>

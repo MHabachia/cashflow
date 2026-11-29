@@ -212,7 +212,7 @@ export function CommandBar({
       {
         id: "action-import-csv",
         title: "Kontoauszug importieren (CSV / PDF)",
-        subtitle: "Advanzia, TF Bank oder Giroauszüge einlesen",
+        subtitle: "Kreditkarten- oder Girokontoauszüge einlesen",
         icon: FileSpreadsheet,
         group: "Aktionen",
         keywords: ["import", "pdf", "csv", "auszug"],
@@ -221,7 +221,7 @@ export function CommandBar({
       {
         id: "action-add-card",
         title: "Manuelle Kreditkarte / Geldquelle anlegen",
-        subtitle: "z. B. Advanzia, TF Bank oder Bargeld",
+        subtitle: "z. B. Kreditkarte, PayPal oder Bargeld",
         icon: CreditCard,
         group: "Aktionen",
         keywords: ["karte", "kreditkarte", "geldquelle", "konto anlegen"],

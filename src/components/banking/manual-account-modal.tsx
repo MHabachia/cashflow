@@ -273,7 +273,7 @@ export function ManualAccountModal({
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {accountToEdit
                   ? "Stammdaten, Saldo, Kreditlimit oder Abrechnungstag anpassen."
-                  : "Für Karten, PayPal oder Konten ohne PSD2-Direktanbindung (z. B. Advanzia, TF Bank, PayPal)."}
+                  : "Für Kreditkarten, PayPal, Bargeld oder Konten ohne Bankanbindung."}
               </p>
             </div>
           </div>
@@ -341,7 +341,7 @@ export function ManualAccountModal({
               required
               value={accountName}
               onChange={(e) => setAccountName(e.target.value)}
-              placeholder="z. B. Advanzia Mastercard Gold, TF Bank oder PayPal Konto"
+              placeholder="z. B. Kreditkarte, PayPal oder Bargeld"
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
             />
           </div>
