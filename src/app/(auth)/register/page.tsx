@@ -2,6 +2,7 @@
 
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 import { useEffect, useState, Suspense, useId } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -48,6 +49,7 @@ function RegisterFormContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const hydrated = useHydrated();
 
   useEffect(() => {
     getRegistrationStatusAction(inviteToken).then((res) => {
@@ -206,7 +208,7 @@ function RegisterFormContent() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !hydrated}
             className="w-full py-3 px-4 rounded-xl bg-brand text-white hover:opacity-90 font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60"
           >
             {submitting ? (

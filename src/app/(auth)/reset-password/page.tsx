@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ function ResetPasswordForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
+  const hydrated = useHydrated();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -88,7 +90,7 @@ function ResetPasswordForm() {
           <p className="text-xs text-zinc-500">Alle Geräte werden danach aus Sicherheitsgründen abgemeldet.</p>
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !hydrated}
             className="w-full py-2.5 rounded-xl bg-brand text-white hover:opacity-90 font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
