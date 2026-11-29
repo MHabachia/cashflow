@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { createControllerChangeHandler } from "./controller-change";
+import { watchRegistration } from "./registration-watch";
 
 /**
  * Zeigt einen Hinweis, sobald eine neue App-Version installiert ist.
@@ -21,34 +22,16 @@ export function SwUpdateNotifier() {
     });
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
 
-    let cancelled = false;
-    navigator.serviceWorker.getRegistration().then((reg) => {
-      if (!reg || cancelled) return;
-
-      // Bereits wartende Version (z. B. nach Neustart des Browsers)
-      if (reg.waiting && navigator.serviceWorker.controller) {
-        setWaiting(reg.waiting);
-      }
-
-      reg.addEventListener("updatefound", () => {
-        const installing = reg.installing;
-        if (!installing) return;
-        installing.addEventListener("statechange", () => {
-          if (installing.state === "installed" && navigator.serviceWorker.controller) {
-            setWaiting(reg.waiting ?? installing);
-          }
-        });
-      });
-
-      // Beim Zurückkehren in die App nach Updates suchen
-      const onVisible = () => {
-        if (document.visibilityState === "visible") reg.update().catch(() => {});
-      };
-      document.addEventListener("visibilitychange", onVisible);
+    const stopWatching = watchRegistration({
+      getRegistration: () => navigator.serviceWorker.getRegistration(),
+      isControlled: () => navigator.serviceWorker.controller !== null,
+      onWaiting: setWaiting,
+      onError: (message, error) => console.warn(`[PWA] ${message}:`, error),
+      doc: document,
     });
 
     return () => {
-      cancelled = true;
+      stopWatching();
       navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
     };
   }, []);
