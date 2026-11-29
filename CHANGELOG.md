@@ -15,6 +15,7 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ### Fixed
 - Umsatzliste: Die Suche wurde etwa jedes dritte Mal nicht übernommen, die Liste blieb ungefiltert (#76). Ursache war ein Fehler im Router von Next.js 15.5 (vercel/next.js#98305), der mit Next.js 16 entfällt.
+- Umsatzliste: Eine Suche, die getippt wird, bevor die Seite vollständig geladen ist, wird jetzt ausgeführt. Vorher blieb der Text im Feld stehen oder wurde geleert, ohne dass gesucht wurde.
 
 ## [1.5.0] – 2026-11-29
 
