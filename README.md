@@ -131,7 +131,7 @@ Das Seed-Skript legt ein **Demo-Konto nur für die lokale Entwicklung** an (`adm
 
 **Datenbank-Migrationen:** Schemaänderungen laufen über versionierte Migrationen in `src/lib/db/migrations.ts`. Jede Migration läuft beim Start genau einmal und wird in `schema_migrations` vermerkt. Bestehende Migrationen werden nie geändert; neue kommen ans Ende. `drizzle-kit push` nicht verwenden.
 
-**Overrides in `package.json`:** `drizzle-kit` bringt über `@esbuild-kit` eine ältere `esbuild`-Version mit einer bekannten Schwachstelle im Entwicklungsserver mit; der Override hebt `esbuild` auf mindestens 0.25. Next.js 15 bündelt PostCSS 8.4.31 mit bekannten Schwachstellen; der Override hebt es auf 8.5. Beide Overrides entfernen, sobald `drizzle-kit` bzw. Next.js die Versionen selbst mitbringen (`npm audit` prüft das in der CI).
+**Override in `package.json`:** `drizzle-kit` bringt über `@esbuild-kit` eine ältere `esbuild`-Version mit einer bekannten Schwachstelle im Entwicklungsserver mit; der Override hebt `esbuild` auf mindestens 0.25. Entfernen, sobald `drizzle-kit` die Version selbst mitbringt (`npm audit` prüft das in der CI).
 
 ## Lizenz
 
