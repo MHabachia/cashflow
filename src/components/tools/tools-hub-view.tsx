@@ -119,7 +119,11 @@ export function ToolsHubView({
         if (res.totalDuplicates === 0) {
           toast.success("Keine doppelten Buchungen gefunden. Alles sauber!");
         } else {
-          toast.info(`${res.totalDuplicates} potenzielle Duplikate gefunden.`);
+          toast.info(
+            res.totalDuplicates === 1
+              ? "1 mögliches Duplikat gefunden."
+              : `${res.totalDuplicates} mögliche Duplikate gefunden.`
+          );
         }
       } else {
         toast.error(res.error || "Fehler bei der Duplikatsprüfung.");
@@ -636,12 +640,15 @@ export function ToolsHubView({
       </section>
 
       {/* Duplicate Finder Modal */}
-      <DuplicateFinderModal
-        open={duplicateModalOpen}
-        onClose={() => setDuplicateModalOpen(false)}
-        groups={duplicateGroups}
-        onResolved={() => router.refresh()}
-      />
+      {/* Pro Prüfung neu einbinden, damit der Dialog die aktuellen Gruppen zeigt (#99) */}
+      {duplicateModalOpen && (
+        <DuplicateFinderModal
+          open
+          onClose={() => setDuplicateModalOpen(false)}
+          groups={duplicateGroups}
+          onResolved={() => router.refresh()}
+        />
+      )}
 
       {/* Statement Import Modal */}
       <StatementImportModal

@@ -7,6 +7,8 @@ import { formatCents, formatDateDE } from "@/lib/format";
 import { deleteTransactionAction } from "@/actions/transaction-actions";
 import { toast } from "sonner";
 import type { DuplicateGroup } from "@/actions/transaction-actions";
+import { isDeletableDuplicate, removeDuplicateItem } from "@/lib/duplicate-detection";
+import { useConfirm } from "@/components/ui/use-confirm";
 
 export function DuplicateFinderModal({
   open,
@@ -23,25 +25,28 @@ export function DuplicateFinderModal({
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const { dialogProps, titleId } = useDialogA11y({ open, onClose: onClose });
+  const { confirm, confirmDialog } = useConfirm();
   if (!open) return null;
 
-  async function handleDeleteSingle(groupId: string, txId: string) {
-    setDeletingId(txId);
+  /**
+   * Die Liste stammt aus `groups` beim Öffnen. Der Dialog wird pro Prüfung neu
+   * eingebunden (siehe tools-hub-view), sonst bliebe der Anfangswert leer (#99).
+   */
+  async function handleDeleteSingle(groupId: string, item: DuplicateGroup["items"][number]) {
+    const ok = await confirm({
+      title: "Buchung löschen?",
+      message: `„${item.description}“ vom ${formatDateDE(item.date)} über ${formatCents(item.amountCents)} wird gelöscht. Die andere Buchung der Gruppe bleibt erhalten.`,
+      confirmText: "Löschen",
+      variant: "danger",
+    });
+    if (!ok) return;
+
+    setDeletingId(item.id);
     try {
-      const res = await deleteTransactionAction(txId);
+      const res = await deleteTransactionAction(item.id);
       if (res.success) {
-        toast.success("Doppelte Buchung erfolgreich entfernt.");
-        setDuplicateList((prev) =>
-          prev
-            .map((g) => {
-              if (g.groupId !== groupId) return g;
-              return {
-                ...g,
-                items: g.items.filter((item) => item.id !== txId),
-              };
-            })
-            .filter((g) => g.items.length > 1)
-        );
+        toast.success("Doppelte Buchung gelöscht.");
+        setDuplicateList((prev) => removeDuplicateItem(prev, groupId, item.id));
         onResolved?.();
       } else {
         toast.error(res.error || "Fehler beim Löschen des Duplikats.");
@@ -67,7 +72,7 @@ export function DuplicateFinderModal({
                 Gefundene doppelte Buchungen (Dubletten)
               </h2>
               <p className="text-xs text-zinc-400">
-                Buchungen mit identischem Betrag, gleichem Händler und ähnlichem Datum
+                Gleicher Betrag, ähnlicher Text, höchstens 3 Tage auseinander. Lösche den doppelten Eintrag oder behalte beide.
               </p>
             </div>
           </div>
@@ -109,8 +114,14 @@ export function DuplicateFinderModal({
                   </span>
                 </div>
 
+                {!group.items.some(isDeletableDuplicate) && (
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    Alle Buchungen dieser Gruppe stammen von der Bank und lassen sich nicht löschen. Prüfe sie im
+                    Konto oder ändere bei einer die Kostenart (z. B. „Umbuchung“).
+                  </p>
+                )}
                 <div className="space-y-1.5">
-                  {group.items.map((item, idx) => {
+                  {group.items.map((item) => {
                     const isDeleting = deletingId === item.id;
                     return (
                       <div
@@ -133,25 +144,27 @@ export function DuplicateFinderModal({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          {idx === 0 ? (
-                            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
-                              Behalten
-                            </span>
-                          ) : (
+                          {isDeletableDuplicate(item) ? (
                             <button
                               type="button"
-                              onClick={() => handleDeleteSingle(group.groupId, item.id)}
+                              onClick={() => handleDeleteSingle(group.groupId, item)}
                               disabled={isDeleting}
-                              className="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 text-xs font-semibold flex items-center gap-1 transition cursor-pointer disabled:opacity-50"
-                              title="Dieses Duplikat löschen"
+                              aria-label={`Buchung „${item.description}“ vom ${formatDateDE(item.date)} löschen`}
+                              className="min-h-11 px-3 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 text-xs font-semibold flex items-center gap-1 transition cursor-pointer disabled:opacity-50"
                             >
                               {isDeleting ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
+                                <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
                               ) : (
-                                <Trash2 className="w-3 h-3" />
+                                <Trash2 className="w-3 h-3" aria-hidden="true" />
                               )}
                               <span>Löschen</span>
                             </button>
+                          ) : (
+                            <span className="text-xs text-zinc-500 dark:text-zinc-400 text-right">
+                              Bankumsatz,
+                              <br />
+                              nicht löschbar
+                            </span>
                           )}
                         </div>
                       </div>
@@ -174,6 +187,7 @@ export function DuplicateFinderModal({
           </button>
         </div>
       </div>
+      {confirmDialog}
     </div>
   );
 }

@@ -1,7 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   findDuplicateGroups,
+  isDeletableDuplicate,
+  removeDuplicateItem,
   type DuplicateCandidate,
   type DuplicateGroup,
   type DuplicateGroupItem,
@@ -127,5 +130,51 @@ describe("Duplikatsuche", () => {
     const elapsed = performance.now() - start;
     // Großzügige Grenze für langsame CI-Rechner; der alte Vergleich brauchte rund 9 s
     assert.ok(elapsed < 2000, `${elapsed.toFixed(0)} ms`);
+  });
+});
+
+describe("Duplikate bearbeiten (#99)", () => {
+  const item = (id: string, bankTransactionId: string | null = null): DuplicateGroupItem => ({
+    id,
+    date: "2026-11-29",
+    description: "Duplikat-Test Shop",
+    amountCents: 1234,
+    type: "expense",
+    bankAccountName: "Manuell",
+    bankTransactionId,
+  });
+  const groups: DuplicateGroup[] = [
+    { groupId: "g1", amountCents: 1234, items: [item("a"), item("b"), item("c")] },
+    { groupId: "g2", amountCents: 500, items: [item("d"), item("e")] },
+  ];
+
+  it("entfernt eine gelöschte Buchung und lässt die übrigen Gruppen unverändert", () => {
+    const next = removeDuplicateItem(groups, "g1", "b");
+    assert.deepEqual(next.map((g) => [g.groupId, g.items.map((i) => i.id)]), [
+      ["g1", ["a", "c"]],
+      ["g2", ["d", "e"]],
+    ]);
+    assert.equal(groups[0].items.length, 3, "Eingabe bleibt unverändert");
+  });
+
+  it("entfernt Gruppen, die nur noch eine Buchung haben", () => {
+    assert.deepEqual(removeDuplicateItem(groups, "g2", "e").map((g) => g.groupId), ["g1"]);
+  });
+
+  it("nur manuelle Buchungen sind löschbar, Bankumsätze nicht", () => {
+    assert.equal(isDeletableDuplicate(item("x")), true);
+    assert.equal(isDeletableDuplicate(item("y", "bank-tx-1")), false);
+  });
+
+  it("die Werkzeuge binden den Dialog pro Prüfung neu ein, damit er die aktuellen Gruppen zeigt", () => {
+    const tools = fs.readFileSync("src/components/tools/tools-hub-view.tsx", "utf8");
+    assert.match(tools, /\{duplicateModalOpen && \(\s*<DuplicateFinderModal/);
+  });
+
+  it("der Dialog fragt vor dem Löschen nach und bietet Löschen für jede löschbare Buchung", () => {
+    const modal = fs.readFileSync("src/components/tools/duplicate-finder-modal.tsx", "utf8");
+    assert.match(modal, /await confirm\(/);
+    assert.match(modal, /isDeletableDuplicate\(item\) \?/);
+    assert.doesNotMatch(modal, /idx === 0/, "nicht mehr fest den ersten Eintrag behalten");
   });
 });
