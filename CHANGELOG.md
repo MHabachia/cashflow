@@ -10,6 +10,12 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 - Prognose über mehrere Monate unter Berichte: Kontostand der nächsten 3, 6 oder 12 Monate aus den Terminen der Fixkosten und Fixeinnahmen und den üblichen Ausgaben (Durchschnitt der letzten 90 Tage), mit Hinweis auf den ersten Monat im Minus. Der erste Monat entspricht der Prognose bis Monatsende im Dashboard, das dorthin verlinkt.
 - Budget-Übertrag: Je Monatsbudget lässt sich einschalten, dass der Rest des Vormonats dazukommt bzw. eine Überziehung abgezogen wird (nur aus dem Vormonat, nie unter 0). Dashboard, Tagesbudget und die Hinweise bei 80 %/100 % rechnen mit dem verfügbaren Budget; das Dashboard zeigt den Übertrag an. Enthält Migration 14 (neue Spalte).
 
+### Changed
+- Next.js 16 statt 15.5 (siehe `docs/adr/0003-next-16.md`). Der Produktionsbuild läuft weiter mit Webpack (`next build --webpack`), weil Serwist den Service Worker über ein Webpack-Plugin erzeugt; `next dev` nutzt Turbopack. Die Middleware für die Content-Security-Policy heißt nach der neuen Konvention `src/proxy.ts` und läuft in der Node-Runtime.
+
+### Fixed
+- Umsatzliste: Die Suche wurde etwa jedes dritte Mal nicht übernommen, die Liste blieb ungefiltert (#76). Ursache war ein Fehler im Router von Next.js 15.5 (vercel/next.js#98305), der mit Next.js 16 entfällt.
+
 ## [1.5.0] – 2026-11-29
 
 Kündigungsfristen für Abos und Verträge mit Erinnerung, gespeicherte Ansichten in der Umsatzliste, Gotify-Benachrichtigungen für das Repository. Enthält die Datenbank-Migrationen 12 und 13: vor dem Update eine Sicherung anlegen.
