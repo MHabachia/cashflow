@@ -125,6 +125,12 @@ body {
   margin-bottom: env(safe-area-inset-bottom);
 }
 
+/* „+“-Button über der unteren Leiste: Leistenhöhe (h-16) + deren pb-safe + 0.75rem Abstand.
+   Als @utility im Tailwind-Layer, damit lg:bottom-6 sie am Desktop überschreibt. */
+@utility bottom-fab {
+  bottom: calc(4rem + max(0.75rem, env(safe-area-inset-bottom)) + 0.75rem);
+}
+
 /* iOS zoomt bei Eingabefeldern < 16px automatisch hinein. Statt Zoomen
    komplett zu sperren (Barrierefreiheit), auf kleinen Bildschirmen 16px. */
 @media (max-width: 640px) and (pointer: coarse) {

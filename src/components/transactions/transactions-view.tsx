@@ -43,6 +43,7 @@ import {
 import { StatementImportModal } from "./statement-import-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { SplitTransactionModal } from "./split-modal";
+import { TransactionsSubnav } from "./transactions-subnav";
 import type { PaymentMethod } from "@/lib/db/schema";
 import {
   Search,
@@ -52,7 +53,6 @@ import {
   Filter,
   ListFilter,
   Repeat,
-  ListOrdered,
   Image as ImageIcon,
   Download,
   Upload,
@@ -628,23 +628,7 @@ export function TransactionsView({
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
-      {/* Sub-Navigation: Umsätze & Buchungen vs. Fixkosten & Daueraufträge */}
-      <div className="flex items-center gap-1 p-1 bg-zinc-100 dark:bg-zinc-800/80 rounded-lg w-fit">
-        <Link
-          href="/transactions"
-          className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"
-        >
-          <ListOrdered className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-          <span>Umsätze</span>
-        </Link>
-        <Link
-          href="/recurring"
-          className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 transition"
-        >
-          <Repeat className="w-3.5 h-3.5" />
-          <span>Fixkosten</span>
-        </Link>
-      </div>
+      <TransactionsSubnav active="transactions" />
 
       {/* Kopfzeile + Zusammenfassung */}
       <div className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800 space-y-4">

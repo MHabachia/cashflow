@@ -8,6 +8,7 @@ import { getSubscriptionSuggestions } from "@/lib/subscription-detection";
 import { FixedCostCalendar } from "@/components/recurring/fixed-cost-calendar";
 import { buildMonthCalendar } from "@/lib/fixed-cost-calendar";
 import { computeLiquidityForecast } from "@/lib/forecast";
+import { TransactionsSubnav } from "@/components/transactions/transactions-subnav";
 
 export default async function RecurringPage() {
   const user = await requireUser();
@@ -52,6 +53,9 @@ export default async function RecurringPage() {
 
   return (
     <>
+    <div className="max-w-5xl mx-auto mb-6">
+      <TransactionsSubnav active="recurring" />
+    </div>
     <SubscriptionSuggestions suggestions={suggestions} />
     <FixedCostCalendar calendar={calendar} today={today} />
     <FixedCostsView
