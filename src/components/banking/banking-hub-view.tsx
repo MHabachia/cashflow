@@ -58,6 +58,7 @@ import { ManualAccountModal } from "./manual-account-modal";
 import { AccountTransferModal } from "./account-transfer-modal";
 import { BalanceReconciliationModal } from "./balance-reconciliation-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { Menu } from "@/components/ui/menu";
 
 export interface RecentBankTransactionItem {
   id: string;
@@ -301,8 +302,8 @@ export function BankingHubView({
     if (res.success) {
       toast.success(
         nextVal
-          ? `Auto-Sync für „${account.accountName}“ aktiviert.`
-          : `Auto-Sync für „${account.accountName}“ pausiert.`
+          ? `Automatischer Abruf für „${account.accountName}“ aktiviert.`
+          : `Automatischer Abruf für „${account.accountName}“ pausiert.`
       );
     } else {
       toast.error(res.error || "Status konnte nicht geändert werden.");
@@ -714,6 +715,12 @@ export function BankingHubView({
                                 {account.ibanMasked || "Keine IBAN"}
                               </p>
 
+                              {!bank.isManual && !account.autoSync && (
+                                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                  Automatischer Abruf pausiert
+                                </p>
+                              )}
+
                               {!bank.isManual && account.lastSyncError && (
                                 <p
                                   role="status"
@@ -812,132 +819,81 @@ export function BankingHubView({
                               </span>
                             </div>
 
-                            {/* Kartenausgleich Button für Kreditkarten */}
-                            {account.accountType === "credit_card" && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setTransferDefaultTargetId(account.id);
-                                  setTransferModalOpen(true);
-                                }}
-                                className="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
-                                title="Kartenausgleich durchführen"
-                              >
-                                <ArrowRightLeft className="w-3 h-3" />
-                                <span>Ausgleichen</span>
-                              </button>
-                            )}
-
-                            {/* Kassensturz & Saldenabgleich Button für manuelle Konten/Karten */}
-                            {bank.isManual && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setReconciliationAccount(account);
-                                  setReconciliationModalOpen(true);
-                                }}
-                                className="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
-                                title="Kassensturz: Saldo auf tatsächlichen Stand abgleichen"
-                              >
-                                <Scale className="w-3 h-3 text-blue-600 dark:text-blue-400" />
-                                <span>Kassensturz</span>
-                              </button>
-                            )}
-
-                            {/* Auto-Sync Toggle (nur bei PSD2-Banken) */}
-                            {!bank.isManual && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleToggleAutoSync(
-                                    account,
-                                    !account.autoSync
-                                  )
-                                }
-                                className={cn(
-                                  "text-xs font-medium px-2 py-1 rounded-lg border transition cursor-pointer flex items-center gap-1",
-                                  account.autoSync
-                                    ? "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300"
-                                    : "bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-500"
-                                )}
-                                title={
-                                  account.autoSync
-                                    ? "Auto-Sync aktiv: Umsätze werden automatisch synchronisiert"
-                                    : "Auto-Sync pausiert"
-                                }
-                              >
-                                <span
-                                  className={cn(
-                                    "w-1.5 h-1.5 rounded-full",
-                                    account.autoSync
-                                      ? "bg-blue-600 dark:bg-blue-400"
-                                      : "bg-zinc-400"
-                                  )}
-                                />
-                                <span>
-                                  {account.autoSync ? "Auto-Sync" : "Pausiert"}
-                                </span>
-                              </button>
-                            )}
-
-                            {/* Einzelner Sync Button (nur bei PSD2-Banken) */}
-                            {!bank.isManual && (
-                              <button
-                                type="button"
-                                onClick={() => handleSyncAccount(account.id)}
-                                disabled={isSyncing}
-                                className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 transition cursor-pointer disabled:opacity-50"
-                                title="Jetzt Umsätze abrufen"
-                              >
-                                <RefreshCw
-                                  className={cn(
-                                    "w-3.5 h-3.5",
-                                    isSyncing && "animate-spin text-blue-600"
-                                  )}
-                                />
-                              </button>
-                            )}
-
-                            {/* Bearbeiten Button */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setAccountToEdit(account);
-                                setManualAccountModalOpen(true);
-                              }}
-                              className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 transition cursor-pointer"
-                              title="Konto / Karte bearbeiten"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-
-                            {/* Konto / Karte löschen */}
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteAccount(account)}
-                              disabled={deletingAccountId === account.id}
-                              className="p-1.5 rounded-lg border border-transparent hover:border-red-200 dark:hover:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 transition cursor-pointer disabled:opacity-50"
-                              title={
-                                account.accountType === "credit_card"
-                                  ? "Kreditkarte löschen"
-                                  : "Konto löschen"
-                              }
-                            >
-                              {deletingAccountId === account.id ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Trash2 className="w-3.5 h-3.5" />
+                            {/* Aktionen als Gruppe rechts: häufigste Aktion sichtbar, Rest im Menü */}
+                            <div className="flex items-center gap-2">
+                              {account.accountType === "credit_card" && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setTransferDefaultTargetId(account.id);
+                                    setTransferModalOpen(true);
+                                  }}
+                                  className="min-h-11 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                                >
+                                  <ArrowRightLeft className="w-3 h-3" aria-hidden="true" />
+                                  <span>Ausgleichen</span>
+                                </button>
                               )}
-                            </button>
 
-                            {/* Deep-Link zu den Einträgen gefiltert nach Konto */}
-                            <Link
-                              href={`/transactions?bankAccountId=${account.id}`}
-                              className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 transition"
-                              title="Buchungen dieses Kontos anzeigen"
-                            >
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </Link>
+                              {!bank.isManual && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSyncAccount(account.id)}
+                                  disabled={isSyncing}
+                                  aria-label={`Umsätze von ${account.accountName} jetzt abrufen`}
+                                  title="Jetzt Umsätze abrufen"
+                                  className="inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 transition cursor-pointer disabled:opacity-50"
+                                >
+                                  <RefreshCw
+                                    aria-hidden="true"
+                                    className={cn("w-4 h-4", isSyncing && "animate-spin text-blue-600")}
+                                  />
+                                </button>
+                              )}
+
+                              {/* Seltene Aktionen im Menü, Löschen zuletzt */}
+                              <Menu
+                                label={`Weitere Aktionen für ${account.accountName}`}
+                                items={[
+                                  {
+                                    label: "Bearbeiten",
+                                    icon: <Pencil className="w-4 h-4 text-zinc-400" aria-hidden="true" />,
+                                    onSelect: () => {
+                                      setAccountToEdit(account);
+                                      setManualAccountModalOpen(true);
+                                    },
+                                  },
+                                  ...(bank.isManual
+                                    ? [
+                                        {
+                                          label: "Kassensturz",
+                                          icon: <Scale className="w-4 h-4 text-zinc-400" aria-hidden="true" />,
+                                          onSelect: () => {
+                                            setReconciliationAccount(account);
+                                            setReconciliationModalOpen(true);
+                                          },
+                                        },
+                                      ]
+                                    : [
+                                        {
+                                          label: account.autoSync
+                                            ? "Automatischen Abruf pausieren"
+                                            : "Automatischen Abruf aktivieren",
+                                          icon: <RefreshCw className="w-4 h-4 text-zinc-400" aria-hidden="true" />,
+                                          onSelect: () => handleToggleAutoSync(account, !account.autoSync),
+                                        },
+                                      ]),
+                                  { separator: true as const },
+                                  {
+                                    label: account.accountType === "credit_card" ? "Kreditkarte löschen" : "Konto löschen",
+                                    icon: <Trash2 className="w-4 h-4" aria-hidden="true" />,
+                                    tone: "danger" as const,
+                                    disabled: deletingAccountId === account.id,
+                                    onSelect: () => handleDeleteAccount(account),
+                                  },
+                                ]}
+                              />
+                            </div>
                           </div>
                         </div>
 

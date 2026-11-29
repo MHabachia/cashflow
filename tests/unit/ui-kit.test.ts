@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { nextTabIndex } from "../../src/lib/tabs-keyboard";
+import { nextMenuIndex } from "../../src/lib/menu-keyboard";
 import { elements } from "./helpers/jsx-source";
 
 /**
@@ -78,5 +79,46 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
       assert.match(source, /<TabPanel\b/, `${file} ohne <TabPanel>`);
       assert.doesNotMatch(source, /onClick=\{\(\) => setActiveTab\(/, `${file} hat noch eigene Tab-Buttons`);
     }
+  });
+});
+
+describe("Menu: Pfeiltasten", () => {
+  it("wechselt mit Pfeil runter/hoch und läuft an den Enden um", () => {
+    assert.equal(nextMenuIndex(0, "ArrowDown", 3), 1);
+    assert.equal(nextMenuIndex(2, "ArrowDown", 3), 0);
+    assert.equal(nextMenuIndex(0, "ArrowUp", 3), 2);
+  });
+
+  it("springt mit Pos1/Ende und ignoriert andere Tasten", () => {
+    assert.equal(nextMenuIndex(2, "Home", 3), 0);
+    assert.equal(nextMenuIndex(0, "End", 3), 2);
+    assert.equal(nextMenuIndex(0, "ArrowRight", 3), null);
+    assert.equal(nextMenuIndex(0, "ArrowDown", 0), null);
+  });
+});
+
+describe("Menu und Banking: ARIA im Quelltext", () => {
+  it("Menu-Auslöser hat Namen, aria-haspopup und aria-expanded; Einträge sind menuitem", () => {
+    const source = read("src/components/ui/menu.tsx");
+    const [trigger, item] = elements(source, "button");
+    for (const attr of ["aria-label={label}", 'aria-haspopup="menu"', "aria-expanded={open}", "min-w-11", "min-h-11"]) {
+      assert.ok(trigger.openTag.includes(attr), `Auslöser ohne ${attr}`);
+    }
+    assert.ok(item.openTag.includes('role="menuitem"'), "Eintrag ohne role=menuitem");
+    assert.match(source, /role="menu"/);
+  });
+
+  it("Kontozeilen der Banking-Seite nutzen das Menü und keine Symbol-Buttons ohne aria-label", () => {
+    const source = read("src/components/banking/banking-hub-view.tsx");
+    assert.match(source, /<Menu\b[\s\S]*?label=\{`Weitere Aktionen für \$\{account\.accountName\}`\}/);
+    const iconOnly = elements(source, "button").filter(({ openTag, inner }) => {
+      const content = inner.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").trim();
+      return /^<[A-Z]\w*\b[\s\S]*\/>$/.test(content) && !openTag.includes("aria-label");
+    });
+    assert.deepEqual(
+      iconOnly.map(({ index }) => source.slice(0, index).split("\n").length),
+      [],
+      "Symbol-Buttons ohne aria-label"
+    );
   });
 });

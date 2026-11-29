@@ -27,6 +27,7 @@ Option 3. In `src/components/ui/` liegen:
 - `Field` mit `Input`, `Select` und `Textarea`: Label, Hinweis und Fehler sind automatisch mit der Eingabe verknüpft. `FieldError` dient Feldern mit eigenem Aufbau.
 - `Modal`: Overlay, Kopf und Fußleiste, die Fokusführung kommt aus `useDialogA11y`.
 - `Tabs` und `TabPanel`: ARIA-Muster „Tabs“ mit Pfeiltasten, Pos1 und Ende (Logik in `src/lib/tabs-keyboard.ts`).
+- `Menu`: Menü-Button „⋯“ für seltene Aktionen nach dem ARIA-Muster „Menu Button“ (Pfeiltasten, Escape, Klick außerhalb schließt; Logik in `src/lib/menu-keyboard.ts`). Zuerst eingesetzt in den Kontozeilen der Banking-Seite (#95).
 
 Neue und geänderte Oberflächen nutzen diese Bausteine. Bestehende Stellen werden schrittweise umgestellt:
 
