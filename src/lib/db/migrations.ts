@@ -754,6 +754,17 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    id: 14,
+    name: "budgets_rollover",
+    up: (sqlite) => {
+      // Übertrag von Rest bzw. Überziehung des Vormonats; bestehende Budgets bleiben ohne
+      const cols = sqlite.prepare("PRAGMA table_info(budgets)").all() as { name: string }[];
+      if (!cols.some((c) => c.name === "rollover")) {
+        sqlite.exec("ALTER TABLE budgets ADD COLUMN rollover INTEGER DEFAULT 0 NOT NULL;");
+      }
+    },
+  },
 ];
 
 /**

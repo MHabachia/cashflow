@@ -9,12 +9,22 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import crypto from "node:crypto";
 
+function safeRevalidatePath(path: string) {
+  try {
+    revalidatePath(path);
+  } catch {
+    // außerhalb des Next.js-Kontexts (Unit-Tests)
+  }
+}
+
 const budgetSchema = z.object({
   categoryId: z.string().nullable(), // null = Gesamt-Monatsbudget
   amountCents: z
     .number()
     .int()
     .nonnegative("Budget darf nicht negativ sein."),
+  // undefined = gespeicherten Wert behalten
+  rollover: z.boolean().optional(),
 });
 
 export async function saveBudgetAction(input: z.infer<typeof budgetSchema>) {
@@ -28,7 +38,7 @@ export async function saveBudgetAction(input: z.infer<typeof budgetSchema>) {
     };
   }
 
-  const { categoryId, amountCents } = parsed.data;
+  const { categoryId, amountCents, rollover } = parsed.data;
   if (categoryId && !userOwnsCategory(user.id, categoryId)) {
     return { success: false, error: "Ungültige Kategorie." };
   }
@@ -54,6 +64,7 @@ export async function saveBudgetAction(input: z.infer<typeof budgetSchema>) {
     db.update(budgets)
       .set({
         amountCents,
+        ...(rollover !== undefined ? { rollover } : {}),
         updatedAt: now,
       })
       .where(eq(budgets.id, existing.id))
@@ -65,14 +76,15 @@ export async function saveBudgetAction(input: z.infer<typeof budgetSchema>) {
         userId: user.id,
         categoryId,
         amountCents,
+        rollover: rollover ?? false,
         createdAt: now,
         updatedAt: now,
       })
       .run();
   }
 
-  revalidatePath("/");
-  revalidatePath("/categories");
+  safeRevalidatePath("/");
+  safeRevalidatePath("/categories");
 
   return { success: true };
 }

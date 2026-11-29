@@ -47,6 +47,12 @@ import {
 import { RECURRING_MATCH_WINDOW_DAYS, shiftIsoDate } from "@/lib/recurring-matching";
 import { getInboxCount } from "@/lib/inbox";
 import { upcomingDeadlines } from "@/lib/contract-deadline";
+import {
+  budgetAvailability,
+  budgetSpentCents,
+  expenseTotalsForMonth,
+  previousMonth,
+} from "@/lib/budget-rollover";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 const MONTH_NAMES_SHORT = [
@@ -257,6 +263,17 @@ export default async function DashboardPage({
   // Globales Monatsbudget (falls definiert)
   const globalBudget = userBudgets.find((b) => !b.categoryId);
 
+  // Budget-Übertrag: Ausgaben des Vormonats nur laden, wenn ein Budget ihn nutzt
+  const previousMonthTotals = userBudgets.some((b) => b.rollover)
+    ? expenseTotalsForMonth(user.id, previousMonth(selectedMonthPrefix))
+    : null;
+  const availabilityFor = (b: (typeof userBudgets)[number]) =>
+    budgetAvailability(
+      b.amountCents,
+      b.rollover,
+      previousMonthTotals ? budgetSpentCents(previousMonthTotals, b.categoryId) : 0
+    );
+
   // Bis Monatsende noch anstehende Fixkosten/-einnahmen (ab heute), damit das
   // Tagesbudget z. B. die Miete am 28. bereits berücksichtigt
   let upcomingFixedExpenseCents = 0;
@@ -283,7 +300,7 @@ export default async function DashboardPage({
   // Tagesbudget: Mit Gesamtbudget dessen Rest, sonst der freie Betrag nach anstehenden Fixkosten
   let dailyBudgetCents: number | null = null;
   if (globalBudget) {
-    const rest = globalBudget.amountCents - monthTotalExpenses - upcomingFixedExpenseCents;
+    const rest = availabilityFor(globalBudget).availableCents - monthTotalExpenses - upcomingFixedExpenseCents;
     if (rest > 0) dailyBudgetCents = Math.round(rest / daysRemaining);
   } else if (availableAfterFixedCents > 0 && displayIncome > 0) {
     dailyBudgetCents = Math.round(availableAfterFixedCents / daysRemaining);
@@ -346,8 +363,10 @@ export default async function DashboardPage({
       const spentCents = isGlobal
         ? monthTotalExpenses
         : spentByCategory[b.categoryId!] || 0;
+      const { availableCents, carryOverCents } = availabilityFor(b);
+      // Übertrag kann das verfügbare Budget auf 0 senken: dann gilt jede Ausgabe als Überschreitung
       const percent =
-        b.amountCents > 0 ? Math.round((spentCents / b.amountCents) * 100) : 0;
+        availableCents > 0 ? Math.round((spentCents / availableCents) * 100) : spentCents > 0 ? 100 : 0;
 
       return {
         id: b.id,
@@ -355,7 +374,8 @@ export default async function DashboardPage({
         name: isGlobal ? "Gesamtbudget" : cat?.name || "Kategorie",
         color: isGlobal ? "#2563eb" : cat?.color || "#3b82f6",
         icon: isGlobal ? "Wallet" : cat?.icon || "ShoppingCart",
-        limitCents: b.amountCents,
+        limitCents: availableCents,
+        carryOverCents,
         spentCents,
         percent,
         status:
@@ -735,6 +755,12 @@ export default async function DashboardPage({
                             von {formatCents(b.limitCents)}
                           </span>
                         </div>
+                        {b.carryOverCents !== 0 && (
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                            inkl. Übertrag {b.carryOverCents > 0 ? "+" : "−"}
+                            {formatCents(Math.abs(b.carryOverCents))} aus dem Vormonat
+                          </p>
+                        )}
                         <Meter
                           percent={b.percent}
                           status={b.status as "normal" | "warning" | "exceeded"}
