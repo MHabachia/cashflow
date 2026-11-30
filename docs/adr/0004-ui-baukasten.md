@@ -62,4 +62,12 @@ Mit der Schnellerfassung (#111) ist Phase 2 abgeschlossen; außer der Command-Ba
 - `variant="sheet"`: auf dem Handy unten angedockt (oben gerundet, höchstens 92 % der Höhe, Abstand zum Home-Indikator, Griff), ab `sm` wie ein normaler Dialog.
 - `ariaLabel` und `header` statt `title`: Beschriftung nur per `aria-label`, eigener Kopfinhalt (in der Schnellerfassung der Umschalter Ausgabe/Einnahme). Die Typen erlauben nur eine der beiden Formen.
 
-Umgestellt wurden außerdem die Dialoge in den großen Ansichten (#107) und die Formular-Dialoge (#109). Weiter geht es mit Phase 3.
+Umgestellt wurden außerdem die Dialoge in den großen Ansichten (#107) und die Formular-Dialoge (#109).
+
+## Nachtrag 2026-11-30: Phase 3 und 4 abgeschlossen
+
+Phase 3 lief bereichsweise (#113, #115, #117, #119, #121, #123, #127, #129, #131): Aktionsknöpfe nutzen `Button` bzw. `buttonClasses()`, Standardfelder `Field`. Bewusst eigenes Markup behalten Umschalter, Chips, Symbol-Knöpfe, Listenzeilen und Felder mit Symbol im Feld (Anmeldung, Profil). Felder ohne sichtbares Label haben ein `aria-label`.
+
+Farben: `blue-*` ist durch Markenklassen ersetzt (`bg-brand`, `text-brand`, `border-brand`, `ring-brand`, `accent-brand`, Transparenzen wie `bg-brand/12`). `@theme` definiert dazu `--color-brand-hover` (85 % Akzentfarbe, Rest Schwarz; Hover und kräftiger Text) und `--color-brand-light` (78 %, Rest Weiß; Text im Dunkelmodus). Klassen, die vorher echt blau blieben (z. B. `text-blue-800` in Hinweisleisten, Textmarkierung), folgen jetzt ebenfalls der Akzentfarbe.
+
+Phase 4 (#133): Die `!important`-Regeln in `globals.css`, die `blue-*` auf die Akzentfarbe umbogen, sind entfernt. Ein Unit-Test stellt sicher, dass in `src/` (tsx, ts, css) kein `blue-*` mehr vorkommt. Blau erscheint nur noch, wo es aus Daten kommt (Kategorie- und Akzentfarben, Avatar) oder die Akzentfarbe selbst Blau ist.
