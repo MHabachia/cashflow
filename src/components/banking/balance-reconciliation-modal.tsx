@@ -4,6 +4,7 @@ import { useState, useId } from "react";
 import { Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Field, Input } from "@/components/ui/field";
 import { parseSignedCents, formatCents } from "@/lib/format";
 import { reconcileAccountBalanceAction } from "@/actions/bank-actions";
 import { toast } from "sonner";
@@ -86,20 +87,17 @@ export function BalanceReconciliationModal({
       }
     >
       <div className="space-y-4 text-xs">
-        <div>
-          <label htmlFor={`${formId}-tatsaechlicher-stand-lt`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-            Tatsächlicher Stand lt. Bank-App / Geldbeutel (€) *
-          </label>
-          <input id={`${formId}-tatsaechlicher-stand-lt`}
+        <Field label="Tatsächlicher Stand lt. Bank-App / Geldbeutel (€) *">
+          <Input
             type="text"
             required
             value={actualInput}
             onChange={(e) => setActualInput(e.target.value)}
             placeholder="z. B. 125,50 oder -450,00"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 tabular-nums font-bold text-sm focus:ring-2 focus:ring-blue-500 outline-hidden transition"
+            className="tabular-nums font-bold"
             autoFocus
           />
-        </div>
+        </Field>
 
         {diffCents !== null && (
           <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
@@ -162,18 +160,14 @@ export function BalanceReconciliationModal({
           </div>
         </div>
 
-        <div>
-          <label htmlFor={`${formId}-notiz-bemerkung-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-            Notiz / Bemerkung (optional)
-          </label>
-          <input id={`${formId}-notiz-bemerkung-optional`}
+        <Field label="Notiz / Bemerkung (optional)">
+          <Input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="z. B. Bargeld-Kassensturz Monatsende"
-            className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
           />
-        </div>
+        </Field>
       </div>
     </Modal>
   );

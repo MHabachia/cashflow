@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useId } from "react";
+import { useState, useEffect } from "react";
 import { ArrowRightLeft, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Field, Input, Select } from "@/components/ui/field";
 import { toast } from "sonner";
 import { transferBetweenAccountsAction } from "@/actions/bank-actions";
 import { parseEuroToCents, formatCents, todayISO } from "@/lib/format";
@@ -22,7 +23,6 @@ export function AccountTransferModal({
   accounts,
   defaultTargetAccountId,
 }: AccountTransferModalProps) {
-  const formId = useId();
   const [sourceAccountId, setSourceAccountId] = useState("");
   const [targetAccountId, setTargetAccountId] = useState("");
   const [amountInput, setAmountInput] = useState("");
@@ -137,8 +137,8 @@ export function AccountTransferModal({
     >
       <div className="space-y-4">
         {/* Info-Banner: Cashflow-Neutralität */}
-        <div className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-900/50 flex items-start gap-2.5 text-xs text-blue-900 dark:text-blue-300">
-          <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+        <div className="p-3 rounded-lg bg-brand/10 dark:bg-brand/18 border border-brand/28 dark:border-brand/32 flex items-start gap-2.5 text-xs text-brand dark:text-brand-light">
+          <Info className="w-4 h-4 text-brand dark:text-brand-light shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             <strong>Cashflow-neutral:</strong> Diese Buchung gleicht deine Karte aus und wird
             nicht fälschlicherweise als doppelte Lebenshaltungsausgabe im Monats-Cashflow gezählt.
@@ -146,84 +146,65 @@ export function AccountTransferModal({
         </div>
 
         {/* Ausgangskonto */}
-        <div>
-          <label htmlFor={`${formId}-ausgangskonto-belastung`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-            Ausgangskonto (Belastung)
-          </label>
-          <select id={`${formId}-ausgangskonto-belastung`}
+        <Field label="Ausgangskonto (Belastung)">
+          <Select
             value={sourceAccountId}
             onChange={(e) => setSourceAccountId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
           >
             {accounts.map((acc) => (
               <option key={acc.id} value={acc.id} disabled={acc.id === targetAccountId}>
                 {acc.accountName} {acc.balanceCents !== null ? `(${formatCents(acc.balanceCents)})` : ""}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
 
         {/* Zielkonto */}
-        <div>
-          <label htmlFor={`${formId}-zielkonto-gutschrift-kartenausgleich`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-            Zielkonto (Gutschrift / Kartenausgleich)
-          </label>
-          <select id={`${formId}-zielkonto-gutschrift-kartenausgleich`}
+        <Field label="Zielkonto (Gutschrift / Kartenausgleich)">
+          <Select
             value={targetAccountId}
             onChange={(e) => setTargetAccountId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
           >
             {accounts.map((acc) => (
               <option key={acc.id} value={acc.id} disabled={acc.id === sourceAccountId}>
                 {acc.accountName} {acc.balanceCents !== null ? `(${formatCents(acc.balanceCents)})` : ""}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
 
         {/* Betrag & Datum */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor={`${formId}-betrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Betrag (€) *
-            </label>
-            <input id={`${formId}-betrag`}
+          <Field label="Betrag (€) *">
+            <Input
               type="text"
               required
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
               placeholder="z. B. 450,00"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden tabular-nums transition"
+              className="tabular-nums"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label htmlFor={`${formId}-wertstellungsdatum`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Wertstellungsdatum
-            </label>
-            <input id={`${formId}-wertstellungsdatum`}
+          <Field label="Wertstellungsdatum">
+            <Input
               type="date"
               required
               value={dateInput}
               onChange={(e) => setDateInput(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
             />
-          </div>
+          </Field>
         </div>
 
         {/* Verwendungszweck */}
-        <div>
-          <label htmlFor={`${formId}-verwendungszweck-buchungstext-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-            Verwendungszweck / Buchungstext (optional)
-          </label>
-          <input id={`${formId}-verwendungszweck-buchungstext-optional`}
+        <Field label="Verwendungszweck / Buchungstext (optional)">
+          <Input
             type="text"
             value={descriptionInput}
             onChange={(e) => setDescriptionInput(e.target.value)}
             placeholder="z. B. Ausgleich Kreditkartenabrechnung November"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
           />
-        </div>
+        </Field>
 
         {/* Transfer Summary */}
         {sourceAccount && targetAccount && (
