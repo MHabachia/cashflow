@@ -23,6 +23,8 @@ import {
   type RecurringInterval,
 } from "@/lib/db/schema";
 import { CategoryIcon } from "@/components/ui/category-icon";
+import { Button } from "@/components/ui/button";
+import { Field, Input, Select } from "@/components/ui/field";
 import type { CategoryItem } from "@/components/transactions/quick-add-modal";
 import {
   Repeat,
@@ -338,22 +340,14 @@ export function FixedCostsView({
             <h1 className="text-base font-semibold">Fixkosten und feste Einnahmen</h1>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => openNew("income")}
-              className="px-3 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 transition"
-            >
+            <Button onClick={() => openNew("income")}>
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Einnahme</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => openNew("expense")}
-              className="px-3 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 transition"
-            >
+            </Button>
+            <Button onClick={() => openNew("expense")}>
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Fixkosten</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -414,7 +408,7 @@ export function FixedCostsView({
       {showForm && (
         <form
           onSubmit={handleSave}
-          className="bg-white dark:bg-zinc-900 border-2 border-blue-600/30 rounded-lg p-4 space-y-3.5"
+          className="bg-white dark:bg-zinc-900 border-2 border-brand/30 rounded-lg p-4 space-y-3.5"
         >
           <div className="flex items-center justify-between">
             <h2 className="font-bold text-sm">
@@ -456,7 +450,7 @@ export function FixedCostsView({
               className={cn(
                 "py-1.5 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition",
                 type === "expense"
-                  ? "bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 "
+                  ? "bg-white dark:bg-zinc-900 text-brand dark:text-brand-light "
                   : "text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
               )}
             >
@@ -466,13 +460,14 @@ export function FixedCostsView({
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={`${formId}-feld`} className="block text-xs font-medium text-zinc-500 mb-1">
-                {type === "income"
+            <Field
+              label={
+                type === "income"
                   ? "Bezeichnung (z. B. Gehalt Arbeitgeber, Kindergeld)"
-                  : "Bezeichnung (z. B. Miete, Strom, Netflix)"}
-              </label>
-              <input id={`${formId}-feld`}
+                  : "Bezeichnung (z. B. Miete, Strom, Netflix)"
+              }
+            >
+              <Input
                 type="text"
                 required
                 value={name}
@@ -482,110 +477,92 @@ export function FixedCostsView({
                     ? "z. B. Gehalt Arbeitgeber"
                     : "z. B. Warmmiete"
                 }
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor={`${formId}-betrag-in-eur`} className="block text-xs font-medium text-zinc-500 mb-1">
-                Betrag in EUR
-              </label>
-              <input id={`${formId}-betrag-in-eur`}
+            <Field label="Betrag in EUR">
+              <Input
                 type="text"
                 inputMode="decimal"
                 required
                 value={amountStr}
                 onChange={(e) => setAmountStr(e.target.value)}
                 placeholder="0,00"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 font-semibold"
+                className="font-semibold"
               />
-            </div>
+            </Field>
           </div>
 
           <div className="grid sm:grid-cols-3 gap-3">
-            <div>
-              <label htmlFor={`${formId}-kategorie`} className="block text-xs font-medium text-zinc-500 mb-1">
-                Kategorie
-              </label>
-              <select id={`${formId}-kategorie`}
+            <Field label="Kategorie">
+              <Select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               >
                 {filteredCategories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
 
-            <div>
-              <label htmlFor={`${formId}-intervall`} className="block text-xs font-medium text-zinc-500 mb-1">
-                Intervall
-              </label>
-              <select id={`${formId}-intervall`}
+            <Field label="Intervall">
+              <Select
                 value={interval}
                 onChange={(e) =>
                   setInterval(e.target.value as RecurringInterval)
                 }
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               >
                 {INTERVALS.map((iv) => (
                   <option key={iv} value={iv}>
                     {INTERVAL_LABELS[iv]}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
 
-            <div>
-              <label htmlFor={`${formId}-zahlungsart`} className="block text-xs font-medium text-zinc-500 mb-1">
-                Zahlungsart
-              </label>
-              <select id={`${formId}-zahlungsart`}
+            <Field label="Zahlungsart">
+              <Select
                 value={paymentMethod}
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as PaymentMethod)
                 }
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm} value={pm}>
                     {PAYMENT_METHOD_LABELS[pm]}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={`${formId}-1-31`} className="block text-xs font-medium text-zinc-500 mb-1">
-                {type === "income" ? "Eingangstag im Monat" : "Abbuchungstag im Monat"} (1–31)
-              </label>
-              <input id={`${formId}-1-31`}
+            <Field
+              label={
+                <>
+                  {type === "income" ? "Eingangstag im Monat" : "Abbuchungstag im Monat"} (1–31)
+                </>
+              }
+            >
+              <Input
                 type="number"
                 min={1}
                 max={31}
                 value={dayOfMonth}
                 onChange={(e) => setDayOfMonth(Number(e.target.value) || 1)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor={`${formId}-naechste-faelligkeit`} className="block text-xs font-medium text-zinc-500 mb-1">
-                Nächste Fälligkeit
-              </label>
-              <input id={`${formId}-naechste-faelligkeit`}
+            <Field label="Nächste Fälligkeit">
+              <Input
                 type="date"
                 required
                 value={nextDueDate}
                 onChange={(e) => setNextDueDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               />
-            </div>
+            </Field>
           </div>
 
           {type === "expense" && (
@@ -597,20 +574,15 @@ export function FixedCostsView({
                 Vertrag & Kündigung (optional)
               </summary>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
-                <div>
-                  <label htmlFor={`${formId}-contract-end`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Laufzeitende
-                  </label>
-                  <input
-                    id={`${formId}-contract-end`}
+                <Field label="Laufzeitende">
+                  <Input
                     type="date"
                     value={contractEnd}
                     onChange={(e) => setContractEnd(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   />
-                </div>
+                </Field>
                 <div>
-                  <label htmlFor={`${formId}-notice-value`} className="block text-xs font-medium text-zinc-500 mb-1">
+                  <label htmlFor={`${formId}-notice-value`} className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">
                     Kündigungsfrist
                   </label>
                   <div className="flex gap-2">
@@ -637,12 +609,8 @@ export function FixedCostsView({
                     </select>
                   </div>
                 </div>
-                <div>
-                  <label htmlFor={`${formId}-renewal`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Verlängert sich um (Monate)
-                  </label>
-                  <input
-                    id={`${formId}-renewal`}
+                <Field label="Verlängert sich um (Monate)">
+                  <Input
                     type="number"
                     min={1}
                     max={36}
@@ -650,9 +618,8 @@ export function FixedCostsView({
                     value={renewalMonths}
                     onChange={(e) => setRenewalMonths(e.target.value)}
                     placeholder="z. B. 12"
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   />
-                </div>
+                </Field>
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 pt-2">
                 Die App rechnet nur mit diesen Angaben und prüft nicht, welche Fristen für deinen Vertrag rechtlich gelten.
@@ -666,7 +633,7 @@ export function FixedCostsView({
               type="checkbox"
               checked={autoBook}
               onChange={(e) => setAutoBook(e.target.checked)}
-              className="rounded text-blue-600"
+              className="accent-brand rounded text-brand"
             />
             <span>
               {type === "income"
@@ -675,22 +642,14 @@ export function FixedCostsView({
             </span>
           </label>
 
-          <button
-            type="submit"
-            className={cn(
-              "w-full py-2.5 rounded-xl text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition",
-              type === "income"
-                ? "bg-zinc-900 hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-                : "bg-zinc-900 hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-            )}
-          >
-            <Check className="w-4 h-4" />
+          <Button type="submit" className="w-full py-2.5">
+            <Check className="w-4 h-4" aria-hidden="true" />
             <span>
               {type === "income"
                 ? "Feste Einnahme speichern"
                 : "Fixkosten speichern"}
             </span>
-          </button>
+          </Button>
         </form>
       )}
 
@@ -708,14 +667,10 @@ export function FixedCostsView({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => openNew("income")}
-            className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
+          <Button variant="ghost" size="sm" onClick={() => openNew("income")} className="text-emerald-600 dark:text-emerald-400">
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Einnahme hinzufügen</span>
-          </button>
+          </Button>
         </div>
 
         {incomeItems.length === 0 ? (
@@ -725,14 +680,10 @@ export function FixedCostsView({
             <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
               Trage hier dein Gehalt, Kindergeld oder regelmäßige Überweisungen ein, um dein frei verfügbares Budget nach Fixkosten zu ermitteln.
             </p>
-            <button
-              type="button"
-              onClick={() => openNew("income")}
-              className="mt-3 px-3 py-1.5 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
+            <Button size="sm" onClick={() => openNew("income")} className="mt-3">
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Gehalt / Einnahme anlegen</span>
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -774,9 +725,10 @@ export function FixedCostsView({
                       +{formatCents(item.amountCents)}
                     </span>
 
-                    <button
-                      type="button"
-                      disabled={bookingIds.has(item.id)}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      loading={bookingIds.has(item.id)}
                       onClick={() =>
                         bookNow(
                           item.id,
@@ -785,10 +737,9 @@ export function FixedCostsView({
                         )
                       }
                       title="Jetzt sofort einmalig als Einnahme einbuchen"
-                      className="px-2 py-1 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-emerald-500/20"
                     >
                       Einbuchen
-                    </button>
+                    </Button>
 
                     <button
                       type="button"
@@ -857,14 +808,10 @@ export function FixedCostsView({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => openNew("expense")}
-            className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
+          <Button variant="ghost" size="sm" onClick={() => openNew("expense")} className="text-brand dark:text-brand-light">
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Fixkosten hinzufügen</span>
-          </button>
+          </Button>
         </div>
 
         {expenseItems.length === 0 ? (
@@ -874,14 +821,10 @@ export function FixedCostsView({
             <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
               Trage Miete, Strom, Versicherungen und Abos ein, damit sie monatlich automatisch als Ausgabe abgezogen werden.
             </p>
-            <button
-              type="button"
-              onClick={() => openNew("expense")}
-              className="mt-3 px-3 py-1.5 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
+            <Button size="sm" onClick={() => openNew("expense")} className="mt-3">
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Fixkosten anlegen</span>
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -946,9 +889,10 @@ export function FixedCostsView({
                       {formatCents(item.amountCents)}
                     </span>
 
-                    <button
-                      type="button"
-                      disabled={bookingIds.has(item.id)}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      loading={bookingIds.has(item.id)}
                       onClick={() =>
                         bookNow(
                           item.id,
@@ -957,10 +901,9 @@ export function FixedCostsView({
                         )
                       }
                       title="Jetzt sofort einmalig abbuchen"
-                      className="px-2 py-1 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-indigo-500/20"
                     >
                       Buchen
-                    </button>
+                    </Button>
 
                     <button
                       type="button"
