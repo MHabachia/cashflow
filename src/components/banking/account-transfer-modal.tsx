@@ -114,7 +114,7 @@ export function AccountTransferModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Kartenausgleich & Umbuchung"
+      title="Kartenausgleich und Umbuchung"
       description="Geld zwischen Girokonto, Kreditkarte oder Bargeld übertragen."
       icon={
         <ModalIcon>

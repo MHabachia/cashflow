@@ -82,7 +82,7 @@ export function TwoFactorCard({
       setEnabled(true);
       setStep("idle");
       setVerifyCode("");
-      toast.success("Zwei-Faktor-Authentifizierung (2FA) ist jetzt aktiv!");
+      toast.success("Zwei-Faktor-Anmeldung ist aktiv.");
       router.refresh();
     } catch {
       toast.error("Verifizierung fehlgeschlagen.");
@@ -136,7 +136,7 @@ export function TwoFactorCard({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-bold text-base">
-                Zwei-Faktor-Authentifizierung (2FA / TOTP)
+                Zwei-Faktor-Anmeldung
               </h2>
               <span
                 className={`text-xs px-2 py-0.5 rounded-full font-bold ${
@@ -199,7 +199,7 @@ export function TwoFactorCard({
         <div className="p-4 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-zinc-500">
-              Schritt 1: QR-Code mit Authenticator-App scannen
+              QR-Code mit Authenticator-App scannen
             </h3>
             <button aria-label="Einrichtung abbrechen"
               type="button"

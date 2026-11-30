@@ -206,7 +206,7 @@ export function SplitTransactionModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Split-Buchung aufteilen"
+      title="Buchung aufteilen"
       description={`${transaction.description} • ${formatCents(transaction.amountCents)}`}
       icon={
         <ModalIcon>

@@ -16,7 +16,7 @@ import {
 } from "@/lib/bank-sync/provider";
 
 export const metadata = {
-  title: "Bankverbindungen & Konten",
+  title: "Konten",
   description:
     "Verwalte deine Bankkonten, Kreditkarten und Salden, auf Wunsch mit Bankanbindung.",
 };

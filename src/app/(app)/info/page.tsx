@@ -228,7 +228,7 @@ export default async function InfoPage() {
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-brand" />
             <h2 className="font-semibold text-base text-zinc-900 dark:text-zinc-100">
-              Techstack & Architektur
+              Techstack und Architektur
             </h2>
           </div>
           <span className="text-xs text-zinc-400 font-medium">Modern Self-Hosted Architecture</span>
