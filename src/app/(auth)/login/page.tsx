@@ -87,7 +87,7 @@ export default function LoginPage() {
         return;
       }
 
-      toast.success("Erfolgreich angemeldet!");
+      toast.success("Erfolgreich angemeldet.");
       router.push("/");
       router.refresh();
     } catch {
@@ -116,7 +116,7 @@ export default function LoginPage() {
         return;
       }
 
-      toast.success("Erfolgreich mit 2FA angemeldet!");
+      toast.success("Erfolgreich mit 2FA angemeldet.");
       router.push("/");
       router.refresh();
     } catch {
@@ -136,7 +136,7 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
-      toast.success("Erfolgreich per Passkey angemeldet!");
+      toast.success("Erfolgreich per Passkey angemeldet.");
       router.push("/");
       router.refresh();
     } catch {

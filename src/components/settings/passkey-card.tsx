@@ -53,7 +53,7 @@ export function PasskeyCard({
       }
 
       setNewName("");
-      toast.success(`Passkey „${label}“ erfolgreich hinterlegt!`);
+      toast.success(`Passkey „${label}“ erfolgreich hinterlegt.`);
       router.refresh();
 
       // Lokale Liste aktualisieren

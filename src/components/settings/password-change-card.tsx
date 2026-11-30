@@ -22,7 +22,7 @@ export function PasswordChangeCard() {
     setLoading(false);
 
     if (res.success) {
-      toast.success("Passwort erfolgreich geändert!");
+      toast.success("Passwort erfolgreich geändert.");
       setCurrentPassword("");
       setNewPassword("");
     } else {

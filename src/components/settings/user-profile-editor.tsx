@@ -83,7 +83,7 @@ export function UserProfileEditor({
         toast.error(json.error || "Upload fehlgeschlagen.");
       } else {
         setAvatarUrl(json.avatarUrl);
-        toast.success("Profilbild aktualisiert!");
+        toast.success("Profilbild aktualisiert.");
         router.refresh();
       }
     } catch {
