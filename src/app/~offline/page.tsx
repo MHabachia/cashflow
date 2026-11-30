@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -89,14 +90,10 @@ export default function OfflineFallbackPage() {
       )}
 
       <div className="flex gap-3 mt-6">
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold flex items-center gap-1.5"
-        >
-          <RefreshCw className="w-4 h-4" />
+        <Button onClick={() => window.location.reload()} className="py-2.5">
+          <RefreshCw className="w-4 h-4" aria-hidden="true" />
           <span>Erneut versuchen</span>
-        </button>
+        </Button>
         <Link
           href="/"
           className="px-4 py-2.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold flex items-center gap-1.5"

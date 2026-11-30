@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 import { useEffect, useState, Suspense, useId } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -92,7 +93,7 @@ function RegisterFormContent() {
   if (status.loading) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
-        <Loader2 className="w-7 h-7 animate-spin text-blue-600" />
+        <Loader2 className="w-7 h-7 animate-spin text-brand" />
       </div>
     );
   }
@@ -144,7 +145,7 @@ function RegisterFormContent() {
           className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-6 space-y-4"
         >
           {status.isFirstUser && (
-            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-300 text-xs font-medium">
+            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-brand/12 dark:bg-brand/18 text-brand-hover dark:text-brand-light text-xs font-medium">
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>
                 Erster Benutzer: Du erhältst volle Admin-Rechte. Danach wird die
@@ -165,7 +166,7 @@ function RegisterFormContent() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Max Mustermann"
-                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-brand"
               />
             </div>
           </div>
@@ -183,7 +184,7 @@ function RegisterFormContent() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@beispiel.de"
-                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600 read-only:opacity-70"
+                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-brand read-only:opacity-70"
               />
             </div>
           </div>
@@ -201,15 +202,16 @@ function RegisterFormContent() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-brand"
               />
             </div>
           </div>
 
-          <button
+          <Button
             type="submit"
             disabled={submitting || !hydrated}
-            className="w-full py-3 px-4 rounded-xl bg-brand text-white hover:opacity-90 font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60"
+            aria-busy={submitting || undefined}
+            className="w-full py-3 px-4 gap-2 text-base disabled:opacity-60"
           >
             {submitting ? (
               <>
@@ -220,7 +222,7 @@ function RegisterFormContent() {
             ) : (
               <span>Konto erstellen & starten</span>
             )}
-          </button>
+          </Button>
         </form>
       )}
 
@@ -228,7 +230,7 @@ function RegisterFormContent() {
         Bereits registriert?{" "}
         <Link
           href="/login"
-          className="text-blue-600 dark:text-blue-400 font-medium hover:underline"
+          className="text-brand dark:text-brand-light font-medium hover:underline"
         >
           Zum Login
         </Link>
@@ -242,7 +244,7 @@ export default function RegisterPage() {
     <Suspense
       fallback={
         <div className="min-h-dvh flex items-center justify-center">
-          <Loader2 className="w-7 h-7 animate-spin text-blue-600" />
+          <Loader2 className="w-7 h-7 animate-spin text-brand" />
         </div>
       }
     >

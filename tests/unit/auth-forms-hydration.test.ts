@@ -29,7 +29,10 @@ describe("Auth-Formulare vor der Hydrierung", () => {
     for (const file of AUTH_PAGES) {
       const source = fs.readFileSync(file, "utf8");
       assert.match(source, /const hydrated = useHydrated\(\);/, `${file} nutzt useHydrated nicht`);
-      const submits = elements(source, "button").filter(({ openTag }) => /type="submit"/.test(openTag));
+      // Native <button> und der Baustein <Button> (UI-Baukasten, Phase 3d)
+      const submits = [...elements(source, "button"), ...elements(source, "Button")].filter(({ openTag }) =>
+        /type="submit"/.test(openTag)
+      );
       assert.ok(submits.length > 0, `${file} ohne Absende-Button`);
       for (const { openTag, index } of submits) {
         assert.match(

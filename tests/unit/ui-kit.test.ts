@@ -146,6 +146,12 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
       "src/components/settings/recovery-codes-card.tsx",
       "src/components/settings/two-factor-card.tsx",
       "src/components/settings/user-profile-editor.tsx",
+      "src/app/(auth)/login/page.tsx",
+      "src/app/(auth)/register/page.tsx",
+      "src/app/(auth)/forgot-password/page.tsx",
+      "src/app/(auth)/reset-password/page.tsx",
+      "src/components/auth/new-password-fields.tsx",
+      "src/app/~offline/page.tsx",
     ]) {
       const source = read(file);
       const hits = source.match(/\bblue-\d+/g) ?? [];
