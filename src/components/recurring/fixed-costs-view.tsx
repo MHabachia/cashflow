@@ -22,8 +22,8 @@ import {
   type PaymentMethod,
   type RecurringInterval,
 } from "@/lib/db/schema";
-import { CategoryIcon } from "@/components/ui/category-icon";
 import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
 import { Field, Input, Select } from "@/components/ui/field";
 import type { CategoryItem } from "@/components/transactions/quick-add-modal";
 import {
@@ -35,11 +35,7 @@ import {
   Pause,
   Check,
   X,
-  CalendarClock,
   TrendingUp,
-  ArrowUpRight,
-  ArrowDownRight,
-  Wallet,
   CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -332,77 +328,79 @@ export function FixedCostsView({
   }
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto pb-12">
+    <div className="space-y-4 max-w-5xl mx-auto pb-12">
       {/* Header & Cashflow-Balance Übersicht */}
-      <div className="pb-6 border-b border-zinc-200/80 dark:border-zinc-800 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h1 className="text-base font-semibold">Fixkosten und feste Einnahmen</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          Fixkosten und feste Einnahmen
+        </h1>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button onClick={() => openNew("income")}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Einnahme</span>
+          </Button>
+          <Button onClick={() => openNew("expense")}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Fixkosten</span>
+          </Button>
+        </div>
+      </div>
+
+      <dl
+        aria-label="Monatsübersicht"
+        className="grid grid-cols-3 rounded-md border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+      >
+        <div className="border-r border-zinc-100 px-3 py-2.5 dark:border-zinc-800 sm:px-4 sm:py-3">
+          <dt className="text-xs text-zinc-500 dark:text-zinc-400">
+            Feste Einnahmen · {incomeItems.filter((i) => i.active).length}
+          </dt>
+          <dd className="mt-0.5 text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-xl">
+            +{formatCents(monthlySummary.monthlyFixedIncome)}
+          </dd>
+        </div>
+        <div className="border-r border-zinc-100 px-3 py-2.5 dark:border-zinc-800 sm:px-4 sm:py-3">
+          <dt className="text-xs text-zinc-500 dark:text-zinc-400">
+            Fixkosten · {expenseItems.filter((i) => i.active).length}
+          </dt>
+          <dd className="mt-0.5 text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100 sm:text-xl">
+            −{formatCents(monthlySummary.monthlyFixedExpenses)}
+          </dd>
+        </div>
+        <div className="px-3 py-2.5 sm:px-4 sm:py-3">
+          <dt className="text-xs text-zinc-500 dark:text-zinc-400">Danach verfügbar</dt>
+          <dd
+            className={cn(
+              "mt-0.5 text-sm font-semibold tabular-nums sm:text-xl",
+              monthlySummary.netAfterFixed < 0
+                ? "text-red-600 dark:text-red-400"
+                : "text-zinc-900 dark:text-zinc-100"
+            )}
+          >
+            {formatCents(monthlySummary.netAfterFixed)}
+          </dd>
+        </div>
+      </dl>
+
+      {/* Monats-Erledigungs-Tracker */}
+      {monthlyTracker.activeCount > 0 && (
+        <div className="p-3 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-1">
+            <span className="font-medium text-zinc-700 dark:text-zinc-300">
+              Diesen Monat {monthlyTracker.bookedCount} von {monthlyTracker.activeCount} Fixkosten abgebucht
+            </span>
+            <span className="font-semibold text-zinc-500 text-xs tabular-nums">
+              {formatCents(monthlyTracker.bookedCents)} von{" "}
+              {formatCents(monthlyTracker.totalExpectedCents)} ({monthlyTracker.percent} %)
+            </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button onClick={() => openNew("income")}>
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Einnahme</span>
-            </Button>
-            <Button onClick={() => openNew("expense")}>
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Fixkosten</span>
-            </Button>
+          <div className="h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+            <div
+              className="bg-brand h-full rounded-full"
+              style={{ width: `${monthlyTracker.percent}%` }}
+            />
           </div>
         </div>
-
-        <dl className="grid grid-cols-3 gap-4 py-4 border-y border-zinc-200 dark:border-zinc-800">
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-              Feste Einnahmen · {incomeItems.filter((i) => i.active).length}
-            </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums text-emerald-700 dark:text-emerald-400">
-              +{formatCents(monthlySummary.monthlyFixedIncome)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-              Fixkosten · {expenseItems.filter((i) => i.active).length}
-            </dt>
-            <dd className="mt-1 text-base font-medium tabular-nums">
-              −{formatCents(monthlySummary.monthlyFixedExpenses)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">Danach verfügbar</dt>
-            <dd
-              className={cn(
-                "mt-1 text-base font-medium tabular-nums",
-                monthlySummary.netAfterFixed < 0 && "text-red-600 dark:text-red-400"
-              )}
-            >
-              {formatCents(monthlySummary.netAfterFixed)}
-            </dd>
-          </div>
-        </dl>
-
-        {/* Monats-Erledigungs-Tracker */}
-        {monthlyTracker.activeCount > 0 && (
-          <div className="mt-4 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-800 space-y-1.5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-1">
-              <span className="font-semibold flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
-                Diesen Monat {monthlyTracker.bookedCount} von {monthlyTracker.activeCount} Fixkosten abgebucht
-              </span>
-              <span className="font-bold text-zinc-500 text-xs">
-                {formatCents(monthlyTracker.bookedCents)} von{" "}
-                {formatCents(monthlyTracker.totalExpectedCents)} (
-                {monthlyTracker.percent}%)
-              </span>
-            </div>
-            <div className="h-1.5 w-full rounded-full bg-zinc-200 dark:bg-zinc-700 overflow-hidden">
-              <div
-                className="bg-zinc-800 dark:bg-zinc-300 h-full rounded-full"
-                style={{ width: `${monthlyTracker.percent}%` }}
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      )}
 
       {/* Formular zum Anlegen / Bearbeiten */}
       {showForm && (
@@ -654,309 +652,263 @@ export function FixedCostsView({
       )}
 
       {/* 1. SEKTION: FESTE EINNAHMEN */}
-      <div className="space-y-2 pb-6 border-b border-zinc-200/80 dark:border-zinc-800">
-        <div className="py-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="font-bold text-sm">Feste Einnahmen</h2>
-              <p className="text-xs text-zinc-500">
-                Monatliche Basis für dein verfügbares Budget
-              </p>
-            </div>
-          </div>
+      <Panel
+        title="Feste Einnahmen"
+        flush
+        action={
           <Button variant="ghost" size="sm" onClick={() => openNew("income")} className="text-emerald-600 dark:text-emerald-400">
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Einnahme hinzufügen</span>
+            <span>Hinzufügen</span>
           </Button>
-        </div>
-
+        }
+      >
         {incomeItems.length === 0 ? (
-          <div className="p-6 text-center">
-            <Wallet className="w-8 h-8 text-emerald-500/40 mx-auto mb-2" />
-            <p className="text-sm font-medium">Noch keine festen Einnahmen hinterlegt</p>
-            <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-              Trage hier dein Gehalt, Kindergeld oder regelmäßige Überweisungen ein, um dein frei verfügbares Budget nach Fixkosten zu ermitteln.
+          <div className="p-6 text-center space-y-2">
+            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Noch keine festen Einnahmen hinterlegt</p>
+            <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+              Trage Gehalt oder regelmäßige Eingänge ein, um dein verfügbares Budget nach Fixkosten zu sehen.
             </p>
-            <Button size="sm" onClick={() => openNew("income")} className="mt-3">
+            <Button size="sm" onClick={() => openNew("income")} className="mt-1">
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Gehalt / Einnahme anlegen</span>
+              <span>Einnahme anlegen</span>
             </Button>
           </div>
         ) : (
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {incomeItems.map((item) => {
-              const cat = categories.find((c) => c.id === item.categoryId);
-              return (
-                <div
-                  key={item.id}
-                  className={cn(
-                    "p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
-                    !item.active && "opacity-50"
-                  )}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 shrink-0"
-                    >
-                      <CategoryIcon
-                        name={cat?.icon || "Wallet"}
-                        className="w-5 h-5"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-semibold text-sm">{item.name}</p>
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium">
-                          {INTERVAL_LABELS[item.interval]} (am {item.dayOfMonth}.)
-                        </span>
-                      </div>
-                      <p className="text-xs text-zinc-500 truncate mt-0.5">
-                        Nächster Eingang: {formatDateDE(item.nextDueDate)} •{" "}
-                        {PAYMENT_METHOD_LABELS[item.paymentMethod]}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 pl-13 sm:pl-0">
-                    <span className="font-bold text-sm text-emerald-600 dark:text-emerald-400 mr-1">
-                      +{formatCents(item.amountCents)}
+            {incomeItems.map((item) => (
+              <div
+                key={item.id}
+                className={cn(
+                  "px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
+                  !item.active && "opacity-50"
+                )}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-medium text-sm text-zinc-900 dark:text-zinc-100">{item.name}</p>
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium">
+                      {INTERVAL_LABELS[item.interval]} (am {item.dayOfMonth}.)
                     </span>
-
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      loading={bookingIds.has(item.id)}
-                      onClick={() =>
-                        bookNow(
-                          item.id,
-                          `„${item.name}“ als Einnahme verbucht.`,
-                          "Fehler beim Einbuchen der Einnahme."
-                        )
-                      }
-                      title="Jetzt sofort einmalig als Einnahme einbuchen"
-                    >
-                      Einbuchen
-                    </Button>
-
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const res = await toggleRecurringActiveAction(item.id, !item.active);
-                        if (res.success) {
-                          toast.success(
-                            item.active ? "Einnahme pausiert" : "Einnahme aktiviert"
-                          );
-                        } else {
-                          toast.error(res.error || "Statusänderung fehlgeschlagen.");
-                        }
-                      }}
-                      title={item.active ? "Pausieren" : "Aktivieren"}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                    >
-                      {item.active ? (
-                        <Pause className="w-4 h-4" />
-                      ) : (
-                        <Play className="w-4 h-4" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openEdit(item)}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                      title="Bearbeiten"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteConfirm({
-                          id: item.id,
-                          name: item.name,
-                          isIncome: true,
-                        })
-                      }
-                      className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"
-                      title="Löschen"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
                   </div>
+                  <p className="text-xs text-zinc-500 truncate mt-0.5">
+                    Nächster Eingang: {formatDateDE(item.nextDueDate)} ·{" "}
+                    {PAYMENT_METHOD_LABELS[item.paymentMethod]}
+                  </p>
                 </div>
-              );
-            })}
+
+                <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
+                  <span className="font-semibold text-sm tabular-nums text-emerald-600 dark:text-emerald-400 mr-1">
+                    +{formatCents(item.amountCents)}
+                  </span>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={bookingIds.has(item.id)}
+                    onClick={() =>
+                      bookNow(
+                        item.id,
+                        `„${item.name}“ als Einnahme verbucht.`,
+                        "Fehler beim Einbuchen der Einnahme."
+                      )
+                    }
+                    title="Jetzt sofort einmalig als Einnahme einbuchen"
+                  >
+                    Einbuchen
+                  </Button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await toggleRecurringActiveAction(item.id, !item.active);
+                      if (res.success) {
+                        toast.success(
+                          item.active ? "Einnahme pausiert." : "Einnahme aktiviert."
+                        );
+                      } else {
+                        toast.error(res.error || "Statusänderung fehlgeschlagen.");
+                      }
+                    }}
+                    title={item.active ? "Pausieren" : "Aktivieren"}
+                    className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  >
+                    {item.active ? (
+                      <Pause className="w-4 h-4" />
+                    ) : (
+                      <Play className="w-4 h-4" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openEdit(item)}
+                    className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    title="Bearbeiten"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteConfirm({
+                        id: item.id,
+                        name: item.name,
+                        isIncome: true,
+                      })
+                    }
+                    className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"
+                    title="Löschen"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
-      </div>
+      </Panel>
 
       {/* 2. SEKTION: MONATLICHE FIXKOSTEN */}
-      <div className="space-y-2">
-        <div className="py-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 flex items-center justify-center">
-              <Repeat className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="font-bold text-sm">Fixkosten</h2>
-              <p className="text-xs text-zinc-500">
-                Wiederkehrende Verträge, Miete & Abonnements
-              </p>
-            </div>
-          </div>
+      <Panel
+        title="Fixkosten"
+        flush
+        action={
           <Button variant="ghost" size="sm" onClick={() => openNew("expense")} className="text-brand dark:text-brand-light">
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Fixkosten hinzufügen</span>
+            <span>Hinzufügen</span>
           </Button>
-        </div>
-
+        }
+      >
         {expenseItems.length === 0 ? (
-          <div className="p-6 text-center">
-            <CalendarClock className="w-8 h-8 text-zinc-400 mx-auto mb-2" />
-            <p className="text-sm font-medium">Noch keine Fixkosten hinterlegt</p>
-            <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-              Trage Miete, Strom, Versicherungen und Abos ein, damit sie monatlich automatisch als Ausgabe abgezogen werden.
+          <div className="p-6 text-center space-y-2">
+            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Noch keine Fixkosten hinterlegt</p>
+            <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+              Trage Miete, Strom, Versicherungen und Abos ein.
             </p>
-            <Button size="sm" onClick={() => openNew("expense")} className="mt-3">
+            <Button size="sm" onClick={() => openNew("expense")} className="mt-1">
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Fixkosten anlegen</span>
             </Button>
           </div>
         ) : (
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {expenseItems.map((item) => {
-              const cat = categories.find((c) => c.id === item.categoryId);
-              return (
-                <div
-                  key={item.id}
-                  className={cn(
-                    "p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
-                    !item.active && "opacity-50"
-                  )}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 shrink-0"
-                    >
-                      <CategoryIcon
-                        name={cat?.icon || "Repeat"}
-                        className="w-5 h-5"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-semibold text-sm">{item.name}</p>
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-medium">
-                          {INTERVAL_LABELS[item.interval]} (am {item.dayOfMonth}.)
-                        </span>
-
-                        {item.interval !== "monthly" && (
-                          <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-medium">
-                            Mtl. Rücklage:{" "}
-                            {formatCents(
-                              getMonthlyEquivalentCents(
-                                item.amountCents,
-                                item.interval
-                              )
-                            )}
-                          </span>
-                        )}
-
-                        {item.lastProcessedDate &&
-                          item.lastProcessedDate.startsWith(
-                            currentMonthPrefix
-                          ) && (
-                            <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-medium flex items-center gap-0.5">
-                              <CheckCircle2 className="w-2.5 h-2.5" />
-                              Diesen Monat gebucht
-                            </span>
-                          )}
-                      </div>
-                      <p className="text-xs text-zinc-500 truncate mt-0.5">
-                        Nächster Abzug: {formatDateDE(item.nextDueDate)} •{" "}
-                        {PAYMENT_METHOD_LABELS[item.paymentMethod]}
-                      </p>
-                      <ContractHint item={item} today={today} />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 pl-13 sm:pl-0">
-                    <span className="font-bold text-sm mr-1">
-                      {formatCents(item.amountCents)}
+            {expenseItems.map((item) => (
+              <div
+                key={item.id}
+                className={cn(
+                  "px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
+                  !item.active && "opacity-50"
+                )}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-medium text-sm text-zinc-900 dark:text-zinc-100">{item.name}</p>
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-medium">
+                      {INTERVAL_LABELS[item.interval]} (am {item.dayOfMonth}.)
                     </span>
 
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      loading={bookingIds.has(item.id)}
-                      onClick={() =>
-                        bookNow(
-                          item.id,
-                          `„${item.name}“ als Ausgabe gebucht.`,
-                          "Fehler beim Abbuchen der Fixkosten."
-                        )
-                      }
-                      title="Jetzt sofort einmalig abbuchen"
-                    >
-                      Buchen
-                    </Button>
+                    {item.interval !== "monthly" && (
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-medium tabular-nums">
+                        Mtl. Rücklage:{" "}
+                        {formatCents(
+                          getMonthlyEquivalentCents(
+                            item.amountCents,
+                            item.interval
+                          )
+                        )}
+                      </span>
+                    )}
 
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const res = await toggleRecurringActiveAction(item.id, !item.active);
-                        if (res.success) {
-                          toast.success(
-                            item.active ? "Fixkosten pausiert" : "Fixkosten aktiviert"
-                          );
-                        } else {
-                          toast.error(res.error || "Statusänderung fehlgeschlagen.");
-                        }
-                      }}
-                      title={item.active ? "Pausieren" : "Aktivieren"}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                    >
-                      {item.active ? (
-                        <Pause className="w-4 h-4" />
-                      ) : (
-                        <Play className="w-4 h-4" />
+                    {item.lastProcessedDate &&
+                      item.lastProcessedDate.startsWith(
+                        currentMonthPrefix
+                      ) && (
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-medium flex items-center gap-0.5">
+                          <CheckCircle2 className="w-2.5 h-2.5" />
+                          Diesen Monat gebucht
+                        </span>
                       )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openEdit(item)}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                      title="Bearbeiten"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteConfirm({
-                          id: item.id,
-                          name: item.name,
-                          isIncome: false,
-                        })
-                      }
-                      className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"
-                      title="Löschen"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
                   </div>
+                  <p className="text-xs text-zinc-500 truncate mt-0.5">
+                    Nächster Abzug: {formatDateDE(item.nextDueDate)} ·{" "}
+                    {PAYMENT_METHOD_LABELS[item.paymentMethod]}
+                  </p>
+                  <ContractHint item={item} today={today} />
                 </div>
-              );
-            })}
+
+                <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
+                  <span className="font-semibold text-sm tabular-nums mr-1">
+                    {formatCents(item.amountCents)}
+                  </span>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={bookingIds.has(item.id)}
+                    onClick={() =>
+                      bookNow(
+                        item.id,
+                        `„${item.name}“ als Ausgabe gebucht.`,
+                        "Fehler beim Abbuchen der Fixkosten."
+                      )
+                    }
+                    title="Jetzt sofort einmalig abbuchen"
+                  >
+                    Buchen
+                  </Button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await toggleRecurringActiveAction(item.id, !item.active);
+                      if (res.success) {
+                        toast.success(
+                          item.active ? "Fixkosten pausiert." : "Fixkosten aktiviert."
+                        );
+                      } else {
+                        toast.error(res.error || "Statusänderung fehlgeschlagen.");
+                      }
+                    }}
+                    title={item.active ? "Pausieren" : "Aktivieren"}
+                    className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  >
+                    {item.active ? (
+                      <Pause className="w-4 h-4" />
+                    ) : (
+                      <Play className="w-4 h-4" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openEdit(item)}
+                    className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    title="Bearbeiten"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteConfirm({
+                        id: item.id,
+                        name: item.name,
+                        isIncome: false,
+                      })
+                    }
+                    className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"
+                    title="Löschen"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
-      </div>
+      </Panel>
 
       {/* App-eigener Bestätigungsdialog für Fixkosten/Daueraufträge */}
       <ConfirmModal
