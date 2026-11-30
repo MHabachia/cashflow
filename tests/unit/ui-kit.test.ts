@@ -1,9 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import path from "node:path";
 import { nextTabIndex } from "../../src/lib/tabs-keyboard";
 import { nextMenuIndex } from "../../src/lib/menu-keyboard";
-import { elements, tsxFiles } from "./helpers/jsx-source";
+import { elements } from "./helpers/jsx-source";
 
 /**
  * UI-Baukasten (src/components/ui): Tastatursteuerung der Tabs als Logik,
@@ -116,9 +117,15 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
     }
   });
 
-  it("Keine Komponente nutzt blue-*, Aktionsfarben kommen aus den Markenklassen (Phase 3)", () => {
-    // blue-* wird nur über !important-Regeln in globals.css zur Markenfarbe; Phase 4 entfernt diese
-    const found = tsxFiles("src").flatMap((file) => {
+  it("Kein blue-* mehr in src/, auch nicht in globals.css (Phase 3 und 4)", () => {
+    // Aktionsfarben kommen aus den Markenklassen (bg-brand, text-brand …); globals.css
+    // biegt keine blue-*-Klassen mehr per !important um
+    const files = fs
+      .readdirSync("src", { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile() && /\.(tsx?|css)$/.test(e.name))
+      .map((e) => path.join(e.parentPath, e.name));
+    assert.ok(files.some((f) => f.endsWith("globals.css")), "globals.css nicht gefunden");
+    const found = files.flatMap((file) => {
       const hits = read(file).match(/\bblue-\d+/g) ?? [];
       return hits.length ? [`${file}: ${hits.join(", ")}`] : [];
     });
