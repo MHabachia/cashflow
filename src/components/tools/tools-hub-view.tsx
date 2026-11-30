@@ -167,8 +167,8 @@ export function ToolsHubView({
               Doppelte Buchungen scannen
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Vergleicht Betrag, Händler und Buchungsdatum ($\pm 3$ Tage), um Duplikate zwischen Bar-Zahlungen,
-              CSV-Dateien und Bank-Sync zu finden.
+              Findet Buchungen mit gleichem Betrag und ähnlichem Text, die höchstens 3 Tage auseinanderliegen,
+              z. B. doppelt erfasst oder zusätzlich importiert.
             </p>
           </div>
           <button
