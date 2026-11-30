@@ -138,6 +138,20 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
     assert.match(css, /--color-brand-light: color-mix\(in srgb, var\(--brand-primary\) 78%, white\);/);
   });
 
+  it("Panel ist ein Abschnitt mit h2-Titel, der über aria-labelledby verknüpft ist (ADR 0005)", () => {
+    const source = read("src/components/ui/panel.tsx");
+    const [section] = elements(source, "section");
+    assert.ok(section, "<section> fehlt");
+    assert.ok(section.openTag.includes("aria-labelledby={titleId}"), "Panel ohne aria-labelledby");
+    const [heading] = elements(source, "h2");
+    assert.ok(heading?.openTag.includes("id={titleId}"), "Titel ist kein <h2 id={titleId}>");
+    assert.doesNotMatch(source, /shadow-/, "Panels haben keine Schatten");
+  });
+
+  it("Token text-figure für die große Zahl ist im Theme definiert (ADR 0005)", () => {
+    assert.match(read("src/app/globals.css"), /--text-figure: 1\.75rem;/);
+  });
+
   it("Field verknüpft Hinweis und Fehler mit der Eingabe", () => {
     const source = read("src/components/ui/field.tsx");
     for (const tag of ["input", "select", "textarea"]) {
