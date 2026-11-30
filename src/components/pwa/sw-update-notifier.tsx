@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { createControllerChangeHandler } from "./controller-change";
@@ -42,17 +43,13 @@ export function SwUpdateNotifier() {
     <div
       role="status"
       aria-live="polite"
-      className="bg-blue-500/10 border border-blue-500/25 text-blue-800 dark:text-blue-300 px-4 py-2.5 rounded-2xl text-xs font-medium flex items-center justify-between gap-2"
+      className="bg-brand/12 dark:bg-brand/18 border border-brand/28 text-brand-hover dark:text-brand-light px-4 py-2.5 rounded-2xl text-xs font-medium flex items-center justify-between gap-2"
     >
       <span>Eine neue Version der App ist verfügbar.</span>
-      <button
-        type="button"
-        onClick={() => waiting.postMessage({ type: "SKIP_WAITING" })}
-        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"
-      >
+      <Button size="sm" onClick={() => waiting.postMessage({ type: "SKIP_WAITING" })} className="shrink-0 rounded-lg">
         <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
         Aktualisieren
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useEffect, useState, useCallback } from "react";
 import {
   claimLocalDataFor,
@@ -174,7 +175,7 @@ export function PwaStatusBar({ userId }: { userId: string }) {
       )}
 
       {isOnline && queueCount > 0 && (
-        <div className="bg-blue-500/15 border border-blue-500/30 text-blue-800 dark:text-blue-300 px-4 py-2.5 rounded-2xl text-xs font-medium flex items-center justify-between gap-2">
+        <div className="bg-brand/12 dark:bg-brand/18 border border-brand/30 text-brand-hover dark:text-brand-light px-4 py-2.5 rounded-2xl text-xs font-medium flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <CloudUpload className="w-4 h-4 shrink-0 animate-bounce" />
             <span>
@@ -184,13 +185,9 @@ export function PwaStatusBar({ userId }: { userId: string }) {
             </span>
           </div>
           {!syncing && (
-            <button
-              type="button"
-              onClick={syncOfflineQueue}
-              className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold"
-            >
+            <Button size="sm" onClick={syncOfflineQueue} className="px-2.5 py-1 rounded-lg shrink-0">
               Jetzt synchronisieren
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -259,14 +256,14 @@ export function PwaStatusBar({ userId }: { userId: string }) {
       />
 
       {showIosInstallHint && (
-        <div className="bg-white dark:bg-zinc-900 border border-blue-500/30 rounded-2xl p-3.5 shadow-sm flex items-start justify-between gap-3">
+        <div className="bg-white dark:bg-zinc-900 border border-brand/30 rounded-2xl p-3.5 shadow-sm flex items-start justify-between gap-3">
           <div className="text-xs space-y-1">
             <p className="font-bold text-zinc-900 dark:text-white">
               Als iPhone-App installieren
             </p>
             <p className="text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-1">
               Tippe unten in Safari auf{" "}
-              <span className="inline-flex items-center gap-0.5 font-semibold text-blue-600 dark:text-blue-400">
+              <span className="inline-flex items-center gap-0.5 font-semibold text-brand dark:text-brand-light">
                 <Share className="w-3.5 h-3.5" /> Teilen
               </span>{" "}
               und wähle{" "}

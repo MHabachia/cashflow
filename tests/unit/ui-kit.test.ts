@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { nextTabIndex } from "../../src/lib/tabs-keyboard";
 import { nextMenuIndex } from "../../src/lib/menu-keyboard";
-import { elements } from "./helpers/jsx-source";
+import { elements, tsxFiles } from "./helpers/jsx-source";
 
 /**
  * UI-Baukasten (src/components/ui): Tastatursteuerung der Tabs als Logik,
@@ -116,47 +116,13 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
     }
   });
 
-  it("Umgestellte Bereiche nutzen Markenklassen statt blue-* (Phase 3)", () => {
+  it("Keine Komponente nutzt blue-*, Aktionsfarben kommen aus den Markenklassen (Phase 3)", () => {
     // blue-* wird nur über !important-Regeln in globals.css zur Markenfarbe; Phase 4 entfernt diese
-    for (const file of [
-      "src/components/transactions/transactions-view.tsx",
-      "src/components/transactions/quick-add-modal.tsx",
-      "src/components/transactions/split-modal.tsx",
-      "src/components/transactions/statement-import-modal.tsx",
-      "src/components/inbox/inbox-view.tsx",
-      "src/components/recurring/fixed-costs-view.tsx",
-      "src/components/recurring/subscription-suggestions.tsx",
-      "src/components/recurring/create-recurring-modal.tsx",
-      "src/components/banking/banking-hub-view.tsx",
-      "src/components/banking/manual-account-modal.tsx",
-      "src/components/banking/account-transfer-modal.tsx",
-      "src/components/banking/balance-reconciliation-modal.tsx",
-      "src/app/(app)/page.tsx",
-      "src/components/dashboard/dashboard-widget-system.tsx",
-      "src/components/savings/savings-goals-section.tsx",
-      "src/components/tools/tools-hub-view.tsx",
-      "src/components/reports/annual-report-view.tsx",
-      "src/components/reports/multi-month-forecast.tsx",
-      "src/app/(app)/info/page.tsx",
-      "src/components/categories/categories-presets-view.tsx",
-      "src/components/admin/admin-dashboard-view.tsx",
-      "src/components/settings/notification-card.tsx",
-      "src/components/settings/passkey-card.tsx",
-      "src/components/settings/password-change-card.tsx",
-      "src/components/settings/recovery-codes-card.tsx",
-      "src/components/settings/two-factor-card.tsx",
-      "src/components/settings/user-profile-editor.tsx",
-      "src/app/(auth)/login/page.tsx",
-      "src/app/(auth)/register/page.tsx",
-      "src/app/(auth)/forgot-password/page.tsx",
-      "src/app/(auth)/reset-password/page.tsx",
-      "src/components/auth/new-password-fields.tsx",
-      "src/app/~offline/page.tsx",
-    ]) {
-      const source = read(file);
-      const hits = source.match(/\bblue-\d+/g) ?? [];
-      assert.equal(hits.length, 0, `${file} enthält noch ${hits.join(", ")}`);
-    }
+    const found = tsxFiles("src").flatMap((file) => {
+      const hits = read(file).match(/\bblue-\d+/g) ?? [];
+      return hits.length ? [`${file}: ${hits.join(", ")}`] : [];
+    });
+    assert.deepEqual(found, []);
   });
 
   it("Markenfarben für Hover und Dark-Mode sind im Theme definiert", () => {
