@@ -50,7 +50,7 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
         page.getByText("Fixkosten", { exact: true }).filter({ visible: true }).first()
       ).toBeVisible();
       await expect(
-        page.getByText("Variable Ausgaben", { exact: true }).first()
+        page.getByText("Ausgaben", { exact: true }).filter({ visible: true }).first()
       ).toBeVisible();
 
       // Schnellerfassung über den großen "+"-Button in der Bottom-Navigation öffnen
@@ -183,19 +183,21 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     await expect(page).toHaveURL("/");
 
     // Dialog: Fokus im Dialog, Escape schließt, Fokus zurück auf dem Auslöser
-    const trigger = page.getByRole("button", { name: /Dashboard anpassen|Anpassen/ }).first();
+    const trigger = page
+      .getByRole("navigation", { name: "Hauptnavigation" })
+      .filter({ visible: true })
+      .getByRole("button", { name: "Mehr" });
     await trigger.click();
-    const widgets = page.getByRole("dialog", { name: "Dashboard-Widgets & Ansicht anpassen" });
-    await expect(widgets).toBeVisible();
-    await expect(widgets).toHaveAttribute("aria-modal", "true");
-    await expect.poll(() => widgets.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-    // Sparziel-Widget einschalten (standardmäßig ausgeblendet)
-    await widgets.getByRole("button", { name: "Sparziele & Rücklagen ein- oder ausschalten" }).click();
+    const sheet = page.getByRole("dialog", { name: "Mehr" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveAttribute("aria-modal", "true");
+    await expect.poll(() => sheet.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     await page.keyboard.press("Escape");
-    await expect(widgets).toBeHidden();
+    await expect(sheet).toBeHidden();
     await expect(trigger).toBeFocused();
 
-    // Rückfrage beim Löschen eines Sparziels im App-Dialog
+    // Rückfrage beim Löschen eines Sparziels im App-Dialog (Sparziele liegen unter Konten)
+    await gotoReady(page, "/banking");
     const goalName = `E2E Ziel ${Date.now()}`;
     await page.getByRole("button", { name: "Ziel anlegen" }).click();
     await page.fill('input[placeholder^="z. B. Notgroschen"]', goalName);

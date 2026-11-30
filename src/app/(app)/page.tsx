@@ -6,44 +6,20 @@ import {
   transactions,
   budgets,
   bankAccounts,
-  savingsGoals,
   type RecurringInterval,
 } from "@/lib/db/schema";
 import { and, eq, desc, asc, gte, count } from "drizzle-orm";
 import { loadSplits, sumIncome, summarizeExpenses, toExpenseItems } from "@/lib/aggregation";
 import { formatCents, formatDateDE, toLocalISODate } from "@/lib/format";
-import { CategoryIcon } from "@/components/ui/category-icon";
-import { SavingsGoalsSection } from "@/components/savings/savings-goals-section";
-import {
-  CustomizeDashboardButton,
-  DashboardWidgetSystem,
-  DashboardWidget,
-} from "@/components/dashboard/dashboard-widget-system";
-import { Amount, EmptyHint, Meter, Section } from "@/components/ui/finance";
-import dynamic from "next/dynamic";
-import type {
-  CategoryBreakdownItem,
-  MonthlyTrendItem,
-} from "@/components/dashboard/dashboard-charts";
-
-const MonthlyBarChart = dynamic(() =>
-  import("@/components/dashboard/dashboard-charts").then(
-    (m) => m.MonthlyBarChart
-  )
-);
-
+import { Amount, EmptyHint, Meter } from "@/components/ui/finance";
+import { Panel } from "@/components/ui/panel";
+import { ForgetDashboardWidgets } from "@/components/dashboard/forget-dashboard-widgets";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { MonthCloseCard } from "@/components/dashboard/month-close-card";
 import { getMonthSummary, previousMonthKey } from "@/lib/month-summary";
 import { GettingStarted } from "@/components/dashboard/getting-started";
-import { ForecastNetWorthWidget } from "@/components/dashboard/forecast-networth-widget";
-import {
-  computeBalanceBreakdown,
-  computeLiquidityForecast,
-  getNetWorthHistory,
-  recurringPaymentDates,
-  unpaidOccurrences,
-} from "@/lib/forecast";
+import { recurringPaymentDates, unpaidOccurrences } from "@/lib/forecast";
 import { RECURRING_MATCH_WINDOW_DAYS, shiftIsoDate } from "@/lib/recurring-matching";
 import { getInboxCount } from "@/lib/inbox";
 import { upcomingDeadlines } from "@/lib/contract-deadline";
@@ -53,22 +29,7 @@ import {
   expenseTotalsForMonth,
   previousMonth,
 } from "@/lib/budget-rollover";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-
-const MONTH_NAMES_SHORT = [
-  "Jan",
-  "Feb",
-  "Mär",
-  "Apr",
-  "Mai",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Dez",
-];
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const MONTH_NAMES_FULL = [
   "Januar",
@@ -169,19 +130,6 @@ export default async function DashboardPage({
     .from(bankAccounts)
     .where(eq(bankAccounts.userId, user.id))
     .all();
-
-  const userSavingsGoals = db
-    .select()
-    .from(savingsGoals)
-    .where(
-      and(eq(savingsGoals.userId, user.id), eq(savingsGoals.isArchived, false))
-    )
-    .orderBy(desc(savingsGoals.createdAt))
-    .all();
-
-  const bankAccountMap = Object.fromEntries(
-    userBankAccounts.map((a) => [a.id, a])
-  );
 
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -310,52 +258,8 @@ export default async function DashboardPage({
     (sum, acc) => sum + (acc.balanceCents !== null ? acc.balanceCents : 0),
     0
   );
-  const hasBankAccounts = userBankAccounts.length > 0;
 
-  // 2. Verteilung nach Kategorie
-  const categoryBreakdown: CategoryBreakdownItem[] = Object.entries(
-    spentByCategory
-  )
-    .filter(([, amountCents]) => amountCents > 0)
-    .map(([categoryId, amountCents]) => {
-      const cat = catMap[categoryId];
-      return {
-        categoryId,
-        name: cat?.name || "Sonstiges",
-        color: cat?.color || "#64748b",
-        amountCents,
-        percentage:
-          monthTotalExpenses > 0
-            ? Math.round((amountCents / monthTotalExpenses) * 100)
-            : 0,
-      };
-    })
-    .sort((a, b) => b.amountCents - a.amountCents);
-
-  // 3. Verlauf der letzten 12 Monate
-  const last12Months: MonthlyTrendItem[] = [];
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(currentYear, currentMonth - 1 - i, 1);
-    const y = d.getFullYear();
-    const m = d.getMonth() + 1;
-    const key = `${y}-${String(m).padStart(2, "0")}`;
-    const label = MONTH_NAMES_SHORT[m - 1];
-
-    const monthTx = allTransactions.filter((tx) => tx.date.startsWith(key));
-    const totals = summarizeExpenses(toExpenseItems(monthTx, categoryTypes, splitMap));
-    const fixedCents = totals.fixedCents;
-    const variableCents = totals.variableCents;
-
-    last12Months.push({
-      monthKey: key,
-      label,
-      fixedCents,
-      variableCents,
-      totalCents: fixedCents + variableCents,
-    });
-  }
-
-  // 4. Monatsbudgets
+  // Monatsbudgets
   const budgetStatuses = userBudgets
     .map((b) => {
       const isGlobal = !b.categoryId;
@@ -384,25 +288,7 @@ export default async function DashboardPage({
     })
     .sort((a, b) => b.percent - a.percent);
 
-  const budgetsExceeded = budgetStatuses.filter((b) => b.status === "exceeded").length;
-  const budgetsWarning = budgetStatuses.filter((b) => b.status === "warning").length;
-
   const recentTransactions = allTransactions.slice(0, 6);
-
-  // Cashflow-Verhältnis für den Fortschrittsbalken
-  const baseIncome = displayIncome > 0 ? displayIncome : plannedMonthlyIncome;
-  const fixedPercent =
-    baseIncome > 0
-      ? Math.min(100, Math.round((displayFixedExpenses / baseIncome) * 100))
-      : 0;
-  const variablePercent =
-    baseIncome > 0
-      ? Math.min(
-          100 - fixedPercent,
-          Math.round((displayVariableExpenses / baseIncome) * 100)
-        )
-      : 0;
-  const remainingPercent = Math.max(0, 100 - fixedPercent - variablePercent);
 
   const monthLabel = `${MONTH_NAMES_FULL[selectedMonth - 1]} ${selectedYear}`;
   const activeFixed = userFixed.filter((f) => f.active && f.type === "expense");
@@ -424,413 +310,294 @@ export default async function DashboardPage({
     return { label: `Bilanz ${monthLabel}`, cents: netCashflow, signed: true };
   })();
 
+  const amountOf = (tx: (typeof recentTransactions)[number]) =>
+    tx.type === "income" ? tx.amountCents : -tx.amountCents;
+
   return (
-    <div className="max-w-7xl mx-auto pb-16 space-y-8">
-      <DashboardWidgetSystem>
-        {/* Kopfzeile: Monat wechseln, Aktionen */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1">
-            <Link
-              href={`/?month=${prevMonthKey}`}
-              className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
-              aria-label="Vorheriger Monat"
-            >
-              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-            </Link>
-            <h1 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 min-w-36 text-center">
-              {monthLabel}
-            </h1>
-            <Link
-              href={`/?month=${nextMonthKey}`}
-              className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
-              aria-label="Nächster Monat"
-            >
-              <ChevronRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-            {!isCurrentMonth && (
-              <Link
-                href="/"
-                className="ml-2 text-sm text-brand dark:text-brand-light hover:underline"
-              >
-                Zum aktuellen Monat
-              </Link>
-            )}
-          </div>
+    <div className="space-y-4">
+      {/* Gespeicherte Widget-Auswahl des alten Dashboards einmalig entfernen */}
+      <ForgetDashboardWidgets />
 
-          <div className="flex items-center gap-1">
-            <CustomizeDashboardButton />
-            <Link
-              href="/transactions"
-              className="hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-md text-sm text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
-            >
-              Importieren
-            </Link>
-            {/* Auf dem Handy übernimmt der runde „+“-Knopf das Erfassen */}
-            <Link
-              href="/transactions?quickAdd=1"
-              className="hidden sm:inline-flex items-center gap-1.5 ml-1 px-3 py-1.5 rounded-md bg-brand text-white text-sm font-medium hover:opacity-90"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              Buchung erfassen
-            </Link>
-          </div>
-        </div>
-
-        {isCurrentMonth && new Date().getDate() <= 10 && (() => {
-          const summary = getMonthSummary(user.id, previousMonthKey(new Date()));
-          return summary.hasData ? <MonthCloseCard summary={summary} /> : null;
-        })()}
-
-        <GettingStarted
-          hasAccount={userBankAccounts.length > 0}
-          hasTransaction={totalTransactionCount > 0}
-          hasBudget={userBudgets.length > 0}
-        />
-
-        {inboxCount > 0 && (
+      {/* Monat wechseln */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex items-center rounded-md border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
           <Link
-            href="/inbox"
-            className="flex items-center justify-between gap-3 py-2.5 px-3 -mx-3 rounded-md text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            href={`/?month=${prevMonthKey}`}
+            className="flex h-9 w-9 items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            aria-label="Vorheriger Monat"
           >
-            <span className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-brand" aria-hidden="true" />
-              {inboxCount === 1 ? "1 neuer Umsatz" : `${inboxCount} neue Umsätze`} zu prüfen
-            </span>
-            <span className="text-zinc-400" aria-hidden="true">
-              <ChevronRight className="w-4 h-4" />
-            </span>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <h1 className="min-w-32 px-1 text-center text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            {monthLabel}
+          </h1>
+          <Link
+            href={`/?month=${nextMonthKey}`}
+            className="flex h-9 w-9 items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            aria-label="Nächster Monat"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+        {!isCurrentMonth && (
+          <Link href="/" className="text-sm text-brand hover:underline dark:text-brand-light">
+            Zum aktuellen Monat
           </Link>
         )}
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10 items-start">
-          {/* Linke Spalte */}
-          <div className="lg:col-span-8 space-y-10">
-            <DashboardWidget id="hero_balance">
-              <section className="space-y-6">
-                <div className="space-y-1">
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400">{hero.label}</p>
-                  <Amount
-                    cents={hero.cents}
-                    size="xl"
-                    signed={hero.signed}
-                    tone={hero.cents < 0 ? "negative" : "neutral"}
-                  />
-                  {isCurrentMonth && dailyBudgetCents !== null && (
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                      etwa <Amount cents={dailyBudgetCents} /> pro Tag · noch {daysRemaining}{" "}
-                      {daysRemaining === 1 ? "Tag" : "Tage"}
-                      {upcomingFixedExpenseCents > 0 && (
-                        <>
-                          {" "}· <Amount cents={upcomingFixedExpenseCents} className="text-zinc-500 dark:text-zinc-400" /> Fixkosten stehen noch an
-                        </>
-                      )}
-                    </p>
-                  )}
-                  {isCurrentMonth && displayIncome > 0 && netCashflow < 0 && (
-                    <p className="text-sm text-red-600 dark:text-red-400">
-                      Bisher <Amount cents={Math.abs(netCashflow)} className="text-red-600 dark:text-red-400" /> mehr ausgegeben als eingenommen.
-                    </p>
-                  )}
-                </div>
+      {isCurrentMonth && new Date().getDate() <= 10 && (() => {
+        const summary = getMonthSummary(user.id, previousMonthKey(new Date()));
+        return summary.hasData ? <MonthCloseCard summary={summary} /> : null;
+      })()}
 
-                <dl className="grid grid-cols-3 gap-4 border-y border-zinc-200 dark:border-zinc-800 py-4">
-                  <div>
-                    <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Einnahmen{isFutureForecast ? " (geplant)" : ""}
-                    </dt>
-                    <dd className="mt-1">
-                      <Amount cents={displayIncome} size="md" />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Fixkosten{isFutureForecast ? " (geplant)" : ""}
-                    </dt>
-                    <dd className="mt-1">
-                      <Amount cents={displayFixedExpenses} size="md" />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-zinc-500 dark:text-zinc-400">Variable Ausgaben</dt>
-                    <dd className="mt-1">
-                      <Amount cents={displayVariableExpenses} size="md" />
-                    </dd>
-                  </div>
-                </dl>
+      <GettingStarted
+        hasAccount={userBankAccounts.length > 0}
+        hasTransaction={totalTransactionCount > 0}
+        hasBudget={userBudgets.length > 0}
+      />
 
-                {baseIncome > 0 && (
-                  <div className="space-y-2">
-                    <div
-                      className="h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden flex"
-                      role="img"
-                      aria-label={`${fixedPercent} % Fixkosten, ${variablePercent} % variable Ausgaben, ${remainingPercent} % frei`}
-                    >
-                      <div className="bg-brand" style={{ width: `${fixedPercent}%` }} />
-                      <div className="bg-zinc-300 dark:bg-zinc-600" style={{ width: `${variablePercent}%` }} />
-                    </div>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap gap-x-4 gap-y-1">
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-brand" aria-hidden="true" />
-                        {fixedPercent} % Fixkosten
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-zinc-300 dark:bg-zinc-600" aria-hidden="true" />
-                        {variablePercent} % variabel
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
-                        {remainingPercent} % frei
-                      </span>
-                    </p>
-                  </div>
-                )}
-              </section>
-            </DashboardWidget>
+      {/* Kennzahlen */}
+      <section
+        aria-label="Monatszahlen"
+        className="grid grid-cols-3 rounded-md border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"
+      >
+        <div className="col-span-3 border-b border-zinc-100 px-4 py-3.5 dark:border-zinc-800 lg:col-span-1 lg:border-b-0 lg:border-r">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{hero.label}</p>
+          <Amount
+            cents={hero.cents}
+            signed={hero.signed}
+            tone={hero.cents < 0 ? "negative" : "neutral"}
+            className={cn("block text-figure font-bold", hero.cents >= 0 && "text-brand dark:text-brand-light")}
+          />
+          {isCurrentMonth && dailyBudgetCents !== null && (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              etwa <Amount cents={dailyBudgetCents} className="text-xs" /> pro Tag · noch {daysRemaining}{" "}
+              {daysRemaining === 1 ? "Tag" : "Tage"}
+              {upcomingFixedExpenseCents > 0 && (
+                <>
+                  {" "}· <Amount cents={upcomingFixedExpenseCents} className="text-xs" /> Fixkosten stehen noch an
+                </>
+              )}
+            </p>
+          )}
+          {isCurrentMonth && displayIncome > 0 && netCashflow < 0 && (
+            <p className="text-xs text-red-600 dark:text-red-400">
+              Bisher <Amount cents={Math.abs(netCashflow)} className="text-xs text-red-600 dark:text-red-400" /> mehr ausgegeben als eingenommen.
+            </p>
+          )}
+        </div>
+        <Figure label={isFutureForecast ? "Einnahmen (geplant)" : "Einnahmen"} cents={displayIncome} />
+        <Figure label={isFutureForecast ? "Fixkosten (geplant)" : "Fixkosten"} cents={displayFixedExpenses} />
+        <Figure label="Ausgaben" cents={displayVariableExpenses} last />
+      </section>
 
-            <DashboardWidget id="recent_transactions">
-              <Section
-                title="Letzte Buchungen"
-                description={`${totalTransactionCount} Buchungen insgesamt`}
-                action={{ href: "/transactions", label: "Alle anzeigen" }}
-              >
-                {recentTransactions.length === 0 ? (
-                  <EmptyHint action={{ href: "/transactions?quickAdd=1", label: "Erste Buchung erfassen" }}>
-                    Noch keine Buchungen. Erfasse eine Ausgabe oder importiere einen Kontoauszug.
-                  </EmptyHint>
-                ) : (
-                  <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {recentTransactions.map((tx) => {
-                      const cat = catMap[tx.categoryId];
-                      const bankAcc = tx.bankAccountId ? bankAccountMap[tx.bankAccountId] : null;
-                      const isIncome = tx.type === "income";
-                      return (
-                        <li key={tx.id} className="py-3 flex items-center gap-3">
-                          <span className="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-500 dark:text-zinc-400 shrink-0">
-                            <CategoryIcon name={cat?.icon || "ShoppingCart"} className="w-4 h-4" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm text-zinc-900 dark:text-zinc-100 truncate">{tx.description}</p>
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
-                              {formatDateDE(tx.date)} · {cat?.name || "Ohne Kategorie"}
-                              {bankAcc ? ` · ${bankAcc.accountName}` : ""}
-                            </p>
-                          </div>
-                          <Amount
-                            cents={isIncome ? tx.amountCents : -tx.amountCents}
-                            signed={isIncome}
-                          />
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </Section>
-            </DashboardWidget>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        {/* Handy-Reihenfolge: Zu erledigen, Budgets, Buchungen, Konten */}
+        <div className="contents lg:flex lg:flex-col lg:gap-4">
+          {(inboxCount > 0 || dueContracts.length > 0) && (
+            <Panel title="Zu erledigen" flush className="order-1 lg:hidden">
+              <TodoList inboxCount={inboxCount} dueContracts={dueContracts} />
+            </Panel>
+          )}
 
-            {isCurrentMonth && (
-              <DashboardWidget id="forecast">
-                <ForecastNetWorthWidget
-                  forecast={computeLiquidityForecast(user.id)}
-                  history={getNetWorthHistory(user.id).map((h) => ({
-                    date: h.date,
-                    netWorthCents: h.netWorthCents,
-                  }))}
-                  currentNetWorthCents={computeBalanceBreakdown(user.id).netWorthCents}
-                />
-              </DashboardWidget>
-            )}
-
-            <DashboardWidget id="fixed_costs">
-              <Section
-                title="Fixkosten"
-                description={
-                  <>
-                    <Amount cents={plannedMonthlyFixedExpenses} className="text-zinc-500 dark:text-zinc-400 text-xs" /> pro Monat
-                  </>
-                }
-                action={{ href: "/recurring", label: "Verwalten" }}
-              >
-                {dueContracts.length > 0 && (
-                  <div className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
-                    <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">Bald kündbar</p>
-                    <ul className="mt-1 space-y-0.5">
-                      {dueContracts.map(({ item, status }) => (
-                        <li key={item.id} className="text-xs text-amber-900 dark:text-amber-200 flex justify-between gap-3">
-                          <span className="truncate">{item.name}</span>
-                          <span className="shrink-0 tabular-nums">
-                            bis {formatDateDE(status.deadline)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {activeFixed.length === 0 ? (
-                  <EmptyHint action={{ href: "/recurring", label: "Fixkosten anlegen" }}>Noch keine Fixkosten angelegt.</EmptyHint>
-                ) : (
-                  <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {activeFixed.slice(0, 5).map((f) => (
-                      <li key={f.id} className="py-2.5 flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm text-zinc-900 dark:text-zinc-100 truncate">{f.name}</p>
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400">am {f.dayOfMonth}. des Monats</p>
-                        </div>
-                        <Amount cents={f.amountCents} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Section>
-            </DashboardWidget>
-
-            <DashboardWidget id="trend_chart">
-              <Section title="Ausgaben der letzten 12 Monate">
-                <MonthlyBarChart data={last12Months} />
-              </Section>
-            </DashboardWidget>
-          </div>
-
-          {/* Rechte Spalte */}
-          <div className="lg:col-span-4 space-y-10">
-            <DashboardWidget id="accounts">
-              <Section title="Konten" action={{ href: "/banking", label: "Alle Konten" }}>
-                {userBankAccounts.length === 0 ? (
-                  <EmptyHint action={{ href: "/banking", label: "Konto hinzufügen" }}>Noch kein Konto.</EmptyHint>
-                ) : (
-                  <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {userBankAccounts.slice(0, 6).map((acc) => (
-                      <li key={acc.id} className="py-2.5 flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm text-zinc-900 dark:text-zinc-100 truncate">{acc.accountName}</p>
-                          {acc.ibanMasked && (
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums truncate">
-                              {acc.ibanMasked.replace(/\*+/g, "•••").replace(/(\s•••)+/g, " •••")}
-                            </p>
-                          )}
-                        </div>
-                        {acc.balanceCents !== null ? (
-                          <Amount cents={acc.balanceCents} tone={acc.balanceCents < 0 ? "negative" : "neutral"} />
-                        ) : (
-                          <span className="text-sm text-zinc-400">–</span>
-                        )}
-                      </li>
-                    ))}
-                    <li className="pt-2.5 flex items-center justify-between gap-3">
-                      <span className="text-sm text-zinc-500 dark:text-zinc-400">Summe</span>
-                      <Amount cents={totalBankBalanceCents} tone={totalBankBalanceCents < 0 ? "negative" : "neutral"} className="font-semibold" />
-                    </li>
-                  </ul>
-                )}
-              </Section>
-            </DashboardWidget>
-
-            <DashboardWidget id="budgets">
-              <Section
-                title="Budgets"
-                description={
-                  budgetStatuses.length === 0
-                    ? undefined
-                    : budgetsExceeded > 0
-                      ? `${budgetsExceeded} überschritten`
-                      : budgetsWarning > 0
-                        ? `${budgetsWarning} fast aufgebraucht`
-                        : "Alle im Rahmen"
-                }
-                action={{ href: "/categories?tab=budgets", label: "Bearbeiten" }}
-              >
-                {budgetStatuses.length === 0 ? (
-                  <EmptyHint action={{ href: "/categories?tab=budgets", label: "Erstes Budget anlegen" }}>Noch keine Budgets.</EmptyHint>
-                ) : (
-                  <ul className="space-y-4">
-                    {budgetStatuses.map((b) => (
-                      <li key={b.id} className="space-y-1.5">
-                        <div className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="text-zinc-900 dark:text-zinc-100 truncate">{b.name}</span>
-                          <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0">
-                            <Amount
-                              cents={b.spentCents}
-                              tone={b.status === "exceeded" ? "negative" : "neutral"}
-                              className="text-xs"
-                            />{" "}
-                            von {formatCents(b.limitCents)}
-                          </span>
-                        </div>
-                        {b.carryOverCents !== 0 && (
-                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                            inkl. Übertrag {b.carryOverCents > 0 ? "+" : "−"}
-                            {formatCents(Math.abs(b.carryOverCents))} aus dem Vormonat
-                          </p>
-                        )}
-                        <Meter
-                          percent={b.percent}
-                          status={b.status as "normal" | "warning" | "exceeded"}
-                          label={`${b.name}: ${b.percent} % genutzt`}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Section>
-            </DashboardWidget>
-
-            <DashboardWidget id="categories">
-              <Section
-                title="Ausgaben nach Kategorie"
-                action={{ href: "/categories", label: "Alle" }}
-              >
-                {categoryBreakdown.length === 0 ? (
-                  <EmptyHint>Noch keine Ausgaben in diesem Monat.</EmptyHint>
-                ) : (
-                  <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {categoryBreakdown.slice(0, 6).map((c) => (
-                      <li key={c.categoryId} className="py-2 flex items-center justify-between gap-3 text-sm">
-                        <span className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="w-2 h-2 rounded-full shrink-0 opacity-70"
-                            style={{ backgroundColor: c.color }}
-                            aria-hidden="true"
-                          />
-                          <span className="text-zinc-900 dark:text-zinc-100 truncate">{c.name}</span>
+          <Panel
+            title="Letzte Buchungen"
+            action={{ href: "/transactions", label: "Alle Umsätze" }}
+            flush
+            className="order-3"
+          >
+            {recentTransactions.length === 0 ? (
+              <div className="p-4">
+                <EmptyHint action={{ href: "/transactions?quickAdd=1", label: "Erste Buchung erfassen" }}>
+                  Noch keine Buchungen.
+                </EmptyHint>
+              </div>
+            ) : (
+              <>
+                {/* Handy: zweizeilige Liste */}
+                <ul className="divide-y divide-zinc-100 dark:divide-zinc-800 sm:hidden">
+                  {recentTransactions.map((tx) => (
+                    <li key={tx.id} className="flex items-baseline justify-between gap-3 px-4 py-2.5">
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{tx.description}</span>
+                        <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                          {formatDateDE(tx.date)} · {catMap[tx.categoryId]?.name || "Ohne Kategorie"}
                         </span>
-                        <span className="flex items-baseline gap-2 shrink-0">
-                          <span className="text-xs text-zinc-400 tabular-nums">{c.percentage} %</span>
-                          <Amount cents={c.amountCents} />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Section>
-            </DashboardWidget>
-
-            <DashboardWidget id="savings">
-              <SavingsGoalsSection goals={userSavingsGoals} />
-            </DashboardWidget>
-
-            <DashboardWidget id="tools">
-              <Section title="Werkzeuge">
-                <ul className="divide-y divide-zinc-100 dark:divide-zinc-800 text-sm">
-                  {[
-                    { href: "/transactions?import=1", label: "Kontoauszug importieren" },
-                    { href: "/tools", label: "Export und Sicherungen" },
-                    { href: "/reports", label: "Jahresbericht" },
-                  ].map((l) => (
-                    <li key={l.href}>
-                      <Link
-                        href={l.href}
-                        className="py-2.5 flex items-center justify-between text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100"
-                      >
-                        {l.label}
-                        <ChevronRight className="w-4 h-4 text-zinc-400" aria-hidden="true" />
-                      </Link>
+                      </span>
+                      <Amount cents={amountOf(tx)} signed={tx.type === "income"} className="shrink-0 font-medium" />
                     </li>
                   ))}
                 </ul>
-              </Section>
-            </DashboardWidget>
-          </div>
+                {/* Ab Tablet: Tabelle */}
+                <div className="hidden overflow-x-auto sm:block">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-xs text-zinc-500 dark:text-zinc-400">
+                        <th scope="col" className="px-4 py-2 font-medium">Datum</th>
+                        <th scope="col" className="px-4 py-2 font-medium">Beschreibung</th>
+                        <th scope="col" className="px-4 py-2 font-medium">Kategorie</th>
+                        <th scope="col" className="px-4 py-2 text-right font-medium">Betrag</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentTransactions.map((tx) => (
+                        <tr key={tx.id} className="border-t border-zinc-100 dark:border-zinc-800">
+                          <td className="whitespace-nowrap px-4 py-2.5 text-zinc-500 tabular-nums dark:text-zinc-400">
+                            {formatDateDE(tx.date)}
+                          </td>
+                          <td className="px-4 py-2.5 font-medium text-zinc-900 dark:text-zinc-100">{tx.description}</td>
+                          <td className="px-4 py-2.5 text-zinc-500 dark:text-zinc-400">
+                            {catMap[tx.categoryId]?.name || "Ohne Kategorie"}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                            <Amount cents={amountOf(tx)} signed={tx.type === "income"} className="font-medium" />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </Panel>
         </div>
-      </DashboardWidgetSystem>
+
+        <div className="contents lg:flex lg:flex-col lg:gap-4">
+          {(inboxCount > 0 || dueContracts.length > 0) && (
+            <Panel title="Zu erledigen" flush className="hidden lg:block">
+              <TodoList inboxCount={inboxCount} dueContracts={dueContracts} />
+            </Panel>
+          )}
+
+          <Panel title="Budgets" action={{ href: "/categories?tab=budgets", label: "Bearbeiten" }} className="order-2">
+            {budgetStatuses.length === 0 ? (
+              <EmptyHint action={{ href: "/categories?tab=budgets", label: "Erstes Budget anlegen" }}>
+                Noch keine Budgets.
+              </EmptyHint>
+            ) : (
+              <ul className="space-y-3">
+                {budgetStatuses.map((b) => (
+                  <li key={b.id} className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">{b.name}</span>
+                      <span className="shrink-0 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+                        {b.spentCents > b.limitCents ? (
+                          <span className="text-red-600 dark:text-red-400">
+                            {formatCents(b.spentCents - b.limitCents)} über {formatCents(b.limitCents)}
+                          </span>
+                        ) : (
+                          <>noch {formatCents(b.limitCents - b.spentCents)} von {formatCents(b.limitCents)}</>
+                        )}
+                      </span>
+                    </div>
+                    <Meter
+                      percent={b.percent}
+                      status={b.status as "normal" | "warning" | "exceeded"}
+                      label={`${b.name}: ${b.percent} % genutzt`}
+                    />
+                    {b.carryOverCents !== 0 && (
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        inkl. Übertrag {b.carryOverCents > 0 ? "+" : "−"}
+                        {formatCents(Math.abs(b.carryOverCents))} aus dem Vormonat
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel title="Konten" action={{ href: "/banking", label: "Alle Konten" }} flush className="order-4">
+            {userBankAccounts.length === 0 ? (
+              <div className="p-4">
+                <EmptyHint action={{ href: "/banking", label: "Konto hinzufügen" }}>Noch kein Konto.</EmptyHint>
+              </div>
+            ) : (
+              <table className="w-full text-sm">
+                <tbody>
+                  {userBankAccounts.slice(0, 6).map((acc) => (
+                    <tr key={acc.id} className="border-b border-zinc-100 dark:border-zinc-800">
+                      <th scope="row" className="px-4 py-2.5 text-left font-normal text-zinc-600 dark:text-zinc-300">
+                        {acc.accountName}
+                      </th>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                        {acc.balanceCents !== null ? (
+                          <Amount
+                            cents={acc.balanceCents}
+                            tone={acc.balanceCents < 0 ? "negative" : "neutral"}
+                            className="font-medium"
+                          />
+                        ) : (
+                          <span className="text-zinc-400">–</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <th scope="row" className="px-4 py-2.5 text-left font-semibold text-zinc-900 dark:text-zinc-100">
+                      Gesamt
+                    </th>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                      <Amount
+                        cents={totalBankBalanceCents}
+                        tone={totalBankBalanceCents < 0 ? "negative" : "neutral"}
+                        className="font-bold"
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            )}
+          </Panel>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function Figure({ label, cents, last = false }: { label: string; cents: number; last?: boolean }) {
+  return (
+    <div className={cn("px-4 py-3", !last && "border-r border-zinc-100 dark:border-zinc-800")}>
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">{label}</p>
+      <Amount cents={cents} className="text-sm font-semibold sm:text-xl" />
+    </div>
+  );
+}
+
+function TodoList({
+  inboxCount,
+  dueContracts,
+}: {
+  inboxCount: number;
+  dueContracts: { item: { id: string; name: string }; status: { deadline: string } }[];
+}) {
+  return (
+    <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
+      {inboxCount > 0 && (
+        <li>
+          <Link
+            href="/inbox"
+            className="flex min-h-11 items-center justify-between gap-3 px-4 text-zinc-900 hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-zinc-800/60"
+          >
+            {inboxCount === 1 ? "1 Umsatz prüfen" : `${inboxCount} Umsätze prüfen`}
+            <ChevronRight className="h-4 w-4 text-zinc-400" aria-hidden="true" />
+          </Link>
+        </li>
+      )}
+      {dueContracts.map(({ item, status }) => (
+        <li key={item.id}>
+          <Link
+            href="/recurring"
+            className="flex min-h-11 items-center justify-between gap-3 px-4 text-zinc-900 hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-zinc-800/60"
+          >
+            <span className="min-w-0 truncate">{item.name} kündigen</span>
+            <span className="shrink-0 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+              bis {formatDateDE(status.deadline)}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
