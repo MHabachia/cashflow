@@ -373,7 +373,7 @@ export function BankingHubView({
               <button
                 type="button"
                 onClick={() => setLiveInfoOpen(true)}
-                className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                className="text-brand dark:text-brand-light hover:underline cursor-pointer"
               >
                 Einrichten
               </button>
@@ -411,54 +411,44 @@ export function BankingHubView({
       {/* 3. Aktionen: Bank hinzufügen, Manuelles Konto, Umbuchung & Alle synchronisieren */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-brand text-white hover:opacity-90 font-bold text-xs transition cursor-pointer"
-          >
+          <Button onClick={() => setModalOpen(true)}>
             <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Bank verbinden</span>
-          </button>
+            Bank verbinden
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={() => {
               setAccountToEdit(null);
               setManualAccountModalOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold text-xs transition cursor-pointer"
           >
-            <span>Konto manuell anlegen</span>
-          </button>
+            Konto manuell anlegen
+          </Button>
 
           {allAccounts.length >= 2 && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => {
                 setTransferDefaultTargetId(null);
                 setTransferModalOpen(true);
               }}
-              className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-semibold text-xs transition cursor-pointer"
             >
-              <span>Umbuchung</span>
-            </button>
+              Umbuchung
+            </Button>
           )}
         </div>
 
         {connectedBanks.some((b) => !b.isManual) && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             onClick={handleSyncAll}
-            disabled={syncingAll}
-            className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 font-semibold text-xs transition disabled:opacity-50 cursor-pointer self-start md:self-auto"
+            loading={syncingAll}
+            className="self-start md:self-auto"
           >
-            <RefreshCw
-              className={cn("w-3.5 h-3.5", syncingAll && "animate-spin")}
-            />
-            <span>
-              {syncingAll ? "Synchronisiere..." : "Alle aktualisieren"}
-            </span>
-          </button>
+            {!syncingAll && <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+            {syncingAll ? "Synchronisiere..." : "Alle aktualisieren"}
+          </Button>
         )}
       </div>
 
@@ -482,25 +472,20 @@ export function BankingHubView({
           </div>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand text-white hover:opacity-90 font-bold text-xs transition cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Bank verbinden</span>
-            </button>
-            <button
-              type="button"
+            <Button onClick={() => setModalOpen(true)}>
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Bank verbinden
+            </Button>
+            <Button
+              variant="secondary"
               onClick={() => {
                 setAccountToEdit(null);
                 setManualAccountModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-bold text-xs transition cursor-pointer"
             >
-              <CreditCard className="w-4 h-4" />
-              <span>Manuelle Karte anlegen</span>
-            </button>
+              <CreditCard className="w-4 h-4" aria-hidden="true" />
+              Manuelle Karte anlegen
+            </Button>
           </div>
 
           {/* Unterstützte Banken Vorschau */}
@@ -623,38 +608,32 @@ export function BankingHubView({
                     {/* Zustimmung erneuern bei bald ablaufender oder abgelaufener PSD2-Zustimmung
                         oder neu verbinden, wenn der Abruf fehlschlägt */}
                     {!bank.isManual && (isExpired || isExpiringSoon || hasSyncError) && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => handleConnect(bank.institutionId)}
-                        disabled={connectingId === bank.institutionId}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800 transition flex items-center gap-1.5 cursor-pointer"
+                        loading={connectingId === bank.institutionId}
+                        className="text-brand dark:text-brand-light bg-brand/12 dark:bg-brand/18 hover:bg-brand/20 dark:hover:bg-brand/18 border-brand/28 dark:border-brand/32"
                         title="Bei der Bank erneut freigeben. Konten und Buchungen bleiben erhalten."
                       >
-                        {connectingId === bank.institutionId ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <RefreshCw className="w-3.5 h-3.5" />
-                        )}
-                        <span>{isExpired || isExpiringSoon ? "Zustimmung erneuern" : "Neu verbinden"}</span>
-                      </button>
+                        {connectingId !== bank.institutionId && <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+                        {isExpired || isExpiringSoon ? "Zustimmung erneuern" : "Neu verbinden"}
+                      </Button>
                     )}
 
                     {/* Bank trennen Button (nur für echte PSD2 Banken) */}
                     {!bank.isManual && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => handleDisconnect(bank)}
-                        disabled={disconnectingId === bank.id}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 border border-transparent hover:border-red-200 dark:hover:border-red-900/50 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        loading={disconnectingId === bank.id}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950/40"
                         title="Bankverbindung trennen"
                       >
-                        {disconnectingId === bank.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Trash2 className="w-3.5 h-3.5" />
-                        )}
-                        <span>Trennen</span>
-                      </button>
+                        {disconnectingId !== bank.id && <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                        Trennen
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -820,17 +799,18 @@ export function BankingHubView({
                             {/* Aktionen als Gruppe rechts: häufigste Aktion sichtbar, Rest im Menü */}
                             <div className="flex items-center gap-2">
                               {account.accountType === "credit_card" && (
-                                <button
-                                  type="button"
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
                                   onClick={() => {
                                     setTransferDefaultTargetId(account.id);
                                     setTransferModalOpen(true);
                                   }}
-                                  className="min-h-11 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                                  className="min-h-11 bg-brand/12 hover:bg-brand/20 dark:bg-brand/18 dark:hover:bg-brand/18 text-brand dark:text-brand-light border-brand/28 dark:border-brand/32"
                                 >
                                   <ArrowRightLeft className="w-3 h-3" aria-hidden="true" />
-                                  <span>Ausgleichen</span>
-                                </button>
+                                  Ausgleichen
+                                </Button>
                               )}
 
                               {!bank.isManual && (
@@ -844,7 +824,7 @@ export function BankingHubView({
                                 >
                                   <RefreshCw
                                     aria-hidden="true"
-                                    className={cn("w-4 h-4", isSyncing && "animate-spin text-blue-600")}
+                                    className={cn("w-4 h-4", isSyncing && "animate-spin text-brand")}
                                   />
                                 </button>
                               )}
@@ -900,7 +880,7 @@ export function BankingHubView({
                           <button
                             type="button"
                             onClick={() => toggleAccountHistory(account.id)}
-                            className="inline-flex items-center gap-1.5 font-medium text-zinc-600 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 font-medium text-zinc-600 dark:text-zinc-300 hover:text-brand dark:hover:text-brand-light transition cursor-pointer"
                           >
                             <History className="w-3.5 h-3.5" />
                             <span>
@@ -916,7 +896,7 @@ export function BankingHubView({
                           </button>
                           <Link
                             href={`/transactions?bankAccountId=${account.id}`}
-                            className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                            className="text-brand dark:text-brand-light hover:underline inline-flex items-center gap-1"
                           >
                             <span>Alle Buchungen</span>
                             <ArrowRight className="w-3 h-3" />
@@ -931,15 +911,14 @@ export function BankingHubView({
                                 <p className="text-xs text-zinc-500">
                                   Noch keine Umsätze für dieses Konto in der App vorhanden.
                                 </p>
-                                <button
-                                  type="button"
+                                <Button
+                                  size="sm"
                                   onClick={() => handleSyncAccount(account.id)}
-                                  disabled={isSyncing}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand text-white font-semibold text-xs hover:bg-blue-700 transition cursor-pointer disabled:opacity-50"
+                                  loading={isSyncing}
                                 >
-                                  <RefreshCw className={cn("w-3 h-3", isSyncing && "animate-spin")} />
-                                  <span>Jetzt Umsätze synchronisieren</span>
-                                </button>
+                                  {!isSyncing && <RefreshCw className="w-3 h-3" aria-hidden="true" />}
+                                  Jetzt Umsätze synchronisieren
+                                </Button>
                               </div>
                             ) : (
                               <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -1051,7 +1030,7 @@ export function BankingHubView({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Bankname suchen (z. B. ING, C24, Sparkasse, TF Bank)..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 focus:outline-hidden focus:ring-2 focus:ring-brand"
             />
           </div>
 
@@ -1187,7 +1166,7 @@ export function BankingHubView({
         footer={<Button onClick={() => setLiveInfoOpen(false)}>Verstanden</Button>}
       >
         <div className="space-y-4 text-xs text-zinc-600 dark:text-zinc-300">
-          <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 text-blue-900 dark:text-blue-200">
+          <div className="p-3 rounded-xl bg-brand/12 dark:bg-brand/18 border border-brand/28 dark:border-brand/32 text-brand dark:text-brand-light">
             <p className="font-semibold mb-1">
               Warum sehe ich bisher Demo-Konten?
             </p>
@@ -1218,7 +1197,7 @@ export function BankingHubView({
                     href="https://enablebanking.com"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-blue-600 underline font-semibold inline-flex items-center gap-0.5"
+                    className="text-brand underline font-semibold inline-flex items-center gap-0.5"
                   >
                     enablebanking.com
                     <ExternalLink className="w-2.5 h-2.5" />
@@ -1257,22 +1236,22 @@ export function BankingHubView({
                   <strong>Redirect URLs</strong> exakt diese URL ein:
                 </p>
                 <div className="mt-1.5 flex items-center gap-2">
-                  <code className="flex-1 p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-blue-600 dark:text-blue-400 tabular-nums text-xs break-all select-all border border-zinc-200 dark:border-zinc-700">
+                  <code className="flex-1 p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-brand dark:text-brand-light tabular-nums text-xs break-all select-all border border-zinc-200 dark:border-zinc-700">
                     {typeof window !== "undefined"
                       ? `${window.location.origin}/api/bank-sync/callback`
                       : "http://localhost:3000/api/bank-sync/callback"}
                   </code>
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
                     onClick={() => {
                       const url = `${window.location.origin}/api/bank-sync/callback`;
                       navigator.clipboard.writeText(url);
                       toast.success("Callback-URL kopiert!");
                     }}
-                    className="px-2.5 py-1.5 rounded-lg bg-brand text-white hover:opacity-90 font-bold text-xs shrink-0 transition cursor-pointer"
+                    className="shrink-0"
                   >
                     Kopieren
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Field, Input, Select } from "@/components/ui/field";
 import { CreditCard, Landmark, PiggyBank, Coins, Wallet, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -333,7 +334,7 @@ export function ManualAccountModal({
                     }}
                     className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
                       isSelected
-                        ? "border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold "
+                        ? "border-brand bg-brand/8 dark:bg-brand/18 text-brand dark:text-brand-light font-bold "
                         : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 text-zinc-600 dark:text-zinc-400"
                     }`}
                   >
@@ -346,19 +347,15 @@ export function ManualAccountModal({
           </div>
 
           {/* Name */}
-          <div>
-            <label htmlFor={`${formId}-bezeichnung-name`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Bezeichnung / Name *
-            </label>
-            <input id={`${formId}-bezeichnung-name`}
+          <Field label="Bezeichnung / Name *">
+            <Input
               type="text"
               required
               value={accountName}
               onChange={(e) => setAccountName(e.target.value)}
               placeholder="z. B. Kreditkarte, PayPal oder Bargeld"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
             />
-          </div>
+          </Field>
 
           {/* Kreditkarten: Intelligenter Live-Differenzrechner */}
           {accountType === "credit_card" ? (
@@ -374,74 +371,50 @@ export function ManualAccountModal({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={`${formId}-kartenlimit-kreditrahmen`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Kartenlimit / Kreditrahmen (€) *
-                  </label>
-                  <input id={`${formId}-kartenlimit-kreditrahmen`}
+                <Field label="Kartenlimit / Kreditrahmen (€) *" hint="Gesamter Verfügungsrahmen der Bank">
+                  <Input
                     type="text"
                     required
                     value={creditLimitInput}
                     onChange={(e) => handleCreditLimitChange(e.target.value)}
                     placeholder="z. B. 6.000,00"
-                    className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs tabular-nums font-bold focus:ring-2 focus:ring-amber-500 outline-hidden transition"
+                    className="tabular-nums font-bold focus:ring-amber-500"
                   />
-                  <span className="text-xs text-zinc-400 mt-0.5 block">
-                    Gesamter Verfügungsrahmen der Bank
-                  </span>
-                </div>
+                </Field>
 
-                <div>
-                  <label htmlFor={`${formId}-noch-verfuegbarer-betrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Noch verfügbarer Betrag (€)
-                  </label>
-                  <input id={`${formId}-noch-verfuegbarer-betrag`}
+                <Field label="Noch verfügbarer Betrag (€)" hint="Was aktuell noch übrig ist">
+                  <Input
                     type="text"
                     value={availableInput}
                     onChange={(e) => handleAvailableChange(e.target.value)}
                     placeholder="z. B. 1.654,68"
-                    className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs tabular-nums font-bold text-emerald-600 dark:text-emerald-400 focus:ring-2 focus:ring-emerald-500 outline-hidden transition"
+                    className="tabular-nums font-bold text-emerald-600 dark:text-emerald-400 focus:ring-emerald-500"
                   />
-                  <span className="text-xs text-zinc-400 mt-0.5 block">
-                    Was aktuell noch übrig ist
-                  </span>
-                </div>
+                </Field>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div>
-                  <label htmlFor={`${formId}-berechneter-saldo-schulden`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Berechneter Saldo / Schulden (€)
-                  </label>
-                  <input id={`${formId}-berechneter-saldo-schulden`}
+                <Field label="Berechneter Saldo / Schulden (€)" hint="Minus = ausstehende Kartenschulden">
+                  <Input
                     type="text"
                     value={balanceInput}
                     onChange={(e) => handleBalanceChange(e.target.value)}
                     placeholder="z. B. -4.345,32"
-                    className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs tabular-nums font-bold text-red-600 dark:text-red-400 focus:ring-2 focus:ring-red-500 outline-hidden transition"
+                    className="tabular-nums font-bold text-red-600 dark:text-red-400 focus:ring-red-500"
                   />
-                  <span className="text-xs text-zinc-400 mt-0.5 block">
-                    Minus = ausstehende Kartenschulden
-                  </span>
-                </div>
+                </Field>
 
-                <div>
-                  <label htmlFor={`${formId}-monatlicher-abrechnungstag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Monatlicher Abrechnungstag
-                  </label>
-                  <input id={`${formId}-monatlicher-abrechnungstag`}
+                <Field label="Monatlicher Abrechnungstag" hint="Tag des monatlichen Bankeinzugs">
+                  <Input
                     type="number"
                     min="1"
                     max="31"
                     value={billingDayInput}
                     onChange={(e) => setBillingDayInput(e.target.value)}
                     placeholder="z. B. 8 (für 8. d. M.)"
-                    className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs tabular-nums focus:ring-2 focus:ring-amber-500 outline-hidden transition"
+                    className="tabular-nums focus:ring-amber-500"
                   />
-                  <span className="text-xs text-zinc-400 mt-0.5 block">
-                    Tag des monatlichen Bankeinzugs
-                  </span>
-                </div>
+                </Field>
               </div>
 
               {/* Live Preview Summary */}
@@ -478,15 +451,11 @@ export function ManualAccountModal({
                   automatisch, sobald die Abbuchung dort ankommt. Gilt ab dem Speichern.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="settlement-account" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                      Ausgleichskonto
-                    </label>
-                    <select
-                      id="settlement-account"
+                  <Field label="Ausgleichskonto">
+                    <Select
                       value={settlementAccountId}
                       onChange={(e) => handleSettlementAccountChange(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-amber-500 outline-hidden transition"
+                      className="focus:ring-amber-500"
                     >
                       <option value="">Keins</option>
                       {settlementAccountOptions
@@ -496,22 +465,18 @@ export function ManualAccountModal({
                             {a.accountName}
                           </option>
                         ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="settlement-pattern" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                      Erkennungsbegriff im Buchungstext
-                    </label>
-                    <input
-                      id="settlement-pattern"
+                    </Select>
+                  </Field>
+                  <Field label="Erkennungsbegriff im Buchungstext">
+                    <Input
                       type="text"
                       value={settlementPattern}
                       disabled={!settlementAccountId}
                       onChange={(e) => setSettlementPattern(e.target.value)}
                       placeholder="z. B. advanzia"
-                      className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-amber-500 outline-hidden transition disabled:opacity-50"
+                      className="focus:ring-amber-500"
                     />
-                  </div>
+                  </Field>
                 </div>
                 {settlementAccountId && (
                   <p className="text-xs text-zinc-500" aria-live="polite">
@@ -526,67 +491,51 @@ export function ManualAccountModal({
                 )}
               </div>
 
-              <div>
-                <label htmlFor={`${formId}-maskierte-kartennummer-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Maskierte Kartennummer (optional)
-                </label>
-                <input id={`${formId}-maskierte-kartennummer-optional`}
+              <Field label="Maskierte Kartennummer (optional)">
+                <Input
                   type="text"
                   value={ibanMasked}
                   onChange={(e) => setIbanMasked(e.target.value)}
                   placeholder="z. B. 5401 **** 1234"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden tabular-nums transition"
+                  className="tabular-nums"
                 />
-              </div>
+              </Field>
             </div>
           ) : (
             /* Standard Girokonto / PayPal / Tagesgeld / Bargeld */
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label htmlFor={`${formId}-aktueller-saldo-guthaben`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Aktueller Saldo / Guthaben (€)
-                </label>
-                <input id={`${formId}-aktueller-saldo-guthaben`}
+              <Field label="Aktueller Saldo / Guthaben (€)" hint={accountType === "paypal" ? "Aktuelles PayPal-Guthaben" : "Verfügbares Kontoguthaben"}>
+                <Input
                   type="text"
                   value={balanceInput}
                   onChange={(e) => setBalanceInput(e.target.value)}
                   placeholder="z. B. 250,00"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden tabular-nums transition"
+                  className="tabular-nums"
                 />
-                <span className="text-xs text-zinc-400 mt-0.5 block">
-                  {accountType === "paypal" ? "Aktuelles PayPal-Guthaben" : "Verfügbares Kontoguthaben"}
-                </span>
-              </div>
+              </Field>
 
-              <div>
-                <label htmlFor={`${formId}-feld`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  {accountType === "paypal" ? "PayPal E-Mail / ID (optional)" : "IBAN / Kontonummer (optional)"}
-                </label>
-                <input id={`${formId}-feld`}
+              <Field label={accountType === "paypal" ? "PayPal E-Mail / ID (optional)" : "IBAN / Kontonummer (optional)"}>
+                <Input
                   type="text"
                   value={ibanMasked}
                   onChange={(e) => setIbanMasked(e.target.value)}
                   placeholder={accountType === "paypal" ? "z. B. account@paypal.de" : "z. B. DE89 **** 1234"}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden tabular-nums transition"
+                  className="tabular-nums"
                 />
-              </div>
+              </Field>
             </div>
           )}
 
 
           {/* Notizen */}
-          <div>
-            <label htmlFor={`${formId}-notizen-memo-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Notizen / Memo (optional)
-            </label>
-            <input id={`${formId}-notizen-memo-optional`}
+          <Field label="Notizen / Memo (optional)">
+            <Input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="z. B. Haupt-Kreditkarte für Reisen, Online-Shopping oder PayPal Ausgleich"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
             />
-          </div>
+          </Field>
         </div>
       </Modal>
 

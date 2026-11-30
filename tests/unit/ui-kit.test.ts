@@ -127,6 +127,10 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
       "src/components/recurring/fixed-costs-view.tsx",
       "src/components/recurring/subscription-suggestions.tsx",
       "src/components/recurring/create-recurring-modal.tsx",
+      "src/components/banking/banking-hub-view.tsx",
+      "src/components/banking/manual-account-modal.tsx",
+      "src/components/banking/account-transfer-modal.tsx",
+      "src/components/banking/balance-reconciliation-modal.tsx",
     ]) {
       const source = read(file);
       const hits = source.match(/\bblue-\d+/g) ?? [];
