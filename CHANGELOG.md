@@ -6,8 +6,31 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+## [1.7.0] – 2026-11-30
+
+Einheitliche Oberfläche aus eigenen Bausteinen (Knöpfe, Felder, Dialoge, Tabs, Menüs), die Akzentfarbe aus dem Admin-Bereich gilt jetzt überall, klarere Begriffe und eine Sicherheitskorrektur im Admin-Bereich. Keine Datenbank-Migration.
+
+### Security
+- Admin-Bereich: Nach „Benutzer anlegen“ war der Admin als der neu angelegte Benutzer angemeldet und verlor seine eigene Sitzung (#125). Wer früher auf diesem Weg Benutzer angelegt hat, sollte nach dem Update prüfen, unter welchem Konto er angemeldet ist, und sich gegebenenfalls ab- und wieder anmelden. Die Passwortlänge wird beim Anlegen jetzt auch nach oben begrenzt.
+
+### Added
+- Menü „⋯“ für seltene Aktionen, zuerst in den Kontozeilen der Banking-Seite: Bearbeiten, Kassensturz bzw. automatischer Abruf an/aus und Löschen; sichtbar bleiben nur Saldo, „Ausgleichen“ bzw. „Abrufen“ (#95).
+- Duplikat-Prüfung: Jede manuell erfasste Buchung einer Gruppe lässt sich nach Rückfrage einzeln löschen; Bankumsätze sind als nicht löschbar markiert (#99).
+- Links mit `?tab=` öffnen den richtigen Tab der Kategorien-Seite, `?import=1` öffnet den Import in den Umsätzen (#97).
+
+### Changed
+- Oberfläche (ADR 0004): Alle Dialoge, Aktionsknöpfe und Formularfelder nutzen gemeinsame Bausteine. Dialoge haben feste Kopf- und Fußzeilen mit scrollbarem Inhalt, Enter sendet Formulare ab, während des Speicherns lassen sie sich nicht schließen. Die Schnellerfassung öffnet sich auf dem Handy von unten. Tabs lassen sich mit den Pfeiltasten bedienen.
+- Akzentfarbe: Knöpfe, Links, Schalter, Hinweisleisten, Fokusrahmen und die Textmarkierung folgen überall der im Admin-Bereich gewählten Akzentfarbe. Bisher waren einige Stellen fest blau (z. B. Hinweistexte, Textmarkierung) und „Speichern“ beim Budget einer Kategorie schwarz. Mit der Standardfarbe Blau ändert sich kaum etwas.
+- Import von Kontoauszügen und Auto-Regeln gibt es nur noch an einer Stelle: unter Umsätze bzw. im Tab „Auto-Regeln“ der Kategorien. Die Werkzeuge verlinken dorthin (#101).
+- Begriffe: einheitliche Namen für Seiten und Widgets („Konten“, „Übersicht“, „Letzte Buchungen“ …), Fachbegriffe wie „PSD2“ oder „Sinking Funds“ durch „Bankanbindung“ bzw. „Rücklagen“ ersetzt, Banknamen aus allgemeinen Beispielen entfernt (#84, #85).
+- Fehlermeldungen bei Anmeldung, Zwei-Faktor-Authentifizierung und Passkeys erscheinen auf Deutsch (#93).
+- Barrierefreiheit: Felder ohne sichtbare Beschriftung (Zwei-Faktor-Code, Passkey-Name, Passwortabfragen) haben jetzt eine Beschriftung für Screenreader.
+
 ### Fixed
-- Admin-Bereich: Nach „Benutzer anlegen“ war der Admin als der neu angelegte Benutzer angemeldet und verlor seine eigene Sitzung (#125). Wer früher auf diesem Weg Benutzer angelegt hat, sollte prüfen, unter welchem Konto er gerade angemeldet ist, und sich gegebenenfalls ab- und wieder anmelden.
+- Der „+“-Button verdeckte auf dem Handy die untere Leiste, der Umschalter Umsätze/Fixkosten sprang zwischen den Seiten (#83).
+- Anmeldung und Registrierung: Absenden vor dem vollständigen Laden der Seite ging ohne Meldung verloren; die Knöpfe sind jetzt bis dahin gesperrt (#91).
+- Duplikat-Prüfung: Gefundene Duplikate wurden gemeldet, aber nicht angezeigt (#99); im Text stand ein LaTeX-Rest (#102).
+- Schnellerfassung: Escape schloss den Dialog, ohne ein frisch hochgeladenes Belegfoto zu löschen.
 
 ## [1.6.0] – 2026-11-29
 
@@ -269,7 +292,8 @@ Einfachere Bedienung, neue Auswertungen, Werkzeuge für Admins.
 - Next.js, TypeScript, SQLite mit Drizzle, Anmeldung mit Better Auth.
 - Kategorien und manuell erfasste Buchungen.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/MHabachia/cashflow/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/MHabachia/cashflow/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/MHabachia/cashflow/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/MHabachia/cashflow/compare/v1.3.1...v1.4.0
