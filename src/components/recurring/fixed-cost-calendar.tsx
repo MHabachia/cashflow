@@ -1,6 +1,6 @@
 import { formatCents, formatDateDE } from "@/lib/format";
 import type { MonthCalendar } from "@/lib/fixed-cost-calendar";
-import { Section } from "@/components/ui/finance";
+import { Panel } from "@/components/ui/panel";
 
 const MONTHS = [
   "Januar", "Februar", "März", "April", "Mai", "Juni",
@@ -16,14 +16,18 @@ export function FixedCostCalendar({ calendar, today }: { calendar: MonthCalendar
   if (calendar.entries.length === 0) return null;
 
   return (
-    <Section
+    <Panel
       title={title}
-      description={`${formatCents(calendar.expenseCents)} Ausgaben${
-        calendar.incomeCents > 0 ? ` · ${formatCents(calendar.incomeCents)} Einnahmen` : ""
-      }`}
+      flush
+      action={
+        <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
+          {formatCents(calendar.expenseCents)} Ausgaben
+          {calendar.incomeCents > 0 ? ` · ${formatCents(calendar.incomeCents)} Einnahmen` : ""}
+        </span>
+      }
     >
       {calendar.shortfallDate && (
-        <p role="status" className="text-sm text-red-600 dark:text-red-400">
+        <p role="status" className="px-4 py-2.5 text-sm text-red-600 dark:text-red-400 border-b border-zinc-100 dark:border-zinc-800">
           Zum {formatDateDE(calendar.shortfallDate)} reicht der aktuelle Kontostand rechnerisch nicht für alle Fixkosten.
         </p>
       )}
@@ -33,7 +37,7 @@ export function FixedCostCalendar({ calendar, today }: { calendar: MonthCalendar
           return (
             <li
               key={`${e.date}-${e.name}-${i}`}
-              className={`flex items-baseline justify-between gap-3 py-2 text-sm ${past ? "text-zinc-400" : ""}`}
+              className={`flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm ${past ? "text-zinc-400" : ""}`}
             >
               <span className="flex items-baseline gap-3 min-w-0">
                 <span className="tabular-nums text-xs text-zinc-500 w-12 shrink-0">{formatDateDE(e.date).slice(0, 6)}</span>
@@ -48,8 +52,10 @@ export function FixedCostCalendar({ calendar, today }: { calendar: MonthCalendar
         })}
       </ul>
       {upcoming.length === 0 && (
-        <p className="text-xs text-zinc-500">In diesem Monat steht nichts mehr an.</p>
+        <p className="px-4 py-2.5 text-xs text-zinc-500 border-t border-zinc-100 dark:border-zinc-800">
+          In diesem Monat steht nichts mehr an.
+        </p>
       )}
-    </Section>
+    </Panel>
   );
 }

@@ -3,6 +3,7 @@
 import { useState, useId, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Panel } from "@/components/ui/panel";
 import { Field, Input, Select } from "@/components/ui/field";
 import { useRouter } from "next/navigation";
 import {
@@ -459,14 +460,13 @@ export function CategoriesAndPresetsView({
       <TabPanel tabsId={tabsId} value={activeTab}>
       {activeTab === "presets" && (
         <div className="space-y-4">
-          <div className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <h1 className="text-base font-semibold">
                 Vordefinierte variable Kosten
               </h1>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Erscheinen beim „+“-Button zur 1-Tap-Schnellauswahl (optional mit
-                Standardbetrag).
+                Vorlagen für die Schnellerfassung.
               </p>
             </div>
             <Button onClick={openNewPreset} className="shrink-0">
@@ -554,80 +554,78 @@ export function CategoriesAndPresetsView({
             </form>
           )}
 
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {presets.map((p) => {
-              const cat = categories.find((c) => c.id === p.categoryId);
-              return (
-                <div
-                  key={p.id}
-                  className="p-3.5 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3">
+          <Panel title="Vorlagen" flush>
+            {presets.length === 0 ? (
+              <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">
+                Noch keine Vorlagen angelegt.
+              </p>
+            ) : (
+              <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                {presets.map((p) => {
+                  const cat = categories.find((c) => c.id === p.categoryId);
+                  return (
                     <div
-                      className="w-9 h-9 rounded-full flex items-center justify-center bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 shrink-0"
+                      key={p.id}
+                      className="px-4 py-3 flex items-center justify-between gap-3"
                     >
-                      <CategoryIcon
-                        name={cat?.icon || "ShoppingCart"}
-                        className="w-4 h-4"
-                      />
+                      <div className="min-w-0">
+                        <p className="font-medium text-sm text-zinc-900 dark:text-zinc-100 truncate">{p.name}</p>
+                        <p className="text-xs text-zinc-500 truncate">
+                          {cat?.name} ·{" "}
+                          {p.defaultAmountCents
+                            ? `Standard: ${formatCents(p.defaultAmountCents)}`
+                            : "Betrag variabel"}{" "}
+                          · {PAYMENT_METHOD_LABELS[p.paymentMethod]}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button aria-label={`Vorlage „${p.name}“ bearbeiten`}
+                          type="button"
+                          onClick={() => openEditPreset(p)}
+                          className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button aria-label={`Vorlage „${p.name}“ löschen`}
+                          type="button"
+                          onClick={() => {
+                            setDeleteConfirm({
+                              title: "Vorlage löschen",
+                              message: `Möchtest du die Vorlage „${p.name}“ wirklich löschen?`,
+                              onConfirm: async () => {
+                                const res = await deleteVariablePresetAction(p.id);
+                                if (res.success) {
+                                  toast.success("Vorlage gelöscht.");
+                                  setDeleteConfirm(null);
+                                } else {
+                                  toast.error(
+                                    res.error || "Fehler beim Löschen der Vorlage."
+                                  );
+                                }
+                              },
+                            });
+                          }}
+                          className="p-2 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-semibold text-sm">{p.name}</p>
-                      <p className="text-xs text-zinc-500">
-                        {cat?.name} •{" "}
-                        {p.defaultAmountCents
-                          ? `Standard: ${formatCents(p.defaultAmountCents)}`
-                          : "Betrag variabel"}{" "}
-                        • {PAYMENT_METHOD_LABELS[p.paymentMethod]}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button aria-label={`Vorlage „${p.name}“ bearbeiten`}
-                      type="button"
-                      onClick={() => openEditPreset(p)}
-                      className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button aria-label={`Vorlage „${p.name}“ löschen`}
-                      type="button"
-                      onClick={() => {
-                        setDeleteConfirm({
-                          title: "Vorlage löschen",
-                          message: `Möchtest du die Vorlage „${p.name}“ wirklich löschen?`,
-                          onConfirm: async () => {
-                            const res = await deleteVariablePresetAction(p.id);
-                            if (res.success) {
-                              toast.success("Vorlage gelöscht.");
-                              setDeleteConfirm(null);
-                            } else {
-                              toast.error(
-                                res.error || "Fehler beim Löschen der Vorlage."
-                              );
-                            }
-                          },
-                        });
-                      }}
-                      className="p-2 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            )}
+          </Panel>
         </div>
       )}
 
       {activeTab === "categories" && (
         <div className="space-y-4">
-          <div className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <h1 className="text-base font-semibold">Kategorien verwalten</h1>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Name, Farbe und Icon für Ausgaben & Einnahmen anpassen.
+                Ausgaben- und Einnahmenkategorien.
               </p>
             </div>
             <Button onClick={openNewCategory} className="shrink-0">
@@ -744,202 +742,189 @@ export function CategoriesAndPresetsView({
             </form>
           )}
 
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {categories.map((c) => (
-              <div
-                key={c.id}
-                className="p-3.5 flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-9 h-9 rounded-full flex items-center justify-center bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 shrink-0"
-                  >
-                    <CategoryIcon name={c.icon} className="w-4 h-4" />
+          <Panel title="Kategorien" flush>
+            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {categories.map((c) => (
+                <div
+                  key={c.id}
+                  className="px-4 py-3 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="w-3 h-3 rounded-full shrink-0"
+                      style={{ backgroundColor: c.color }}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm text-zinc-900 dark:text-zinc-100 truncate">{c.name}</p>
+                      <p className="text-xs text-zinc-500">
+                        {c.type === "income" ? "Einnahme" : "Ausgabe"}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-semibold text-sm">{c.name}</p>
-                    <p className="text-xs text-zinc-500">
-                      {c.type === "income" ? "Einnahme" : "Ausgabe"}
-                    </p>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button aria-label={`Kategorie „${c.name}“ bearbeiten`}
+                      type="button"
+                      onClick={() => openEditCategory(c)}
+                      className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button aria-label={`Kategorie „${c.name}“ löschen`}
+                      type="button"
+                      onClick={() => {
+                        setDeleteConfirm({
+                          title: "Kategorie löschen",
+                          message: `Möchtest du die Kategorie „${c.name}“ wirklich löschen bzw. archivieren? Zugehörige Ausgaben werden als „Sonstiges“ weitergeführt.`,
+                          onConfirm: async () => {
+                            const res = await deleteOrArchiveCategoryAction(c.id);
+                            if (!res.success) {
+                              toast.error(
+                                res.error || "Fehler beim Löschen der Kategorie."
+                              );
+                            } else if (res.archived) {
+                              toast.info(res.message);
+                              setDeleteConfirm(null);
+                            } else {
+                              toast.success("Kategorie gelöscht.");
+                              setDeleteConfirm(null);
+                            }
+                          },
+                        });
+                      }}
+                      className="p-2 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-1">
-                  <button aria-label={`Kategorie „${c.name}“ bearbeiten`}
-                    type="button"
-                    onClick={() => openEditCategory(c)}
-                    className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                  <button aria-label={`Kategorie „${c.name}“ löschen`}
-                    type="button"
-                    onClick={() => {
-                      setDeleteConfirm({
-                        title: "Kategorie löschen",
-                        message: `Möchtest du die Kategorie „${c.name}“ wirklich löschen bzw. archivieren? Zugehörige Ausgaben werden als „Sonstiges“ weitergeführt.`,
-                        onConfirm: async () => {
-                          const res = await deleteOrArchiveCategoryAction(c.id);
-                          if (!res.success) {
-                            toast.error(
-                              res.error || "Fehler beim Löschen der Kategorie."
-                            );
-                          } else if (res.archived) {
-                            toast.info(res.message);
-                            setDeleteConfirm(null);
-                          } else {
-                            toast.success("Kategorie gelöscht.");
-                            setDeleteConfirm(null);
-                          }
-                        },
-                      });
-                    }}
-                    className="p-2 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </Panel>
         </div>
       )}
 
       {activeTab === "budgets" && (
         <div className="space-y-4">
-          <div className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800">
+          <div>
             <h1 className="text-base font-semibold">Monatsbudgets pro Kategorie</h1>
             <p className="text-xs text-zinc-500 mt-0.5">
-              Lege ein monatliches Ausgabenlimit fest. Das Dashboard warnt
-              automatisch bei 80 % (Gelb) und 100 % (Rot). Leer oder 0 entfernt
-              das Budget.
-            </p>
-            <p className="text-xs text-zinc-500 mt-1">
-              Mit „Übertrag“ kommt der Rest des Vormonats dazu, eine Überziehung wird abgezogen
-              (nur aus dem Vormonat, nie unter 0). Gerechnet wird mit dem aktuellen Limit. Änderung
-              mit „Speichern“ übernehmen.
+              Leer oder 0 entfernt das Limit. Mit „Übertrag“ wird der Rest des Vormonats angerechnet.
             </p>
           </div>
 
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {/* Optionales Gesamt-Monatsbudget */}
-            <div className="p-3.5 flex items-center justify-between gap-3 bg-zinc-50 dark:bg-zinc-800/40">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-brand text-white flex items-center justify-center text-white shrink-0">
-                  <Wallet className="w-4 h-4" />
-                </div>
+          <Panel title="Monatslimits" flush>
+            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {/* Optionales Gesamt-Monatsbudget */}
+              <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-zinc-50/70 dark:bg-zinc-800/30">
                 <div>
-                  <p className="font-semibold text-sm">Gesamt-Monatsbudget</p>
+                  <p className="font-medium text-sm text-zinc-900 dark:text-zinc-100">Gesamt-Monatsbudget</p>
                   <p className="text-xs text-zinc-500">
                     Über alle Kategorien hinweg
                   </p>
                 </div>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer" title="Rest bzw. Überziehung in den Folgemonat übertragen">
+                    <input
+                      type="checkbox"
+                      checked={rolloverInputs["GLOBAL"] ?? false}
+                      onChange={(e) =>
+                        setRolloverInputs((prev) => ({ ...prev, ["GLOBAL"]: e.target.checked }))
+                      }
+                      className="rounded text-brand accent-brand"
+                    />
+                    <span>Übertrag</span>
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    aria-label="Monatsbudget für alle Kategorien in Euro"
+                    value={budgetInputs["GLOBAL"] || ""}
+                    onChange={(e) =>
+                      setBudgetInputs((prev) => ({
+                        ...prev,
+                        GLOBAL: e.target.value,
+                      }))
+                    }
+                    placeholder="Kein Limit"
+                    className="w-28 px-3 py-1.5 text-sm text-right tabular-nums rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
+                  />
+                  <Button size="sm" onClick={() => handleSaveSingleBudget("GLOBAL", null)}>
+                    Speichern
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer" title="Rest bzw. Überziehung in den Folgemonat übertragen">
-                <input
-                  type="checkbox"
-                  checked={rolloverInputs["GLOBAL"] ?? false}
-                  onChange={(e) =>
-                    setRolloverInputs((prev) => ({ ...prev, ["GLOBAL"]: e.target.checked }))
-                  }
-                  className="rounded text-brand accent-brand"
-                />
-                <span>Übertrag</span>
-              </label>
-              <input
-                  type="text"
-                  inputMode="decimal"
-                  value={budgetInputs["GLOBAL"] || ""}
-                  onChange={(e) =>
-                    setBudgetInputs((prev) => ({
-                      ...prev,
-                      GLOBAL: e.target.value,
-                    }))
-                  }
-                  placeholder="Kein Limit"
-                  className="w-28 px-3 py-1.5 text-sm text-right rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
-                />
-                <Button size="sm" onClick={() => handleSaveSingleBudget("GLOBAL", null)}>
-                  Speichern
-                </Button>
-              </div>
-            </div>
 
-            {categories
-              .filter((c) => c.type === "expense")
-              .map((c) => {
-                const currentSaved = budgetMap[c.id];
-                return (
-                  <div
-                    key={c.id}
-                    className="p-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className="w-9 h-9 rounded-full flex items-center justify-center bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 shrink-0"
-                      >
-                        <CategoryIcon name={c.icon} className="w-4 h-4" />
-                      </div>
+              {categories
+                .filter((c) => c.type === "expense")
+                .map((c) => {
+                  const currentSaved = budgetMap[c.id];
+                  return (
+                    <div
+                      key={c.id}
+                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                    >
                       <div className="min-w-0">
-                        <p className="font-semibold text-sm truncate">
+                        <p className="font-medium text-sm text-zinc-900 dark:text-zinc-100 truncate">
                           {c.name}
                         </p>
-                        <p className="text-xs text-zinc-500">
+                        <p className="text-xs text-zinc-500 tabular-nums">
                           {currentSaved
                             ? `Aktuell: ${formatCents(currentSaved)} / Monat`
                             : "Kein Monatslimit"}
                         </p>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <label className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer" title="Rest bzw. Überziehung in den Folgemonat übertragen">
-                            <input
-                              type="checkbox"
-                              checked={rolloverInputs[c.id] ?? false}
-                              onChange={(e) =>
-                                setRolloverInputs((prev) => ({ ...prev, [c.id]: e.target.checked }))
-                              }
-                              className="rounded text-brand accent-brand"
-                            />
-                            <span>Übertrag</span>
-                          </label>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer" title="Rest bzw. Überziehung in den Folgemonat übertragen">
                           <input
-                        type="text"
-                        inputMode="decimal"
-                        value={budgetInputs[c.id] || ""}
-                        onChange={(e) =>
-                          setBudgetInputs((prev) => ({
-                            ...prev,
-                            [c.id]: e.target.value,
-                          }))
-                        }
-                        placeholder="0,00 €"
-                        className="w-28 px-3 py-1.5 text-sm text-right rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
-                      />
-                      <Button size="sm" onClick={() => handleSaveSingleBudget(c.id, c.id)}>
-                        Speichern
-                      </Button>
+                            type="checkbox"
+                            checked={rolloverInputs[c.id] ?? false}
+                            onChange={(e) =>
+                              setRolloverInputs((prev) => ({ ...prev, [c.id]: e.target.checked }))
+                            }
+                            className="rounded text-brand accent-brand"
+                          />
+                          <span>Übertrag</span>
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label={`Monatsbudget für ${c.name} in Euro`}
+                          value={budgetInputs[c.id] || ""}
+                          onChange={(e) =>
+                            setBudgetInputs((prev) => ({
+                              ...prev,
+                              [c.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="0,00 €"
+                          className="w-28 px-3 py-1.5 text-sm text-right tabular-nums rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+                        />
+                        <Button size="sm" onClick={() => handleSaveSingleBudget(c.id, c.id)}>
+                          Speichern
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-          </div>
+                  );
+                })}
+            </div>
+          </Panel>
         </div>
       )}
 
       {/* TAB: AUTO-KATEGORISIERUNGS-REGELN */}
       {activeTab === "rules" && (
         <div className="space-y-4">
-          <div className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h1 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                 <span>Auto-Kategorisierungs-Regeln</span>
-                <span className="text-xs px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-semibold">
+                <span className="text-xs px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-semibold tabular-nums">
                   {rules.length}
                 </span>
               </h1>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Ordnet Umsätze aus Bankabruf und CSV/PDF-Importen automatisch anhand von Händlern und Begriffen zu.
+                Ordnet importierte Umsätze anhand von Händlern und Begriffen zu.
               </p>
             </div>
 
@@ -1001,47 +986,38 @@ export function CategoriesAndPresetsView({
             </div>
           </div>
 
-          {rules.length === 0 ? (
-            <div className="py-10 px-4 rounded-lg border border-dashed border-zinc-200 dark:border-zinc-800 text-center space-y-3">
-              <div className="w-12 h-12 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 flex items-center justify-center mx-auto">
-                <Zap className="w-6 h-6" />
+          <Panel title="Regeln" flush>
+            {rules.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-3">
+                <div>
+                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                    Noch keine automatischen Regeln angelegt
+                  </p>
+                  <p className="text-xs text-zinc-500 max-w-sm mx-auto mt-0.5">
+                    Erstelle eigene Regeln oder aktiviere das deutsche Standard-Regelpaket.
+                  </p>
+                </div>
+                <Button onClick={handleSeedDefaultRules} loading={isSeedingRules} className="gap-2">
+                  {!isSeedingRules && <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />}
+                  <span>Standard-Regelpaket aktivieren</span>
+                </Button>
               </div>
-              <div>
-                <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                  Noch keine automatischen Regeln angelegt
-                </p>
-                <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-0.5">
-                  Erstelle eigene Regeln oder aktiviere mit einem Klick das deutsche Standard-Regelpaket (REWE, Aldi, Shell, GEZ, Netflix etc.).
-                </p>
-              </div>
-              <Button onClick={handleSeedDefaultRules} loading={isSeedingRules} className="gap-2 font-bold">
-                {!isSeedingRules && <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />}
-                <span>Standard-Regelpaket aktivieren</span>
-              </Button>
-            </div>
-          ) : (
-            <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-              {rules.map((rule) => {
-                const targetCat = categories.find((c) => c.id === rule.categoryId);
+            ) : (
+              <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                {rules.map((rule) => {
+                  const targetCat = categories.find((c) => c.id === rule.categoryId);
 
-                return (
-                  <div
-                    key={rule.id}
-                    className={cn(
-                      "py-3 flex items-center justify-between gap-3 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/50 px-2 rounded-xl transition",
-                      !rule.isActive && "opacity-55"
-                    )}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 shrink-0"
-                      >
-                        <Zap className="w-4 h-4" />
-                      </div>
-
+                  return (
+                    <div
+                      key={rule.id}
+                      className={cn(
+                        "px-4 py-3 flex items-center justify-between gap-3 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/50 transition",
+                        !rule.isActive && "opacity-55"
+                      )}
+                    >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-xs tabular-nums bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded text-zinc-900 dark:text-zinc-100">
+                          <span className="font-semibold text-xs tabular-nums bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded text-zinc-900 dark:text-zinc-100">
                             „{rule.pattern}“
                           </span>
                           <span className="text-xs text-zinc-400">→</span>
@@ -1064,50 +1040,50 @@ export function CategoriesAndPresetsView({
                             : rule.matchField === "remittance"
                               ? "Nur Verwendungszweck"
                               : "Empfänger & Verwendungszweck"}
-                          {" • "}
+                          {" · "}
                           Kostentyp: {rule.costType === "fixed" ? "Fixkosten" : "Variabel"}
                         </p>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleRule(rule.id)}
-                        className={cn(
-                          "px-2 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer",
-                          rule.isActive
-                            ? "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                            : "bg-zinc-200/70 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-300/70"
-                        )}
-                        title={rule.isActive ? "Regel pausieren / deaktivieren" : "Regel aktivieren"}
-                      >
-                        <span className={cn("w-1.5 h-1.5 rounded-full", rule.isActive ? "bg-emerald-500" : "bg-zinc-400")} />
-                        <span>{rule.isActive ? "Aktiv" : "Pausiert"}</span>
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleRule(rule.id)}
+                          className={cn(
+                            "px-2 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 cursor-pointer",
+                            rule.isActive
+                              ? "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                              : "bg-zinc-200/70 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-300/70"
+                          )}
+                          title={rule.isActive ? "Regel pausieren / deaktivieren" : "Regel aktivieren"}
+                        >
+                          <span className={cn("w-1.5 h-1.5 rounded-full", rule.isActive ? "bg-emerald-500" : "bg-zinc-400")} />
+                          <span>{rule.isActive ? "Aktiv" : "Pausiert"}</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => openEditRule(rule)}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition cursor-pointer"
-                        title="Regel bearbeiten"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteRule(rule.id)}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 transition cursor-pointer"
-                        title="Regel löschen"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditRule(rule)}
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition cursor-pointer"
+                          title="Regel bearbeiten"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRule(rule.id)}
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 transition cursor-pointer"
+                          title="Regel löschen"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            )}
+          </Panel>
 
           {/* Formular Modal für Regel */}
           <Modal
