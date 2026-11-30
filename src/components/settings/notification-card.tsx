@@ -1,8 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bell, BellOff, Loader2 } from "lucide-react";
+import { Bell, BellOff } from "lucide-react";
 import {
   getPushConfigAction,
   removePushSubscriptionAction,
@@ -125,7 +126,7 @@ export function NotificationCard() {
   return (
     <section aria-labelledby="notif-heading" className="space-y-4 pb-6 border-b border-zinc-200/80 dark:border-zinc-800">
       <div className="flex items-center gap-2">
-        <Bell className="w-5 h-5 text-blue-600" aria-hidden="true" />
+        <Bell className="w-5 h-5 text-brand" aria-hidden="true" />
         <h2 id="notif-heading" className="font-bold text-base">
           Benachrichtigungen
         </h2>
@@ -147,34 +148,18 @@ export function NotificationCard() {
           <div className="flex items-center gap-2 flex-wrap">
             {subscribed ? (
               <>
-                <button
-                  type="button"
-                  onClick={sendTest}
-                  disabled={busy}
-                  className="px-3 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
-                >
+                <Button onClick={sendTest} disabled={busy} className="px-3">
                   Testbenachrichtigung senden
-                </button>
-                <button
-                  type="button"
-                  onClick={disable}
-                  disabled={busy}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold disabled:opacity-50"
-                >
+                </Button>
+                <Button variant="secondary" onClick={disable} disabled={busy} className="px-3">
                   <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
                   Auf diesem Gerät deaktivieren
-                </button>
+                </Button>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={enable}
-                disabled={busy || !publicKey}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
-              >
-                {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+              <Button onClick={enable} loading={busy} disabled={!publicKey} className="px-3">
                 Auf diesem Gerät aktivieren
-              </button>
+              </Button>
             )}
           </div>
 

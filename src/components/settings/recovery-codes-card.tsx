@@ -1,8 +1,10 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Download, LifeBuoy, Loader2 } from "lucide-react";
+import { Copy, Download, LifeBuoy } from "lucide-react";
 import {
   generateRecoveryCodesAction,
   getRecoveryCodeStatusAction,
@@ -53,7 +55,7 @@ export function RecoveryCodesCard() {
   return (
     <section aria-labelledby="recovery-heading" className="space-y-4 pb-6 border-b border-zinc-200/80 dark:border-zinc-800">
       <div className="flex items-center gap-2">
-        <LifeBuoy className="w-5 h-5 text-blue-600" aria-hidden="true" />
+        <LifeBuoy className="w-5 h-5 text-brand" aria-hidden="true" />
         <h2 id="recovery-heading" className="font-bold text-base">
           Wiederherstellungscodes
         </h2>
@@ -81,55 +83,38 @@ export function RecoveryCodesCard() {
             ))}
           </ul>
           <div className="flex gap-2 flex-wrap">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => navigator.clipboard.writeText(asText).then(() => toast.success("Kopiert."))}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold"
+              className="px-3"
             >
               <Copy className="w-3.5 h-3.5" aria-hidden="true" /> Kopieren
-            </button>
-            <button
-              type="button"
-              onClick={download}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold"
-            >
+            </Button>
+            <Button variant="secondary" onClick={download} className="px-3">
               <Download className="w-3.5 h-3.5" aria-hidden="true" /> Als Datei speichern
-            </button>
-            <button
-              type="button"
-              onClick={() => setCodes(null)}
-              className="px-3 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold"
-            >
+            </Button>
+            <Button onClick={() => setCodes(null)} className="px-3">
               Gespeichert – ausblenden
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <form onSubmit={generate} className="flex flex-col sm:flex-row gap-2 sm:items-end">
           {hasPassword && (
-            <div className="flex-1">
-              <label htmlFor="recovery-current-password" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Aktuelles Passwort zur Bestätigung
-              </label>
-              <input
-                id="recovery-current-password"
+            <Field label="Aktuelles Passwort zur Bestätigung" id="recovery-current-password" className="flex-1">
+              <Input
                 type="password"
                 required
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+                className="px-3.5"
               />
-            </div>
+            </Field>
           )}
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
-          >
-            {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+          <Button type="submit" loading={busy}>
             {remaining ? "Neue Codes erzeugen" : "Codes erzeugen"}
-          </button>
+          </Button>
         </form>
       )}
     </section>
