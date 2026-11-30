@@ -181,7 +181,7 @@ export function AdminDashboardView({
         "--brand-primary",
         primaryColor
       );
-      toast.success("Globale App-Einstellungen & Branding gespeichert!");
+      toast.success("Globale App-Einstellungen & Branding gespeichert.");
       router.refresh();
     } else {
       toast.error(res.error || "Speichern fehlgeschlagen.");
@@ -204,7 +204,7 @@ export function AdminDashboardView({
         toast.error(json.error || "Logo-Upload fehlgeschlagen.");
       } else {
         setCustomLogoPath(json.customLogoPath);
-        toast.success("Eigenes App-Logo & Favicon aktiviert!");
+        toast.success("Eigenes App-Logo & Favicon aktiviert.");
         router.refresh();
       }
     } catch {
@@ -224,7 +224,7 @@ export function AdminDashboardView({
     const res = await fetch("/api/branding/icon", { method: "DELETE" });
     if (res.ok) {
       setCustomLogoPath(null);
-      toast.success("Standard-3D-Logo wiederhergestellt!");
+      toast.success("Standard-3D-Logo wiederhergestellt.");
       router.refresh();
     } else {
       toast.error("Logo konnte nicht zurückgesetzt werden.");
@@ -250,7 +250,7 @@ export function AdminDashboardView({
       setSystemAnnouncement("");
       setCustomLogoPath(null);
       document.documentElement.style.setProperty("--brand-primary", "#2563eb");
-      toast.success("Alle Branding-Einstellungen wurden auf Standard zurückgesetzt!");
+      toast.success("Alle Branding-Einstellungen wurden auf Standard zurückgesetzt.");
       router.refresh();
     } else {
       toast.error("Zurücksetzen fehlgeschlagen.");
@@ -264,7 +264,7 @@ export function AdminDashboardView({
       setInviteEmail("");
       const url = `${window.location.origin}/register?token=${res.token}`;
       await navigator.clipboard.writeText(url).catch(() => {});
-      toast.success("Einladungslink erstellt & kopiert!");
+      toast.success("Einladungslink erstellt und kopiert.");
     }
   }
 
@@ -272,7 +272,7 @@ export function AdminDashboardView({
     const url = `${window.location.origin}/register?token=${token}`;
     navigator.clipboard.writeText(url);
     setCopiedToken(token);
-    toast.success("Einladungslink kopiert!");
+    toast.success("Einladungslink kopiert.");
     setTimeout(() => setCopiedToken(null), 2000);
   }
 

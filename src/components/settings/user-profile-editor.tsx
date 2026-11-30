@@ -286,7 +286,7 @@ export function UserProfileEditor({
               onClick={async () => {
                 const res = await revokeOtherSessionsAction();
                 if (res.success) {
-                  toast.success("Alle anderen Geräte wurden abgemeldet!");
+                  toast.success("Alle anderen Geräte wurden abgemeldet.");
                   router.refresh();
                 }
               }}

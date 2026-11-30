@@ -339,7 +339,7 @@ export async function seedDefaultCategoryRulesAction(targetUserId?: string) {
     return {
       success: true,
       createdCount,
-      message: `${createdCount} Standard-Regeln erfolgreich aktiviert!`,
+      message: `${createdCount} Standard-Regeln erfolgreich aktiviert.`,
     };
   } catch (err: unknown) {
     return {

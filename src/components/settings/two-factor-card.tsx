@@ -119,7 +119,7 @@ export function TwoFactorCard({
   function copyAllBackupCodes() {
     navigator.clipboard.writeText(backupCodes.join("\n"));
     setCopiedCodes(true);
-    toast.success("Backup-Codes in Zwischenablage kopiert!");
+    toast.success("Backup-Codes in Zwischenablage kopiert.");
     setTimeout(() => setCopiedCodes(false), 2000);
   }
 

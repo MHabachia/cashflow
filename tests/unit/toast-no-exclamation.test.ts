@@ -1,6 +1,11 @@
-// Auto‑generated test: ensure no toast messages end with "!"
-import * as fs from "fs";
-import * as path from "path";
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 function collectFiles(dir: string, ext: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -25,5 +30,5 @@ test("toast messages must not end with exclamation mark", () => {
       offending.push(file);
     }
   }
-  expect(offending).toEqual([]);
+  assert.deepEqual(offending, []);
 });

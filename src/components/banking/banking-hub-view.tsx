@@ -1297,7 +1297,7 @@ export function BankingHubView({
                         onClick={() => {
                           const url = `${window.location.origin}/api/bank-sync/callback`;
                           navigator.clipboard.writeText(url);
-                          toast.success("Callback-URL kopiert!");
+                          toast.success("Callback-URL kopiert.");
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-brand text-white hover:opacity-90 font-bold text-xs shrink-0 transition cursor-pointer"
                       >

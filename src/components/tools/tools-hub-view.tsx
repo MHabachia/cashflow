@@ -52,7 +52,7 @@ export function ToolsHubView({
         setDuplicateGroups(res.groups);
         setDuplicateModalOpen(true);
         if (res.totalDuplicates === 0) {
-          toast.success("Keine doppelten Buchungen gefunden. Alles sauber!");
+          toast.success("Keine doppelten Buchungen gefunden. Alles sauber.");
         } else {
           toast.info(
             res.totalDuplicates === 1
