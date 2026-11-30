@@ -46,9 +46,40 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
 
   it("Modal ist ein Dialog mit Titel-Verknüpfung über useDialogA11y", () => {
     const source = read("src/components/ui/modal.tsx");
-    assert.match(source, /useDialogA11y\(\{ open, onClose \}\)/);
+    assert.match(source, /useDialogA11y\(\{ open, onClose: /);
     assert.match(source, /\{\.\.\.dialogProps\}/);
     assert.match(source, /<h3 id=\{titleId\}/);
+  });
+
+  it("Modal sperrt mit closeDisabled Schließen-Button und Escape", () => {
+    const source = read("src/components/ui/modal.tsx");
+    // Ohne onClose reagiert useDialogA11y nicht auf Escape
+    assert.match(source, /useDialogA11y\(\{ open, onClose: closeDisabled \? undefined : onClose \}\)/);
+    const close = elements(source, "button").find(({ openTag }) => openTag.includes('aria-label="Schließen"'));
+    assert.ok(close, "Schließen-Button fehlt");
+    assert.ok(close.openTag.includes("disabled={closeDisabled}"), "Schließen-Button ohne disabled={closeDisabled}");
+  });
+
+  it("Modal legt mit onSubmit Inhalt und Fußleiste in ein gemeinsames Formular", () => {
+    const source = read("src/components/ui/modal.tsx");
+    const [form] = elements(source, "form");
+    assert.ok(form, "<form> fehlt");
+    assert.ok(form.openTag.includes("onSubmit={onSubmit}"));
+    assert.equal(form.inner.trim(), "{body}", "Formular umschließt nicht Inhalt und Fußleiste");
+    assert.match(source, /const body = \([\s\S]*?\{children &&[\s\S]*?\{footer &&[\s\S]*?\);/);
+  });
+
+  it("Umgestellte Dialoge nutzen Modal statt eigener Hülle (Phase 2)", () => {
+    for (const file of [
+      "src/components/banking/balance-reconciliation-modal.tsx",
+      "src/components/banking/account-transfer-modal.tsx",
+      "src/components/tools/duplicate-finder-modal.tsx",
+    ]) {
+      const source = read(file);
+      assert.match(source, /<Modal\b/, `${file} ohne <Modal>`);
+      assert.doesNotMatch(source, /fixed inset-0/, `${file} baut noch eine eigene Overlay-Hülle`);
+      assert.doesNotMatch(source, /useDialogA11y/, `${file} nutzt useDialogA11y noch direkt`);
+    }
   });
 
   it("Field verknüpft Hinweis und Fehler mit der Eingabe", () => {

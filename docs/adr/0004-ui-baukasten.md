@@ -41,3 +41,16 @@ Neue und geänderte Oberflächen nutzen diese Bausteine. Bestehende Stellen werd
 - Einheitliche Optik und ARIA-Attribute an einer Stelle; Reviews können „Baustein statt Klassen von Hand“ verlangen.
 - Bis zum Abschluss der Umstellung existieren alte und neue Varianten nebeneinander.
 - Quelltext-Tests (`tests/unit/ui-kit.test.ts`) sichern die ARIA-Verknüpfungen der Bausteine.
+
+## Nachtrag 2026-11-30: Phase 2
+
+`Modal` kann jetzt alles, was die übrigen Dialoge brauchen (#105):
+
+- Höchstens 90 % der Fensterhöhe; Kopf und Fußleiste bleiben stehen, nur der Inhalt scrollt.
+- `onSubmit` legt Inhalt und Fußleiste in ein gemeinsames `<form>`, damit Enter und `type="submit"` in der Fußleiste absenden.
+- Größen `xs` bis `2xl`, `ModalIcon` für das Symbol im Kopf.
+- `closeDisabled` sperrt auch Escape, nicht nur den Schließen-Button.
+
+Umgestellt in Schritten: zuerst Saldenabgleich, Duplikat-Prüfung und Kartenausgleich (#105), dann die Dialoge in den großen Ansichten, die Formular-Dialoge und zuletzt die Schnellerfassung. Die Variante als Bottom-Sheet und eine Beschriftung nur per `aria-label` kommen erst mit der Schnellerfassung, weil nur sie das braucht.
+
+Die Command-Bar (`src/components/layout/command-bar.tsx`) bleibt eine eigene Hülle: Sie ist eine Befehlspalette ohne sichtbaren Titel, oben ausgerichtet und mit eigener Escape-Logik.
