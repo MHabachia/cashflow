@@ -22,6 +22,8 @@ import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/db/schema";
 import { PAYMENT_METHOD_LABELS, formatDateDE } from "@/lib/format";
 import { CATEGORY_COLORS } from "@/components/ui/category-icon";
 import { CashflowLogo } from "@/components/ui/cashflow-logo";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { Field, Input, Select } from "@/components/ui/field";
 import {
   Shield,
   Users,
@@ -320,20 +322,16 @@ export function AdminDashboardView({
                 zurück oder sperre Konten.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowCreateUser((v) => !v)}
-              className="px-3.5 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 shrink-0"
-            >
-              <UserPlus className="w-4 h-4" />
+            <Button onClick={() => setShowCreateUser((v) => !v)} className="px-3.5 shrink-0">
+              <UserPlus className="w-4 h-4" aria-hidden="true" />
               <span>Benutzer anlegen</span>
-            </button>
+            </Button>
           </div>
 
           {showCreateUser && (
             <form
               onSubmit={handleCreateUser}
-              className="bg-white dark:bg-zinc-900 border-2 border-blue-600/30 rounded-lg p-4 space-y-3"
+              className="bg-white dark:bg-zinc-900 border-2 border-brand/30 rounded-lg p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-sm">
@@ -349,78 +347,58 @@ export function AdminDashboardView({
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={`${formId}-name`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Name
-                  </label>
-                  <input id={`${formId}-name`}
+                <Field label="Name">
+                  <Input
                     type="text"
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="z. B. Lisa Mustermann"
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   />
-                </div>
-                <div>
-                  <label htmlFor={`${formId}-e-mail-adresse`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    E-Mail-Adresse
-                  </label>
-                  <input id={`${formId}-e-mail-adresse`}
+                </Field>
+                <Field label="E-Mail-Adresse">
+                  <Input
                     type="email"
                     required
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     placeholder="lisa@beispiel.de"
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   />
-                </div>
+                </Field>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={`${formId}-initiales-passwort-mind`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Initiales Passwort (mind. {PASSWORD_MIN_LENGTH} Zeichen)
-                  </label>
-                  <input id={`${formId}-initiales-passwort-mind`}
+                <Field label={`Initiales Passwort (mind. ${PASSWORD_MIN_LENGTH} Zeichen)`}>
+                  <Input
                     type="password"
                     required
                     minLength={PASSWORD_MIN_LENGTH}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   />
-                </div>
-                <div>
-                  <label htmlFor={`${formId}-rolle`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Rolle
-                  </label>
-                  <select id={`${formId}-rolle`}
+                </Field>
+                <Field label="Rolle">
+                  <Select
                     value={newRole}
                     onChange={(e) =>
                       setNewRole(e.target.value as "user" | "admin")
                     }
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   >
                     <option value="user">Standard-Benutzer</option>
                     <option value="admin">Administrator</option>
-                  </select>
-                </div>
+                  </Select>
+                </Field>
               </div>
 
-              <button
-                type="submit"
-                disabled={creatingUser}
-                className="w-full py-2.5 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center justify-center gap-1.5"
-              >
-                <Check className="w-4 h-4" />
+              <Button type="submit" loading={creatingUser} className="w-full py-2.5">
+                {!creatingUser && <Check className="w-4 h-4" aria-hidden="true" />}
                 <span>
                   {creatingUser
                     ? "Erstelle Benutzer..."
                     : "Benutzer jetzt erstellen (inkl. Standardkategorien)"}
                 </span>
-              </button>
+              </Button>
             </form>
           )}
 
@@ -457,15 +435,13 @@ export function AdminDashboardView({
                       onFocus={(e) => e.target.select()}
                       className="flex-1 px-3 py-2 text-xs tabular-nums rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                     />
-                    <button
-                      type="button"
+                    <Button
                       onClick={() =>
                         navigator.clipboard.writeText(resetLink).then(() => toast.success("Link kopiert."))
                       }
-                      className="px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold"
                     >
                       Kopieren
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -474,14 +450,9 @@ export function AdminDashboardView({
                     Erstellt einen Einmal-Link, mit dem der Nutzer selbst ein neues Passwort festlegt.
                     Ein bereits erstellter, unbenutzter Link wird dabei ungültig.
                   </p>
-                  <button
-                    type="button"
-                    onClick={handleCreateResetLink}
-                    disabled={creatingResetLink}
-                    className="px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
-                  >
+                  <Button onClick={handleCreateResetLink} loading={creatingResetLink}>
                     Link erstellen
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -677,59 +648,51 @@ export function AdminDashboardView({
                 onChange={handleLogoUpload}
                 className="hidden"
               />
-              <button
-                type="button"
-                disabled={uploadingLogo}
+              <Button
+                variant="secondary"
+                loading={uploadingLogo}
                 onClick={() => logoInputRef.current?.click()}
-                className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-xs font-semibold flex items-center gap-1.5"
+                className="px-3"
               >
-                <Upload className="w-3.5 h-3.5" />
+                {!uploadingLogo && <Upload className="w-3.5 h-3.5" aria-hidden="true" />}
                 <span>
                   {uploadingLogo ? "Lade hoch..." : "Eigenes Favicon / Logo"}
                 </span>
-              </button>
+              </Button>
               {customLogoPath && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   onClick={handleResetLogo}
-                  className="px-2.5 py-2 rounded-xl text-red-600 hover:bg-red-500/10 text-xs font-medium flex items-center gap-1"
+                  className="px-2.5 gap-1 font-medium text-red-600 hover:text-red-600 hover:bg-red-500/10 dark:text-red-400 dark:hover:text-red-400 dark:hover:bg-red-500/10"
                   title="Auf 3D-Standardlogo zurücksetzen"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Standard</span>
-                </button>
+                </Button>
               )}
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor={`${formId}-app-name-header`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
-                App-Name (Header, Login & PWA-Manifest)
-              </label>
-              <input id={`${formId}-app-name-header`}
+            <Field label="App-Name (Header, Login & PWA-Manifest)">
+              <Input
                 type="text"
                 required
                 value={appName}
                 onChange={(e) => setAppName(e.target.value)}
                 placeholder="z. B. Cashflow"
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor={`${formId}-untertitel-slogan`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
-                Untertitel / Slogan
-              </label>
-              <input id={`${formId}-untertitel-slogan`}
+            <Field label="Untertitel / Slogan">
+              <Input
                 type="text"
                 required
                 value={appSubtitle}
                 onChange={(e) => setAppSubtitle(e.target.value)}
                 placeholder="z. B. Fixkosten & Variable Ausgaben"
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               />
-            </div>
+            </Field>
           </div>
 
           <div>
@@ -747,7 +710,7 @@ export function AdminDashboardView({
                   className={cn(
                     "w-9 h-9 rounded-xl transition",
                     primaryColor === col &&
-                      "ring-2 ring-offset-2 ring-blue-600 scale-110"
+                      "ring-2 ring-offset-2 ring-brand scale-110"
                   )}
                   style={{ backgroundColor: col }}
                 />
@@ -781,30 +744,23 @@ export function AdminDashboardView({
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor={`${formId}-standard-zahlungsart-bei`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
-                Standard-Zahlungsart bei neuen Einträgen
-              </label>
-              <select id={`${formId}-standard-zahlungsart-bei`}
+            <Field label="Standard-Zahlungsart bei neuen Einträgen">
+              <Select
                 value={defaultPaymentMethod}
                 onChange={(e) =>
                   setDefaultPaymentMethod(e.target.value as PaymentMethod)
                 }
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm} value={pm}>
                     {PAYMENT_METHOD_LABELS[pm]}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
 
-            <div>
-              <label htmlFor={`${formId}-max-upload-groesse`} className="block text-xs font-semibold text-zinc-500 mb-1.5">
-                Max. Upload-Größe für Belegfotos (in MB)
-              </label>
-              <input id={`${formId}-max-upload-groesse`}
+            <Field label="Max. Upload-Größe für Belegfotos (in MB)">
+              <Input
                 type="number"
                 min={1}
                 max={50}
@@ -812,26 +768,25 @@ export function AdminDashboardView({
                 onChange={(e) =>
                   setMaxUploadSizeMb(Number(e.target.value) || 15)
                 }
-                className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               />
-            </div>
+            </Field>
           </div>
 
-          <div>
-            <label htmlFor={`${formId}-globale-system-mitteilung`} className="block text-xs font-semibold text-zinc-500 mb-1.5 flex items-center gap-1.5">
-              <Megaphone className="w-3.5 h-3.5 text-amber-500" />
-              <span>
-                Globale System-Mitteilung / Banner (optional für alle Benutzer)
+          <Field
+            label={
+              <span className="flex items-center gap-1.5">
+                <Megaphone className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+                <span>Globale System-Mitteilung / Banner (optional für alle Benutzer)</span>
               </span>
-            </label>
-            <input id={`${formId}-globale-system-mitteilung`}
+            }
+          >
+            <Input
               type="text"
               value={systemAnnouncement}
               onChange={(e) => setSystemAnnouncement(e.target.value)}
               placeholder="Leer lassen, um kein Banner anzuzeigen (z. B. Wartungshinweis)"
-              className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
             />
-          </div>
+          </Field>
 
           <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
             <label className="flex items-start gap-2.5 cursor-pointer">
@@ -839,7 +794,7 @@ export function AdminDashboardView({
                 type="checkbox"
                 checked={allowOpenRegistration}
                 onChange={(e) => setAllowOpenRegistration(e.target.checked)}
-                className="mt-0.5 rounded text-blue-600"
+                className="mt-0.5 rounded text-brand accent-brand"
               />
               <div className="text-xs">
                 <p className="font-semibold">
@@ -855,28 +810,24 @@ export function AdminDashboardView({
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5">
-            <button
-              type="submit"
-              disabled={savingSettings}
-              className="flex-1 py-3 rounded-xl bg-brand text-white hover:opacity-90 text-sm font-bold flex items-center justify-center gap-2"
-            >
-              <Check className="w-4 h-4" />
+            <Button type="submit" loading={savingSettings} className="flex-1 py-3 gap-2 text-sm font-bold">
+              {!savingSettings && <Check className="w-4 h-4" aria-hidden="true" />}
               <span>
                 {savingSettings
                   ? "Speichere Einstellungen..."
                   : "Branding & App-Einstellungen speichern"}
               </span>
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               disabled={savingSettings}
               onClick={handleResetAllBranding}
-              className="px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 hover:bg-red-500/10 hover:text-red-600 hover:border-red-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+              className="py-3 bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 hover:bg-red-500/10 dark:hover:bg-red-500/10 hover:text-red-600 hover:border-red-500/30"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>Auf Standard zurücksetzen</span>
-            </button>
+            </Button>
           </div>
 
           {/* Sektion: Auto-Kategorisierungs-Regeln für die Instanz */}
@@ -891,7 +842,7 @@ export function AdminDashboardView({
             </div>
             <Link
               href="/categories?tab=rules"
-              className="px-3.5 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold shrink-0 transition"
+              className={buttonClasses({ className: "px-3.5 shrink-0" })}
             >
               Regelwerk öffnen
             </Link>
@@ -929,12 +880,9 @@ export function AdminDashboardView({
               <option value={7}>7 Tage</option>
               <option value={30}>30 Tage</option>
             </select>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold shrink-0"
-            >
+            <Button type="submit" className="shrink-0">
               Link erzeugen
-            </button>
+            </Button>
           </form>
 
           {invitations.length === 0 ? (
