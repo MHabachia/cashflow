@@ -8,6 +8,7 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ### Changed
 - Navigation (ADR 0005): Auf dem Handy enthält die untere Leiste Übersicht, Umsätze (mit Zahl der offenen Prüfungen), „+“ zum Erfassen, Konten und „Mehr“. Kategorien, Fixkosten, Berichte, Werkzeuge und Einstellungen liegen unter „Mehr“. Der schwebende „+“-Knopf entfällt. Am Desktop steht die Navigation in einer Seitenleiste mit „Buchung erfassen“ oben.
+- Dashboard (ADR 0005): feste Anordnung mit Kennzahlen (Verfügbar bis Monatsende, Einnahmen, Fixkosten, Ausgaben), „Zu erledigen“ (offene Prüfungen, bald kündbare Verträge), Budgets, letzten Buchungen und Konten. Es lässt sich nicht mehr anpassen. Der 12-Monats-Verlauf, die Ausgaben nach Kategorie und die Prognose stehen unter Berichte, die Sparziele unter Konten.
 
 ## [1.7.0] – 2026-11-30
 

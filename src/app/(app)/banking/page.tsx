@@ -5,9 +5,11 @@ import {
   bankAccounts as bankAccountsTable,
   transactions as transactionsTable,
   categories as categoriesTable,
+  savingsGoals,
 } from "@/lib/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { and, eq, desc } from "drizzle-orm";
 import { BankingHubView } from "@/components/banking/banking-hub-view";
+import { SavingsGoalsSection } from "@/components/savings/savings-goals-section";
 import {
   isLiveBankingMode,
   isMockBankingAllowed,
@@ -141,13 +143,26 @@ export default async function BankingPage() {
   const isLiveMode = isLiveBankingMode();
   const isDemoAvailable = !isLiveMode && isMockBankingAllowed();
 
+  // Sparziele gehören seit ADR 0005 zu den Konten (vorher auf dem Dashboard)
+  const userSavingsGoals = db
+    .select()
+    .from(savingsGoals)
+    .where(and(eq(savingsGoals.userId, user.id), eq(savingsGoals.isArchived, false)))
+    .orderBy(desc(savingsGoals.createdAt))
+    .all();
+
   return (
-    <BankingHubView
-      connectedBanks={connectedBanksWithAccounts}
-      categories={userCategories}
-      isLiveMode={isLiveMode}
-      isDemoAvailable={isDemoAvailable}
-      isAdmin={(user as { role?: string }).role === "admin"}
-    />
+    <div className="space-y-8">
+      <BankingHubView
+        connectedBanks={connectedBanksWithAccounts}
+        categories={userCategories}
+        isLiveMode={isLiveMode}
+        isDemoAvailable={isDemoAvailable}
+        isAdmin={(user as { role?: string }).role === "admin"}
+      />
+      <div className="max-w-5xl mx-auto">
+        <SavingsGoalsSection goals={userSavingsGoals} />
+      </div>
+    </div>
   );
 }
