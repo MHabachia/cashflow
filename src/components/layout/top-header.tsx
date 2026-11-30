@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { CashflowLogo } from "@/components/ui/cashflow-logo";
 import { ThemeToggleButton } from "@/components/ui/theme-toggle";
 import {
@@ -14,12 +14,7 @@ import {
   Info,
   Search,
   Wrench,
-  LayoutDashboard,
-  ListOrdered,
-  Landmark,
-  Tag,
   BarChart3,
-  Inbox,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { clearLocalUserData, getOfflineQueue } from "@/lib/offline-queue";
@@ -46,7 +41,6 @@ export function TopHeader({
   appSubtitle = "Fixkosten & Variable Ausgaben",
   primaryColor = "#2563eb",
   customLogoPath = null,
-  inboxCount = 0,
 }: {
   userName: string;
   userEmail?: string;
@@ -56,10 +50,8 @@ export function TopHeader({
   appSubtitle?: string;
   primaryColor?: string;
   customLogoPath?: string | null;
-  inboxCount?: number;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const { confirm, confirmDialog } = useConfirm();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -102,13 +94,6 @@ export function TopHeader({
     router.refresh();
   }
 
-  const desktopNavItems = [
-    { href: "/", label: "Übersicht", icon: LayoutDashboard },
-    { href: "/transactions", label: "Umsätze", icon: ListOrdered },
-    { href: "/banking", label: "Konten", icon: Landmark },
-    { href: "/categories", label: "Kategorien", icon: Tag },
-  ];
-
   // Rückfrage neben dem Header rendern: Innerhalb seiner Stapelebene (z-30)
   // läge sie unter der unteren Navigation
   return (
@@ -131,57 +116,10 @@ export function TopHeader({
               {appName}
             </span>
           </Link>
-
-          {/* Desktop-Navigation direkt im Header, wenn Desktop-Breitbild aktiv ist */}
-          {(
-            <nav className="hidden lg:flex items-center gap-1 ml-6" aria-label="Hauptnavigation">
-              {desktopNavItems.map((item) => {
-                const active =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : item.href === "/transactions"
-                    ? pathname.startsWith("/transactions") ||
-                      pathname.startsWith("/recurring")
-                    : pathname.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "px-3 py-1.5 rounded-md text-sm transition",
-                      active
-                        ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium"
-                        : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                    )}
-                    aria-current={active ? "page" : undefined}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
         </div>
 
-        {/* Info-Link + Command-Bar + View-Toggle + Theme Toggle + Runder Profil-Button */}
+        {/* Suche, Hell/Dunkel und Profil; die Navigation steht in Seitenleiste bzw. unterer Leiste */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <Link
-            href="/inbox"
-            className="relative min-w-11 min-h-11 flex items-center justify-center rounded-md text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
-            aria-label={
-              inboxCount > 0
-                ? `Umsätze prüfen (${inboxCount} offen)`
-                : "Umsätze prüfen"
-            }
-            title="Neue Umsätze prüfen"
-          >
-            <Inbox className="w-4 h-4" aria-hidden="true" />
-            {inboxCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-brand text-white text-[10px] font-semibold leading-none flex items-center justify-center">
-                {inboxCount > 99 ? "99+" : inboxCount}
-              </span>
-            )}
-          </Link>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("toggle-command-bar"))}

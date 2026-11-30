@@ -46,14 +46,15 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
       await expect(page).toHaveURL("/", { timeout: 15000 });
       await expect(page.getByText("Budgets").first()).toBeVisible();
       await expect(
-        page.getByText("Fixkosten", { exact: true }).first()
+        // Nur sichtbare Treffer: Die Seitenleiste (am Handy versteckt) enthält auch „Fixkosten“
+        page.getByText("Fixkosten", { exact: true }).filter({ visible: true }).first()
       ).toBeVisible();
       await expect(
         page.getByText("Variable Ausgaben", { exact: true }).first()
       ).toBeVisible();
 
       // Schnellerfassung über den großen "+"-Button in der Bottom-Navigation öffnen
-      await page.click('button[aria-label="Schnellerfassung öffnen"]');
+      await page.click('button[aria-label="Buchung erfassen"]');
       await expect(
         page.getByText("Vorlagen", { exact: true })
       ).toBeVisible();
@@ -129,7 +130,7 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
 
     // Eigene Buchung mit eindeutigem Text über die Vorlage anlegen
     const description = `E2E Löschtest ${Date.now()}`;
-    await page.click('button[aria-label="Schnellerfassung öffnen"]');
+    await page.click('button[aria-label="Buchung erfassen"]');
     await page.click('button:has-text("Bäcker & Kaffee")');
     // Über das Label statt über den Platzhalter: prüft die Verknüpfung (htmlFor)
     await page.getByLabel("Beschreibung / Verwendungszweck").fill(description);
@@ -276,6 +277,18 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     const otherSession = await other.request.get("/api/auth/get-session").then((r) => r.json());
     expect(otherSession?.user?.email).toBe(email);
     await context.close();
+  });
+
+  test("9. Untere Leiste: „Mehr“ öffnet die übrigen Bereiche", async ({ page }) => {
+    await gotoReady(page, "/");
+    const bar = page.getByRole("navigation", { name: "Hauptnavigation" }).filter({ visible: true });
+    await expect(bar.getByRole("link", { name: "Übersicht" })).toHaveAttribute("aria-current", "page");
+    await bar.getByRole("button", { name: "Mehr" }).click();
+    const sheet = page.getByRole("dialog", { name: "Mehr" });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("link", { name: "Kategorien" }).click();
+    await expect(page).toHaveURL(/\/categories/);
+    await expect(sheet).toBeHidden();
   });
 
   test.describe("ohne Service Worker", () => {
