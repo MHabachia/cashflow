@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -11,7 +13,6 @@ import {
   KeyRound,
   Copy,
   Check,
-  Loader2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -158,26 +159,19 @@ export function TwoFactorCard({
       {/* Zustand: Idle */}
       {step === "idle" && !enabled && (
         <form onSubmit={handleStartEnable} className="flex flex-col sm:flex-row gap-2">
-          <input
+          <Input
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Aktuelles Passwort zur Bestätigung"
-            className="flex-1 px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+            aria-label="Aktuelles Passwort zur Bestätigung"
+            className="flex-1 w-auto px-3.5"
           />
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
-          >
-            {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <KeyRound className="w-4 h-4" />
-            )}
+          <Button type="submit" loading={loading} className="shrink-0">
+            {!loading && <KeyRound className="w-4 h-4" aria-hidden="true" />}
             <span>2FA jetzt einrichten</span>
-          </button>
+          </Button>
         </form>
       )}
 
@@ -186,16 +180,17 @@ export function TwoFactorCard({
           <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
             Dein Konto ist beim Login durch einen 6-stelligen TOTP-Code geschützt.
           </p>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setPassword("");
               setStep("disable");
             }}
-            className="px-3 py-1.5 rounded-xl bg-red-500/10 text-red-600 text-xs font-semibold hover:bg-red-500/20 shrink-0"
+            className="shrink-0 bg-red-500/10 text-red-600 hover:bg-red-500/20 hover:text-red-600 dark:text-red-400 dark:hover:bg-red-500/20 dark:hover:text-red-400"
           >
             2FA deaktivieren
-          </button>
+          </Button>
         </div>
       )}
 
@@ -236,7 +231,7 @@ export function TwoFactorCard({
                     <button
                       type="button"
                       onClick={copyAllBackupCodes}
-                      className="text-xs text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1"
+                      className="text-xs text-brand dark:text-brand-light font-semibold flex items-center gap-1"
                     >
                       {copiedCodes ? (
                         <Check className="w-3.5 h-3.5" />
@@ -273,29 +268,28 @@ export function TwoFactorCard({
             onSubmit={handleVerifyTotp}
             className="pt-3 border-t border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row gap-2"
           >
-            <input
+            <Input
               type="text"
               inputMode="numeric"
+              autoComplete="one-time-code"
               pattern="[0-9]{6}"
               maxLength={6}
               required
               value={verifyCode}
               onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, ""))}
               placeholder="6-stelligen Code aus der App eingeben"
-              className="flex-1 px-3.5 py-2 text-sm tabular-nums rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900"
+              aria-label="6-stelliger Code aus der Authenticator-App"
+              className="flex-1 w-auto px-3.5 tabular-nums bg-white dark:bg-zinc-900"
             />
-            <button
+            <Button
               type="submit"
-              disabled={loading || verifyCode.length !== 6}
-              className="px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+              loading={loading}
+              disabled={verifyCode.length !== 6}
+              className="font-bold"
             >
-              {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Check className="w-4 h-4" />
-              )}
+              {!loading && <Check className="w-4 h-4" aria-hidden="true" />}
               <span>Code bestätigen & aktivieren</span>
-            </button>
+            </Button>
           </form>
         </div>
       )}
@@ -306,28 +300,21 @@ export function TwoFactorCard({
           onSubmit={handleDisable}
           className="p-3.5 rounded-xl bg-red-500/5 border border-red-500/20 flex flex-col sm:flex-row gap-2"
         >
-          <input
+          <Input
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Passwort zum Deaktivieren eingeben"
-            className="flex-1 px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
+            aria-label="Passwort zum Deaktivieren der Zwei-Faktor-Authentifizierung"
+            className="flex-1 w-auto px-3.5 bg-white dark:bg-zinc-950"
           />
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
-          >
+          <Button type="submit" variant="danger" loading={loading}>
             Jetzt deaktivieren
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep("idle")}
-            className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-medium"
-          >
+          </Button>
+          <Button variant="secondary" onClick={() => setStep("idle")} className="px-3">
             Abbrechen
-          </button>
+          </Button>
         </form>
       )}
     </div>

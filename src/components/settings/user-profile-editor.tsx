@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
 import { useState, useRef, useId } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { useRouter } from "next/navigation";
@@ -182,22 +184,19 @@ export function UserProfileEditor({
               {role === "admin" ? "Administrator-Konto" : "Standard-Benutzer"}
             </p>
             <div className="flex items-center gap-2 mt-2">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 text-xs font-semibold"
-              >
+              <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
                 Profilbild hochladen
-              </button>
+              </Button>
               {avatarUrl && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={handleRemoveAvatar}
-                  className="px-2.5 py-1.5 rounded-xl text-red-600 hover:bg-red-500/10 text-xs font-medium flex items-center gap-1"
+                  className="px-2.5 gap-1 font-medium text-red-600 hover:text-red-600 hover:bg-red-500/10 dark:text-red-400 dark:hover:text-red-400 dark:hover:bg-red-500/10"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Entfernen</span>
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -238,51 +237,40 @@ export function UserProfileEditor({
         </div>
 
         {emailChanged && (
-          <div className="space-y-1.5">
-            <label
-              htmlFor="profile-current-password"
-              className="text-xs font-semibold text-zinc-700 dark:text-zinc-300"
-            >
-              Aktuelles Passwort (zur Bestätigung der neuen E-Mail-Adresse)
-            </label>
-            <input
-              id="profile-current-password"
+          <Field
+            label="Aktuelles Passwort (zur Bestätigung der neuen E-Mail-Adresse)"
+            id="profile-current-password"
+          >
+            <Input
               type="password"
               required
               autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+              className="px-3.5"
             />
-          </div>
+          </Field>
         )}
 
-        <button
-          type="submit"
-          disabled={savingProfile}
-          className="px-4 py-2.5 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5"
-        >
-          {savingProfile ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Check className="w-4 h-4" />
-          )}
+        <Button type="submit" loading={savingProfile} className="py-2.5">
+          {!savingProfile && <Check className="w-4 h-4" aria-hidden="true" />}
           <span>Benutzerdaten speichern</span>
-        </button>
+        </Button>
       </form>
 
       {/* 2. Aktive Geräte & Sitzungen (Open Canvas) */}
       <div className="space-y-3 pb-6 border-b border-zinc-200/80 dark:border-zinc-800">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-blue-600" />
+            <Smartphone className="w-5 h-5 text-brand" />
             <h2 className="font-bold text-base">
               Angemeldete Geräte ({sessions.length})
             </h2>
           </div>
           {sessions.length > 1 && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={async () => {
                 const res = await revokeOtherSessionsAction();
                 if (res.success) {
@@ -290,11 +278,11 @@ export function UserProfileEditor({
                   router.refresh();
                 }
               }}
-              className="px-3 py-1.5 rounded-xl bg-red-500/10 text-red-600 text-xs font-semibold flex items-center gap-1 hover:bg-red-500/20"
+              className="gap-1 bg-red-500/10 text-red-600 hover:bg-red-500/20 hover:text-red-600 dark:text-red-400 dark:hover:bg-red-500/20 dark:hover:text-red-400"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Andere Geräte abmelden</span>
-            </button>
+            </Button>
           )}
         </div>
 

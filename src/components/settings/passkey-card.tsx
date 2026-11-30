@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { useRouter } from "next/navigation";
@@ -9,7 +11,6 @@ import {
   Fingerprint,
   Plus,
   Trash2,
-  Loader2,
   Smartphone,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -96,7 +97,7 @@ export function PasskeyCard({
   return (
     <div className="space-y-4 pb-6 border-b border-zinc-200/80 dark:border-zinc-800">
       <div className="flex items-start gap-2.5">
-        <Fingerprint className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+        <Fingerprint className="w-5 h-5 text-brand shrink-0 mt-0.5" />
         <div>
           <h2 className="font-bold text-base">
             Passkeys (Face ID / Touch ID / Windows Hello)
@@ -109,25 +110,18 @@ export function PasskeyCard({
       </div>
 
       <form onSubmit={handleAddPasskey} className="flex flex-col sm:flex-row gap-2">
-        <input
+        <Input
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Gerätename (z. B. iPhone, MacBook, Android)"
-          className="flex-1 px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+          aria-label="Gerätename für den neuen Passkey"
+          className="flex-1 w-auto px-3.5"
         />
-        <button
-          type="submit"
-          disabled={adding}
-          className="px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0"
-        >
-          {adding ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Plus className="w-4 h-4" />
-          )}
+        <Button type="submit" loading={adding} className="shrink-0">
+          {!adding && <Plus className="w-4 h-4" aria-hidden="true" />}
           <span>Passkey hinzufügen</span>
-        </button>
+        </Button>
       </form>
 
       {passkeys.length > 0 && (
