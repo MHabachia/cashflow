@@ -84,7 +84,7 @@ export function MultiMonthForecastSection({
                   <div className="flex items-center justify-end gap-2">
                     <span
                       aria-hidden="true"
-                      className={cn("h-2 rounded-full", m.endBalanceCents < 0 ? "bg-red-500" : "bg-blue-500")}
+                      className={cn("h-2 rounded-full", m.endBalanceCents < 0 ? "bg-red-500" : "bg-brand")}
                       style={{ width: `${Math.max(4, Math.round((Math.abs(m.endBalanceCents) / maxAbs) * 96))}px` }}
                     />
                     <Amount cents={m.endBalanceCents} tone={m.endBalanceCents < 0 ? "negative" : "neutral"} />

@@ -7,7 +7,6 @@ import Link from "next/link";
 import {
   Download,
   Upload,
-  Loader2,
   Landmark,
   ShieldCheck,
   CheckCircle2,
@@ -25,6 +24,7 @@ import {
 } from "@/actions/transaction-actions";
 import { DuplicateFinderModal } from "./duplicate-finder-modal";
 import { toast } from "sonner";
+import { Button, buttonClasses } from "@/components/ui/button";
 
 export function ToolsHubView({
   isAdmin = false,
@@ -171,19 +171,14 @@ export function ToolsHubView({
               z. B. doppelt erfasst oder zusätzlich importiert.
             </p>
           </div>
-          <button
-            type="button"
+          <Button
             onClick={handleCheckDuplicates}
-            disabled={checkingDuplicates}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand text-white hover:opacity-90 font-bold text-xs flex items-center justify-center gap-2 transition shrink-0 cursor-pointer disabled:opacity-50"
+            loading={checkingDuplicates}
+            className="w-full sm:w-auto py-2.5 gap-2 font-bold shrink-0"
           >
-            {checkingDuplicates ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Copy className="w-4 h-4" />
-            )}
+            {!checkingDuplicates && <Copy className="w-4 h-4" aria-hidden="true" />}
             <span>Auf Duplikate prüfen</span>
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -261,7 +256,7 @@ export function ToolsHubView({
               </div>
               <Link
                 href="/reports"
-                className="w-full px-4 py-2.5 rounded-xl bg-brand text-white hover:opacity-90 font-bold text-xs flex items-center justify-center gap-2 transition"
+                className={buttonClasses({ className: "w-full py-2.5 gap-2 font-bold" })}
               >
                 <BarChart3 className="w-4 h-4" />
                 <span>Jahresreport öffnen</span>
@@ -285,7 +280,7 @@ export function ToolsHubView({
               <a
                 href="/api/backup"
                 download
-                className="w-full px-4 py-2.5 rounded-xl bg-brand text-white hover:opacity-90 font-bold text-xs flex items-center justify-center gap-2 transition"
+                className={buttonClasses({ className: "w-full py-2.5 gap-2 font-bold" })}
               >
                 <Download className="w-4 h-4" />
                 <span>Datenbank-Backup sichern</span>
@@ -315,19 +310,15 @@ export function ToolsHubView({
                   className="hidden"
                   id="restore-sqlite-file"
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={isRestoring}
-                  className="w-full px-4 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                  loading={isRestoring}
+                  className="w-full py-2.5 gap-2 font-bold"
                 >
-                  {isRestoring ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Upload className="w-4 h-4" />
-                  )}
+                  {!isRestoring && <Upload className="w-4 h-4" aria-hidden="true" />}
                   <span>.sqlite Backup einspielen</span>
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -353,7 +344,7 @@ export function ToolsHubView({
           <a
             href="/api/csv/export"
             download
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand text-white hover:opacity-90 font-bold text-xs flex items-center justify-center gap-2 transition shrink-0"
+            className={buttonClasses({ className: "w-full sm:w-auto py-2.5 gap-2 font-bold shrink-0" })}
           >
             <Download className="w-4 h-4" />
             <span>CSV herunterladen</span>

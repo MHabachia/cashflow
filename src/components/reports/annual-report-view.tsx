@@ -187,7 +187,7 @@ export function AnnualReportView({
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <Calendar className="w-4 h-4 text-brand dark:text-brand-light" />
               <span>12-Monats-Entwicklung {data.year}</span>
             </h2>
             <p className="text-xs text-zinc-400">

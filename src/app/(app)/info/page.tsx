@@ -205,7 +205,7 @@ export default async function InfoPage() {
 
         <div className="grid grid-cols-3 gap-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 text-center">
           <div className="p-2.5 rounded-xl bg-zinc-50/70 dark:bg-zinc-900/60">
-            <Database className="w-4 h-4 text-blue-600 mx-auto mb-1" />
+            <Database className="w-4 h-4 text-brand mx-auto mb-1" />
             <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200">SQLite WAL</p>
             <p className="text-xs text-zinc-400">/data/app.db</p>
           </div>
@@ -226,7 +226,7 @@ export default async function InfoPage() {
       <div className="space-y-4 pb-6 border-b border-zinc-200/80 dark:border-zinc-800">
         <div className="flex items-center justify-between pb-1">
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-blue-600" />
+            <Layers className="w-4 h-4 text-brand" />
             <h2 className="font-semibold text-base text-zinc-900 dark:text-zinc-100">
               Techstack & Architektur
             </h2>
@@ -241,7 +241,7 @@ export default async function InfoPage() {
               className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="text-xs font-bold text-blue-600 dark:text-blue-400 w-24 shrink-0">
+                <span className="text-xs font-bold text-brand dark:text-brand-light w-24 shrink-0">
                   {item.category}
                 </span>
                 <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
