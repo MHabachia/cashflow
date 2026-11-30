@@ -139,7 +139,8 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     await expect(page.getByRole("dialog", { name: "Buchung erfassen" })).toBeHidden({ timeout: 10000 });
 
     await gotoReady(page, "/transactions");
-    const text = page.getByText(description, { exact: true });
+    // Nur sichtbare Treffer: Die Desktop-Tabelle (am Handy versteckt) steht auch im DOM
+    const text = page.getByText(description, { exact: true }).filter({ visible: true }).first();
     await expect(text).toBeVisible();
     // Jede Zeile hat einen eigenen „Löschen“-Button (auf dem Handy erst nach „Aktionen anzeigen“ sichtbar);
     // „Aktionen anzeigen“ selbst verschwindet nach dem Klick und taugt nicht zum Abgrenzen der Zeile
@@ -151,7 +152,7 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     await expect(text).toBeHidden({ timeout: 3000 });
 
     await page.getByRole("button", { name: "Rückgängig" }).click();
-    await expect(page.getByText(description, { exact: true })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText(description, { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 3000 });
   });
 
   test("4. Suche und Monatsfilter der Umsatzliste laufen über die Adresse und den Server", async ({ page }) => {

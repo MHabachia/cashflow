@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef, useEffect, useTransition } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Panel } from "@/components/ui/panel";
 import { Field, Input, Select } from "@/components/ui/field";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -26,11 +27,9 @@ import { BANK_TRANSACTION_DELETE_ERROR } from "@/lib/transaction-messages";
 import {
   formatCents,
   formatDateDE,
-  PAYMENT_METHOD_LABELS,
   todayISO,
   shiftedLocalISODate,
 } from "@/lib/format";
-import { CategoryIcon } from "@/components/ui/category-icon";
 import {
   QuickAddModal,
   type CategoryItem,
@@ -51,7 +50,6 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Filter,
   ListFilter,
   Repeat,
   Image as ImageIcon,
@@ -60,9 +58,6 @@ import {
   ChevronDown,
   FileText,
   FileSpreadsheet,
-  Landmark,
-  CreditCard,
-  Calendar,
   GitFork,
   Bookmark,
   X,
@@ -611,111 +606,119 @@ export function TransactionsView({
   }, [importDropdownOpen]);
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12">
+    <div className="space-y-4 max-w-5xl mx-auto pb-12">
       <TransactionsSubnav active="transactions" />
 
-      {/* Kopfzeile + Zusammenfassung */}
-      <div className="pb-4 border-b border-zinc-200/80 dark:border-zinc-800 space-y-4">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h1 className="text-base font-semibold">Umsätze</h1>
-            <p className="text-xs text-zinc-500">
-              {summary.count} Buchungen im gewählten Zeitraum
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Separater Import-Dropdown: PDF oder CSV */}
-            <div className="relative" ref={dropdownRef}>
-              <Button
-                variant="secondary"
-                onClick={() => setImportDropdownOpen((prev) => !prev)}
-                aria-expanded={importDropdownOpen}
-                title="Kontoauszug oder CSV importieren"
-              >
-                <Upload className="w-3.5 h-3.5 text-brand dark:text-brand-light" />
-                <span className="hidden sm:inline">Import</span>
-                <ChevronDown className="w-3 h-3 text-zinc-400" />
-              </Button>
-
-              {importDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl p-1.5 z-50 text-xs duration-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setImportDropdownOpen(false);
-                      setStatementImportFormat("pdf");
-                      setStatementImportModalOpen(true);
-                    }}
-                    className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-start gap-2.5 transition cursor-pointer"
-                  >
-                    <FileText className="w-4 h-4 text-rose-500 mt-0.5 shrink-0" />
-                    <div>
-                      <div className="font-semibold text-zinc-900 dark:text-zinc-100">
-                        PDF-Kontoauszug
-                      </div>
-                      <div className="text-xs text-zinc-500">
-                        Advanzia, Bank-Monatsabrechnung
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setImportDropdownOpen(false);
-                      setStatementImportFormat("csv");
-                      setStatementImportModalOpen(true);
-                    }}
-                    className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-start gap-2.5 transition cursor-pointer"
-                  >
-                    <FileSpreadsheet className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
-                    <div>
-                      <div className="font-semibold text-zinc-900 dark:text-zinc-100">
-                        CSV / CAMT (XML)
-                      </div>
-                      <div className="text-xs text-zinc-500">
-                        Excel, Bank-Export, CAMT.053
-                      </div>
-                    </div>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <a
-              href="/api/csv/export"
-              download
-              className={buttonClasses({ variant: "secondary" })}
-              title="Als CSV exportieren"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">CSV Export</span>
-            </a>
-            <Button onClick={() => window.dispatchEvent(new CustomEvent("open-quick-add"))}>
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Neu</span>
-            </Button>
-          </div>
+      {/* Kopfzeile + Aktionen */}
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-base font-semibold">Umsätze</h1>
+          <p className="text-xs text-zinc-500">
+            {summary.count} {summary.count === 1 ? "Buchung" : "Buchungen"}
+          </p>
         </div>
+        <div className="flex items-center gap-2">
+          {/* Separater Import-Dropdown: PDF oder CSV */}
+          <div className="relative" ref={dropdownRef}>
+            <Button
+              variant="secondary"
+              onClick={() => setImportDropdownOpen((prev) => !prev)}
+              aria-expanded={importDropdownOpen}
+              title="Kontoauszug oder CSV importieren"
+            >
+              <Upload className="w-3.5 h-3.5 text-brand dark:text-brand-light" />
+              <span className="hidden sm:inline">Import</span>
+              <ChevronDown className="w-3 h-3 text-zinc-400" />
+            </Button>
 
-        <dl className="grid grid-cols-3 gap-4">
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">Variabel</dt>
-            <dd className="mt-1 text-base font-medium tabular-nums">{formatCents(summary.variableExpenses)}</dd>
+            {importDropdownOpen && (
+              <div className="absolute right-0 mt-2 w-56 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl p-1.5 z-50 text-xs duration-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportDropdownOpen(false);
+                    setStatementImportFormat("pdf");
+                    setStatementImportModalOpen(true);
+                  }}
+                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-start gap-2.5 transition cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 text-rose-500 mt-0.5 shrink-0" />
+                  <div>
+                    <div className="font-semibold text-zinc-900 dark:text-zinc-100">
+                      PDF-Kontoauszug
+                    </div>
+                    <div className="text-xs text-zinc-500">
+                      Advanzia, Bank-Monatsabrechnung
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportDropdownOpen(false);
+                    setStatementImportFormat("csv");
+                    setStatementImportModalOpen(true);
+                  }}
+                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-start gap-2.5 transition cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                  <div>
+                    <div className="font-semibold text-zinc-900 dark:text-zinc-100">
+                      CSV / CAMT (XML)
+                    </div>
+                    <div className="text-xs text-zinc-500">
+                      Excel, Bank-Export, CAMT.053
+                    </div>
+                  </div>
+                </button>
+              </div>
+            )}
           </div>
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">Fixkosten</dt>
-            <dd className="mt-1 text-base font-medium tabular-nums">{formatCents(summary.fixedExpenses)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">Ausgaben gesamt</dt>
-            <dd className="mt-1 text-base font-medium tabular-nums">{formatCents(summary.totalExpenses)}</dd>
-          </div>
-        </dl>
+
+          <a
+            href="/api/csv/export"
+            download
+            className={buttonClasses({ variant: "secondary" })}
+            title="Als CSV exportieren"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">CSV Export</span>
+          </a>
+          <Button onClick={() => window.dispatchEvent(new CustomEvent("open-quick-add"))}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Neu</span>
+          </Button>
+        </div>
       </div>
 
+      {/* Kennzahlen-Leiste */}
+      <dl
+        aria-label="Summen des Zeitraums"
+        className="grid grid-cols-3 rounded-md border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+      >
+        <div className="border-r border-zinc-100 px-3 py-2.5 dark:border-zinc-800 sm:px-4 sm:py-3">
+          <dt className="text-xs text-zinc-500 dark:text-zinc-400">Variabel</dt>
+          <dd className="mt-0.5 text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100 sm:text-xl">
+            {formatCents(summary.variableExpenses)}
+          </dd>
+        </div>
+        <div className="border-r border-zinc-100 px-3 py-2.5 dark:border-zinc-800 sm:px-4 sm:py-3">
+          <dt className="text-xs text-zinc-500 dark:text-zinc-400">Fixkosten</dt>
+          <dd className="mt-0.5 text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100 sm:text-xl">
+            {formatCents(summary.fixedExpenses)}
+          </dd>
+        </div>
+        <div className="px-3 py-2.5 sm:px-4 sm:py-3">
+          <dt className="text-xs text-zinc-500 dark:text-zinc-400">Ausgaben gesamt</dt>
+          <dd className="mt-0.5 text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100 sm:text-xl">
+            {formatCents(summary.totalExpenses)}
+          </dd>
+        </div>
+      </dl>
+
       {/* Suche & Filter */}
-      <div className="space-y-3 pb-4 border-b border-zinc-200/80 dark:border-zinc-800">
+      <div className="space-y-3">
         {(savedFilters.length > 0 || (currentQuery && !currentIsSaved)) && (
           <div role="group" aria-label="Gespeicherte Ansichten" className="flex flex-wrap items-center gap-2">
             {savedFilters.map((view) => (
@@ -897,10 +900,11 @@ export function TransactionsView({
                   }
                 }}
                 defaultValue=""
+                aria-label="Kategorie für ausgewählte Buchungen zuweisen"
                 className="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 outline-none cursor-pointer focus:ring-2 focus:ring-brand shrink-0"
               >
                 <option value="" disabled>
-                  📁 Kategorie zuweisen...
+                  Kategorie zuweisen…
                 </option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -957,109 +961,292 @@ export function TransactionsView({
         )
       )}
 
-      {/* Eintragsliste mit Wischgeste (Swipe-to-Action) & Aktionsbuttons */}
-      <div className="overflow-hidden">
+      {/* Buchungsliste: Liste auf dem Handy, Tabelle ab Tablet */}
+      <Panel title="Buchungen" flush>
         {filteredTransactions.length === 0 ? (
           <div className="p-8 text-center">
-            <Filter className="w-8 h-8 text-zinc-400 mx-auto mb-2" />
-            <p className="text-sm font-medium">Keine Einträge gefunden</p>
+            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Keine Buchungen gefunden</p>
             <p className="text-xs text-zinc-500 mt-1">
-              Tippe unten auf den großen „+“-Button, um eine neue Ausgabe
-              einzutragen.
+              Erfasse eine neue Buchung über „+“ oder passe die Filter an.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
-            {groupedTransactions.map((group) => (
-              <div
-                key={group.date}
-                className="divide-y divide-zinc-100 dark:divide-zinc-800/60"
-              >
-                {/* Tages-Header mit Netto-Tagesbilanz */}
-                <div className="bg-zinc-50/85 dark:bg-zinc-950/85 px-4 py-1.5 flex items-center justify-between text-xs font-semibold text-zinc-500 border-b border-zinc-100 dark:border-zinc-800/80">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="w-3 h-3 text-zinc-400" />
-                    {formatDateGroupHeader(group.date)}
-                  </span>
-                  <span
-                    className={cn(
-                      "font-bold",
-                      group.netCents >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-zinc-600 dark:text-zinc-400"
-                    )}
-                  >
-                    {group.netCents >= 0 ? "+" : ""}
-                    {formatCents(group.netCents)}
-                  </span>
-                </div>
-
-                {group.items.map((tx) => {
-                  const cat = catMap[tx.categoryId];
-                  const isSwiped = swipedId === tx.id;
-
-                  return (
-                    <div
-                      key={tx.id}
-                      onTouchStart={(e) => {
-                        touchStartX.current = e.touches[0]?.clientX ?? null;
-                      }}
-                      onTouchEnd={(e) => {
-                        if (touchStartX.current === null) return;
-                        const endX = e.changedTouches[0]?.clientX ?? 0;
-                        const diff = touchStartX.current - endX;
-                        if (diff > 45) {
-                          setSwipedId(tx.id);
-                        } else if (diff < -30) {
-                          setSwipedId(null);
-                        }
-                        touchStartX.current = null;
-                      }}
-                      className="p-3.5 flex items-center justify-between gap-3 hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition"
+          <>
+            {/* Handy: kompakte Liste gruppiert nach Tag mit Wischgeste */}
+            <div className="divide-y divide-zinc-200 dark:divide-zinc-800 sm:hidden">
+              {groupedTransactions.map((group) => (
+                <div
+                  key={group.date}
+                  className="divide-y divide-zinc-100 dark:divide-zinc-800/60"
+                >
+                  <div className="bg-zinc-50/85 dark:bg-zinc-950/85 px-4 py-1.5 flex items-center justify-between text-xs font-medium text-zinc-500 border-b border-zinc-100 dark:border-zinc-800/80">
+                    <span>{formatDateGroupHeader(group.date)}</span>
+                    <span
+                      className={cn(
+                        "font-semibold tabular-nums",
+                        group.netCents >= 0
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-zinc-600 dark:text-zinc-400"
+                      )}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <input
-                          type="checkbox"
-                          checked={selectedTxIds.has(tx.id)}
-                          onChange={() => toggleSelectTx(tx.id)}
-                          className="accent-brand w-4 h-4 rounded border-zinc-300 text-brand focus:ring-brand cursor-pointer shrink-0"
-                          title="Auswählen für Massen-Aktionen"
-                        />
-                        <div className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-500 dark:text-zinc-400 shrink-0">
-                          <CategoryIcon
-                            name={cat?.icon || "ShoppingCart"}
-                            className="w-4 h-4"
+                      {group.netCents >= 0 ? "+" : "−"}
+                      {formatCents(Math.abs(group.netCents))}
+                    </span>
+                  </div>
+
+                  {group.items.map((tx) => {
+                    const cat = catMap[tx.categoryId];
+                    const isSwiped = swipedId === tx.id;
+
+                    return (
+                      <div
+                        key={tx.id}
+                        onTouchStart={(e) => {
+                          touchStartX.current = e.touches[0]?.clientX ?? null;
+                        }}
+                        onTouchEnd={(e) => {
+                          if (touchStartX.current === null) return;
+                          const endX = e.changedTouches[0]?.clientX ?? 0;
+                          const diff = touchStartX.current - endX;
+                          if (diff > 45) {
+                            setSwipedId(tx.id);
+                          } else if (diff < -30) {
+                            setSwipedId(null);
+                          }
+                          touchStartX.current = null;
+                        }}
+                        className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={selectedTxIds.has(tx.id)}
+                            onChange={() => toggleSelectTx(tx.id)}
+                            aria-label={`${tx.description} auswählen`}
+                            className="accent-brand w-4 h-4 rounded border-zinc-300 text-brand focus:ring-brand cursor-pointer shrink-0"
+                            title="Auswählen für Massen-Aktionen"
                           />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="text-sm text-zinc-900 dark:text-zinc-100 truncate">
-                              {tx.description}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                {tx.description}
+                              </p>
+                              {tx.costType === "transfer" && (
+                                <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 shrink-0">
+                                  Umbuchung
+                                </span>
+                              )}
+                              {tx.receiptPath && (
+                                <a
+                                  href={`/api/receipts/${tx.receiptPath}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-medium shrink-0"
+                                  title="Belegfoto öffnen"
+                                >
+                                  <ImageIcon className="w-3 h-3" />
+                                  <span>Beleg</span>
+                                </a>
+                              )}
+                              {tx.isSplit && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSplitTxModal(tx)}
+                                  className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors shrink-0"
+                                  title="Split-Buchung bearbeiten"
+                                >
+                                  <GitFork className="w-3 h-3" />
+                                  <span>Split</span>
+                                </button>
+                              )}
+                            </div>
+                            <p className="text-xs text-zinc-500 truncate mt-0.5">
+                              {formatDateDE(tx.date)} · {cat?.name || "Ohne Kategorie"}
+                              {tx.costType === "fixed" ? " · Fixkosten" : ""}
+                              {tx.bankAccountName ? ` · ${tx.bankAccountName}` : ""}
                             </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={cn(
+                              "font-medium text-sm tabular-nums",
+                              tx.type === "income"
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-zinc-900 dark:text-zinc-100"
+                            )}
+                          >
+                            {tx.type === "income" ? "+" : "−"}
+                            {formatCents(tx.amountCents)}
+                          </span>
+
+                          <div
+                            className={cn(
+                              "flex items-center gap-1",
+                              isSwiped ? "flex" : "hidden"
+                            )}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleOpenRuleModal(tx)}
+                              className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
+                              title="Regel für diesen Händler erstellen"
+                              aria-label={`Regel für ${tx.description} erstellen`}
+                            >
+                              <ListFilter className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                            {tx.costType !== "fixed" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRecurringPrefill({
+                                    transactionId: tx.id,
+                                    name: tx.merchant || tx.description,
+                                    amountCents: tx.amountCents,
+                                    type: tx.type,
+                                    categoryId: tx.categoryId,
+                                    date: tx.date,
+                                  })
+                                }
+                                className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                title="Als Fixkosten anlegen"
+                                aria-label={`${tx.description} als Fixkosten anlegen`}
+                              >
+                                <Repeat className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setSplitTxModal(tx)}
+                              className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                              title={
+                                tx.isSplit
+                                  ? "Split-Buchung bearbeiten"
+                                  : "Buchung aufteilen"
+                              }
+                              aria-label={`${tx.description} aufteilen`}
+                            >
+                              <GitFork className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditingTx({
+                                  id: tx.id,
+                                  categoryId: tx.categoryId,
+                                  type: tx.type,
+                                  costType: tx.costType,
+                                  amountCents: tx.amountCents,
+                                  date: tx.date,
+                                  description: tx.description,
+                                  merchant: tx.merchant,
+                                  paymentMethod: tx.paymentMethod,
+                                  receiptPath: tx.receiptPath,
+                                })
+                              }
+                              className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                              title="Bearbeiten"
+                              aria-label={`${tx.description} bearbeiten`}
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(tx.id)}
+                              className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10"
+                              title="Löschen"
+                              aria-label={`${tx.description} löschen`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          {!isSwiped && (
+                            <button
+                              type="button"
+                              onClick={() => setSwipedId(tx.id)}
+                              className="p-1.5 text-zinc-400"
+                              aria-label="Aktionen anzeigen"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+
+            {/* Ab Tablet: Tabelle */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-zinc-500 dark:text-zinc-400 border-b border-zinc-100 dark:border-zinc-800">
+                    <th scope="col" className="w-10 pl-4 pr-2 py-2 font-medium">
+                      <span className="sr-only">Auswahl</span>
+                    </th>
+                    <th scope="col" className="px-3 py-2 font-medium">Datum</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Beschreibung</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Kategorie</th>
+                    {bankAccounts.length > 0 && (
+                      <th scope="col" className="px-3 py-2 font-medium">Konto</th>
+                    )}
+                    <th scope="col" className="px-3 py-2 text-right font-medium">Betrag</th>
+                    <th scope="col" className="pr-4 pl-2 py-2 text-right font-medium">
+                      <span className="sr-only">Aktionen</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {filteredTransactions.map((tx) => {
+                    const cat = catMap[tx.categoryId];
+                    return (
+                      <tr key={tx.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition">
+                        <td className="pl-4 pr-2 py-2.5">
+                          <input
+                            type="checkbox"
+                            checked={selectedTxIds.has(tx.id)}
+                            onChange={() => toggleSelectTx(tx.id)}
+                            aria-label={`${tx.description} auswählen`}
+                            className="accent-brand w-4 h-4 rounded border-zinc-300 text-brand focus:ring-brand cursor-pointer"
+                          />
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-zinc-500 tabular-nums dark:text-zinc-400">
+                          {formatDateDE(tx.date)}
+                        </td>
+                        <td className="px-3 py-2.5 font-medium text-zinc-900 dark:text-zinc-100">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span>{tx.description}</span>
                             {tx.costType === "transfer" && (
-                              <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 shrink-0">
+                              <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-normal">
                                 Umbuchung
                               </span>
                             )}
-
+                            {tx.costType === "fixed" && (
+                              <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-normal">
+                                Fixkosten
+                              </span>
+                            )}
                             {tx.receiptPath && (
                               <a
                                 href={`/api/receipts/${tx.receiptPath}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-medium shrink-0"
+                                className="inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-normal"
                                 title="Belegfoto öffnen"
                               >
                                 <ImageIcon className="w-3 h-3" />
                                 <span>Beleg</span>
                               </a>
                             )}
-
                             {tx.isSplit && (
                               <button
                                 type="button"
                                 onClick={() => setSplitTxModal(tx)}
-                                className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-purple-500/20 transition-colors shrink-0"
+                                className="inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700"
                                 title="Split-Buchung bearbeiten"
                               >
                                 <GitFork className="w-3 h-3" />
@@ -1067,18 +1254,18 @@ export function TransactionsView({
                               </button>
                             )}
                           </div>
-                          <p className="text-xs text-zinc-500 truncate mt-0.5">
-                            {formatDateDE(tx.date)} · {cat?.name || "Ohne Kategorie"}
-                            {tx.costType === "fixed" ? " · Fixkosten" : ""}
-                            {tx.bankAccountName ? ` · ${tx.bankAccountName}` : ""}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-zinc-500 dark:text-zinc-400">
+                          {cat?.name || "Ohne Kategorie"}
+                        </td>
+                        {bankAccounts.length > 0 && (
+                          <td className="whitespace-nowrap px-3 py-2.5 text-zinc-500 dark:text-zinc-400">
+                            {tx.bankAccountName || "Manuell"}
+                          </td>
+                        )}
+                        <td
                           className={cn(
-                            "font-medium text-sm tabular-nums",
+                            "whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums",
                             tx.type === "income"
                               ? "text-emerald-600 dark:text-emerald-400"
                               : "text-zinc-900 dark:text-zinc-100"
@@ -1086,110 +1273,89 @@ export function TransactionsView({
                         >
                           {tx.type === "income" ? "+" : "−"}
                           {formatCents(tx.amountCents)}
-                        </span>
-
-                        <div
-                          className={cn(
-                            "flex items-center gap-1",
-                            isSwiped ? "flex" : "hidden sm:flex"
-                          )}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => handleOpenRuleModal(tx)}
-                            className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
-                            title="Regel für diesen Händler erstellen"
-                            aria-label={`Regel für ${tx.description} erstellen`}
-                          >
-                            <ListFilter className="w-4 h-4" aria-hidden="true" />
-                          </button>
-                          {tx.costType !== "fixed" && (
+                        </td>
+                        <td className="whitespace-nowrap pr-4 pl-2 py-2.5 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenRuleModal(tx)}
+                              className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
+                              title="Regel für diesen Händler erstellen"
+                              aria-label={`Regel für ${tx.description} erstellen`}
+                            >
+                              <ListFilter className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                            {tx.costType !== "fixed" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRecurringPrefill({
+                                    transactionId: tx.id,
+                                    name: tx.merchant || tx.description,
+                                    amountCents: tx.amountCents,
+                                    type: tx.type,
+                                    categoryId: tx.categoryId,
+                                    date: tx.date,
+                                  })
+                                }
+                                className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
+                                title="Als Fixkosten anlegen"
+                                aria-label={`${tx.description} als Fixkosten anlegen`}
+                              >
+                                <Repeat className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setSplitTxModal(tx)}
+                              className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
+                              title={tx.isSplit ? "Split-Buchung bearbeiten" : "Buchung aufteilen"}
+                              aria-label={`${tx.description} aufteilen`}
+                            >
+                              <GitFork className="w-4 h-4" aria-hidden="true" />
+                            </button>
                             <button
                               type="button"
                               onClick={() =>
-                                setRecurringPrefill({
-                                  transactionId: tx.id,
-                                  name: tx.merchant || tx.description,
-                                  amountCents: tx.amountCents,
-                                  type: tx.type,
+                                setEditingTx({
+                                  id: tx.id,
                                   categoryId: tx.categoryId,
+                                  type: tx.type,
+                                  costType: tx.costType,
+                                  amountCents: tx.amountCents,
                                   date: tx.date,
+                                  description: tx.description,
+                                  merchant: tx.merchant,
+                                  paymentMethod: tx.paymentMethod,
+                                  receiptPath: tx.receiptPath,
                                 })
                               }
-                              className="p-1.5 rounded-lg text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50"
-                              title="Als Fixkosten / Dauerauftrag anlegen"
+                              className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
+                              title="Bearbeiten"
+                              aria-label={`${tx.description} bearbeiten`}
                             >
-                              <Repeat className="w-4 h-4" />
+                              <Pencil className="w-4 h-4" aria-hidden="true" />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setSplitTxModal(tx)}
-                            className={cn(
-                              "p-1.5 rounded-lg transition-colors",
-                              tx.isSplit
-                                ? "text-zinc-900 dark:text-zinc-100 bg-purple-50 dark:bg-purple-950/40"
-                                : "text-zinc-500 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40"
-                            )}
-                            title={
-                              tx.isSplit
-                                ? "Split-Buchung bearbeiten"
-                                : "Buchung aufteilen (Split)"
-                            }
-                          >
-                            <GitFork className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEditingTx({
-                                id: tx.id,
-                                categoryId: tx.categoryId,
-                                type: tx.type,
-                                costType: tx.costType,
-                                amountCents: tx.amountCents,
-                                date: tx.date,
-                                description: tx.description,
-                                merchant: tx.merchant,
-                                paymentMethod: tx.paymentMethod,
-                                receiptPath: tx.receiptPath,
-                              })
-                            }
-                            className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                            title="Bearbeiten"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(tx.id)}
-                            className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10"
-                            title="Löschen"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        {/* Auf Mobile kleiner Edit/Swipe-Trigger falls nicht gewischt */}
-                        {!isSwiped && (
-                          <button
-                            type="button"
-                            onClick={() => setSwipedId(tx.id)}
-                            className="sm:hidden p-1.5 text-zinc-400"
-                            aria-label="Aktionen anzeigen"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(tx.id)}
+                              className="p-1.5 rounded-md text-red-600 hover:bg-red-500/10"
+                              title="Löschen"
+                              aria-label={`${tx.description} löschen`}
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
             {cursor && (
-              <div className="pt-4 pb-2 flex flex-col items-center gap-2">
+              <div className="border-t border-zinc-100 dark:border-zinc-800 p-4 flex flex-col items-center gap-2">
                 <p className="text-xs text-zinc-500">
                   Zeige {loadedRows.length} von {summary.count} Buchungen
                 </p>
@@ -1203,9 +1369,9 @@ export function TransactionsView({
                 </Button>
               </div>
             )}
-          </div>
+          </>
         )}
-      </div>
+      </Panel>
 
       {/* Bearbeiten-Modal */}
       <QuickAddModal
