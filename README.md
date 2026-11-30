@@ -33,9 +33,9 @@ Selbst gehostete Web-App (PWA) für Fixkosten, Einnahmen, Ausgaben und Konten.
 **Planung und Auswertung**
 - Fixkosten und Einnahmen mit Intervall, Fixkosten-Kalender und Erkennung von Abos.
 - Kündigungsfristen für Abos und Verträge (Laufzeitende, Frist, automatische Verlängerung) mit Hinweis auf dem Dashboard und Push-Erinnerung 30 Tage vorher.
-- Monatsbudgets mit Warnung bei 80 % und 100 %, optional mit Übertrag von Rest oder Überziehung in den Folgemonat; Sparziele mit Zeitplan.
+- Monatsbudgets mit Warnung bei 80 % und 100 %, optional mit Übertrag von Rest oder Überziehung in den Folgemonat; Sparziele mit Zeitplan unter Konten.
 - Umsatzliste mit Suche und Filtern; häufige Filter lassen sich als Ansicht speichern.
-- Dashboard mit Prognose zum Monatsende, Nettovermögen und Monatsabschluss; Prognose über 3, 6 oder 12 Monate unter Berichte.
+- Dashboard mit Kennzahlen, offenen Prüfungen, Budgets, letzten Buchungen und Konten; 12-Monats-Verlauf und Prognose über 3, 6 oder 12 Monate unter Berichte.
 - Jahresbericht und CSV-Export (Buchungen oder Summen je Kategorie).
 - Regeln, die Buchungen automatisch kategorisieren.
 
@@ -54,7 +54,7 @@ Selbst gehostete Web-App (PWA) für Fixkosten, Einnahmen, Ausgaben und Konten.
   <br /><br />
   <img src="public/screenshots/annual-report.png" alt="Jahresbericht" width="560" />
   <br /><br />
-  <img src="public/screenshots/forecast.png" alt="Prognose zum Monatsende und Nettovermögen" width="560" />
+  <img src="public/screenshots/forecast.png" alt="Prognose über mehrere Monate" width="560" />
   <br /><br />
   <img src="public/screenshots/dashboard.png" alt="Dashboard" width="220" />
   <img src="public/screenshots/quick-add.png" alt="Schnellerfassung" width="220" />
@@ -101,7 +101,7 @@ Ausführlich, mit empfohlenen Schlüsseln (`TOKEN_ENCRYPTION_KEY`, `BACKUP_ENCRY
 
 - **Umsätze prüfen (`/inbox`):** Umsätze aus Bank-Sync und Import landen zur Bestätigung in einer Prüfliste. Kategorie korrigieren, bestätigen und auf Wunsch eine Regel für den Händler anlegen. Am Handy bestätigt Wischen nach rechts, nach links öffnet die Kategorie.
 - **Abo-Erkennung:** Auf der Fixkosten-Seite schlägt die App regelmäßige Abbuchungen als Fixkosten vor und meldet Preiserhöhungen.
-- **Prognose und Nettovermögen:** Voraussichtlicher Kontostand zum Monatsende (aktueller Stand, minus anstehende Fixkosten, minus durchschnittliche variable Ausgaben der letzten 90 Tage) und täglich gespeicherter Vermögensverlauf.
+- **Prognose (Berichte):** Voraussichtlicher Kontostand über 3, 6 oder 12 Monate aus dem aktuellen Kontostand, anstehenden Fixkosten und durchschnittlichen variablen Ausgaben der letzten 90 Tage.
 - **Fixkosten-Kalender:** Fälligkeiten des Monats; die App warnt, wenn der Kontostand dafür rechnerisch nicht reicht.
 - **Monatsabschluss:** In den ersten zehn Tagen des Monats zeigt das Dashboard einen Rückblick auf den Vormonat.
 - **CAMT.053-Import:** XML-Kontoauszüge (camt.052/053/054) werden beim Import erkannt; das Konto wird über die IBAN zugeordnet.
