@@ -6,9 +6,16 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+## [1.8.0] – 2026-11-30
+
+Neue, ruhigere Optik „Kompakt“ (ADR 0005) mit einheitlichen Panels, gestraffter Navigation, festem Dashboard, neuer Aufteilung von Sparzielen und Berichten sowie kürzeren Texten. Keine Datenbank-Migration.
+
 ### Changed
-- Navigation (ADR 0005): Auf dem Handy enthält die untere Leiste Übersicht, Umsätze (mit Zahl der offenen Prüfungen), „+“ zum Erfassen, Konten und „Mehr“. Kategorien, Fixkosten, Berichte, Werkzeuge und Einstellungen liegen unter „Mehr“. Der schwebende „+“-Knopf entfällt. Am Desktop steht die Navigation in einer Seitenleiste mit „Buchung erfassen“ oben.
+- Navigation (ADR 0005): Auf dem Handy enthält die untere Leiste Übersicht, Umsätze (mit Zahl der offenen Prüfungen), „+“ („Buchung erfassen“), Konten und „Mehr“. Kategorien, Fixkosten, Berichte, Werkzeuge und Einstellungen liegen unter „Mehr“. Der schwebende „+“-Knopf entfällt. Am Desktop steht die Navigation in einer Seitenleiste mit „Buchung erfassen“ oben.
 - Dashboard (ADR 0005): feste Anordnung mit Kennzahlen (Verfügbar bis Monatsende, Einnahmen, Fixkosten, Ausgaben), „Zu erledigen“ (offene Prüfungen, bald kündbare Verträge), Budgets, letzten Buchungen und Konten. Es lässt sich nicht mehr anpassen. Der 12-Monats-Verlauf, die Ausgaben nach Kategorie und die Prognose stehen unter Berichte, die Sparziele unter Konten.
+- Übrige Seiten (ADR 0005): Umsätze (Tabelle am Desktop), Konten (mit Sparzielen), Kategorien und Fixkosten, Berichte (4er-KPI-Leiste und Prognose), Werkzeuge, Einstellungen und Admin nutzen einheitliche Panels ohne Deko-Symbole vor Überschriften.
+- Texte (`docs/schreibstil.md`): Überschriften ohne „&“, Klammerzusätze oder Doppelpunkte; Meldungen enden einheitlich mit Punkt statt Ausrufezeichen.
+- Barrierefreiheit: Einladungs-E-Mail-Feld im Admin-Bereich hat ein `aria-label` für Screenreader.
 
 ## [1.7.0] – 2026-11-30
 
@@ -296,7 +303,8 @@ Einfachere Bedienung, neue Auswertungen, Werkzeuge für Admins.
 - Next.js, TypeScript, SQLite mit Drizzle, Anmeldung mit Better Auth.
 - Kategorien und manuell erfasste Buchungen.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/MHabachia/cashflow/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/MHabachia/cashflow/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/MHabachia/cashflow/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/MHabachia/cashflow/compare/v1.4.0...v1.5.0

@@ -109,7 +109,7 @@ async function main() {
     await login(page);
     await shot(page, "dashboard.png");
 
-    await page.click('button[aria-label="Schnellerfassung öffnen"]');
+    await page.click('button[aria-label="Buchung erfassen"]');
     await page.waitForTimeout(600);
     await shot(page, "quick-add.png");
     await page.keyboard.press("Escape");
@@ -130,18 +130,18 @@ async function main() {
     await login(dpage);
     await shot(dpage, "desktop-view.png");
 
-    // Nur das Widget „Prognose & Nettovermögen“ abbilden
+    await shot(dpage, "annual-report.png", "/reports");
+
+    // Prognose-Panel auf /reports separat abbilden
     const forecast = dpage
-      .getByRole("heading", { name: "Kontostand am Monatsende" })
-      .locator("xpath=ancestor::div[contains(@class,'grid')][1]");
+      .getByRole("heading", { name: "Prognose", exact: true })
+      .locator("xpath=ancestor::section[1]");
     if (await forecast.count()) {
       await forecast.scrollIntoViewIfNeeded();
       await dpage.waitForTimeout(400);
       console.log("Erstelle Screenshot: forecast.png");
       await forecast.screenshot({ path: path.join(screenshotsDir, "forecast.png") });
     }
-
-    await shot(dpage, "annual-report.png", "/reports");
     await desktop.close();
     await browser.close();
 
