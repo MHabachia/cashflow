@@ -29,7 +29,7 @@ export function NewPasswordFields({
           autoComplete="new-password"
           value={password}
           onChange={(e) => onPassword(e.target.value)}
-          className="w-full px-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="w-full px-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-brand"
         />
       </div>
       <div>
@@ -45,7 +45,7 @@ export function NewPasswordFields({
           onChange={(e) => onConfirm(e.target.value)}
           aria-invalid={mismatch}
           aria-describedby={mismatch ? "password-mismatch" : undefined}
-          className="w-full px-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="w-full px-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-brand"
         />
         {mismatch && (
           <p id="password-mismatch" role="alert" className="text-xs text-red-600 mt-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useState, useEffect, useId } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useRouter } from "next/navigation";
@@ -166,7 +167,7 @@ export default function LoginPage() {
           onSubmit={handleVerifyTwoFactor}
           className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-6 space-y-4"
         >
-          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+          <div className="flex items-center gap-2 text-brand dark:text-brand-light">
             <ShieldCheck className="w-5 h-5" />
             <h2 className="font-bold text-base">
               Zwei-Faktor-Bestätigung (2FA)
@@ -186,13 +187,15 @@ export default function LoginPage() {
             value={totpCode}
             onChange={(e) => setTotpCode(e.target.value)}
             placeholder={useBackupCode ? "Backup-Code" : "000000"}
-            className="w-full px-4 py-3 text-center text-xl tabular-nums rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            aria-label={useBackupCode ? "Notfall-Backup-Code" : "6-stelliger Code aus der Authenticator-App"}
+            className="w-full px-4 py-3 text-center text-xl tabular-nums rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-brand"
           />
 
-          <button
+          <Button
             type="submit"
             disabled={loading || !hydrated}
-            className="w-full py-3 px-4 rounded-xl bg-brand text-white hover:opacity-90 font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60"
+            aria-busy={loading || undefined}
+            className="w-full py-3 px-4 gap-2 text-base disabled:opacity-60"
           >
             {loading ? (
               <>
@@ -203,10 +206,10 @@ export default function LoginPage() {
             ) : (
               <>
                 <span>Bestätigen & Anmelden</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </>
             )}
-          </button>
+          </Button>
 
           <div className="flex items-center justify-between text-xs pt-1">
             <button
@@ -215,7 +218,7 @@ export default function LoginPage() {
                 setUseBackupCode((v) => !v);
                 setTotpCode("");
               }}
-              className="text-blue-600 dark:text-blue-400 hover:underline"
+              className="text-brand dark:text-brand-light hover:underline"
             >
               {useBackupCode
                 ? "Authenticator-Code nutzen"
@@ -251,7 +254,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@beispiel.de"
-                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-brand"
               />
             </div>
           </div>
@@ -263,7 +266,7 @@ export default function LoginPage() {
               </label>
               <Link
                 href="/forgot-password"
-                className="text-xs text-blue-600 dark:text-blue-400 font-medium hover:underline"
+                className="text-xs text-brand dark:text-brand-light font-medium hover:underline"
               >
                 Passwort vergessen?
               </Link>
@@ -277,15 +280,16 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full pl-10 pr-3.5 py-2.5 text-base rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-brand"
               />
             </div>
           </div>
 
-          <button
+          <Button
             type="submit"
             disabled={loading || !hydrated}
-            className="w-full py-3 px-4 rounded-xl bg-brand hover:opacity-90 active:scale-[0.99] text-white font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60"
+            aria-busy={loading || undefined}
+            className="w-full py-3 px-4 gap-2 text-base active:scale-[0.99] disabled:opacity-60"
           >
             {loading ? (
               <>
@@ -296,10 +300,10 @@ export default function LoginPage() {
             ) : (
               <>
                 <span>Anmelden</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </>
             )}
-          </button>
+          </Button>
 
           <div className="relative py-1">
             <div className="absolute inset-0 flex items-center">
@@ -312,15 +316,15 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             disabled={loading}
             onClick={handlePasskeySignIn}
-            className="w-full py-2.5 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-semibold text-sm flex items-center justify-center gap-2 transition disabled:opacity-60"
+            className="w-full py-2.5 px-4 gap-2 text-sm border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 disabled:opacity-60"
           >
-            <Fingerprint className="w-4 h-4 text-blue-600" />
+            <Fingerprint className="w-4 h-4 text-brand" aria-hidden="true" />
             <span>Mit Passkey anmelden (Face ID / Touch ID)</span>
-          </button>
+          </Button>
         </form>
       )}
 
@@ -328,7 +332,7 @@ export default function LoginPage() {
         Noch kein Konto?{" "}
         <Link
           href="/register"
-          className="text-blue-600 dark:text-blue-400 font-medium hover:underline"
+          className="text-brand dark:text-brand-light font-medium hover:underline"
         >
           Ersteinrichtung / Einladung einlösen
         </Link>

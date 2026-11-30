@@ -1,11 +1,12 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { Suspense, useEffect, useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { KeyRound, Loader2 } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import {
   inspectResetTokenAction,
   resetPasswordWithTokenAction,
@@ -59,7 +60,7 @@ function ResetPasswordForm() {
   return (
     <div className="min-h-dvh flex flex-col justify-center px-5 py-10 pt-safe pb-safe max-w-md mx-auto space-y-6">
       <div className="text-center space-y-2">
-        <KeyRound className="w-10 h-10 mx-auto text-blue-600" aria-hidden="true" />
+        <KeyRound className="w-10 h-10 mx-auto text-brand" aria-hidden="true" />
         <h1 className="text-2xl font-bold tracking-tight">Neues Passwort festlegen</h1>
         {status === "valid" && (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">für {maskedEmail}</p>
@@ -73,7 +74,7 @@ function ResetPasswordForm() {
           <p className="text-sm text-red-600 dark:text-red-400">
             Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.
           </p>
-          <Link href="/forgot-password" className="text-sm text-blue-600 dark:text-blue-400 font-medium hover:underline">
+          <Link href="/forgot-password" className="text-sm text-brand dark:text-brand-light font-medium hover:underline">
             Andere Möglichkeiten zur Wiederherstellung
           </Link>
         </div>
@@ -88,14 +89,9 @@ function ResetPasswordForm() {
             </p>
           )}
           <p className="text-xs text-zinc-500">Alle Geräte werden danach aus Sicherheitsgründen abgemeldet.</p>
-          <button
-            type="submit"
-            disabled={loading || !hydrated}
-            className="w-full py-2.5 rounded-xl bg-brand text-white hover:opacity-90 font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+          <Button type="submit" loading={loading} disabled={!hydrated} className="w-full py-2.5 gap-2 text-base">
             Passwort speichern
-          </button>
+          </Button>
         </form>
       )}
     </div>
