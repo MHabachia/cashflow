@@ -194,8 +194,8 @@ export function SavingsGoalsSection({
       if (res.success) {
         toast.success(
           adjustMode === "deposit"
-            ? `${formatCents(amountCents)} eingezahlt!`
-            : `${formatCents(amountCents)} entnommen!`
+            ? `${formatCents(amountCents)} eingezahlt.`
+            : `${formatCents(amountCents)} entnommen.`
         );
         setAdjustModalOpen(false);
       } else {

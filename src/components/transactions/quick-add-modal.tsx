@@ -287,7 +287,7 @@ export function QuickAddModal({
     ) {
       await enqueueOfflineTransaction(payload);
       toast.success(
-        `${formatCents(amountCents)} offline gespeichert (wird bei Verbindung synchronisiert)!`
+        `${formatCents(amountCents)} offline gespeichert (wird bei Verbindung synchronisiert).`
       );
       setSubmitting(false);
       onClose();
@@ -313,8 +313,8 @@ export function QuickAddModal({
 
       toast.success(
         editTransaction
-          ? "Eintrag aktualisiert!"
-          : `${formatCents(amountCents)} gespeichert!`
+          ? "Eintrag aktualisiert."
+          : `${formatCents(amountCents)} gespeichert.`
       );
       setSubmitting(false);
       onClose();

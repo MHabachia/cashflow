@@ -75,7 +75,7 @@ export function PwaStatusBar({ userId }: { userId: string }) {
 
     if (syncedCount > 0) {
       toast.success(
-        `${syncedCount} Offline-Buchung${syncedCount > 1 ? "en" : ""} automatisch synchronisiert!`
+        `${syncedCount} Offline-Buchung${syncedCount > 1 ? "en" : ""} synchronisiert.`
       );
       router.refresh();
     }

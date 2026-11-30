@@ -127,7 +127,7 @@ export function UserProfileEditor({
       toast.success(
         emailChanged
           ? "Gespeichert. Andere Geräte wurden aus Sicherheitsgründen abgemeldet."
-          : "Benutzerinformationen gespeichert!"
+          : "Benutzerdaten gespeichert."
       );
       router.refresh();
     } else {

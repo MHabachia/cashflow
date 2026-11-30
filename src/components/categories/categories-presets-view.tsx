@@ -366,8 +366,8 @@ export function CategoriesAndPresetsView({
     if (res.success) {
       toast.success(
         presetId
-          ? "Vorlage für variable Kosten aktualisiert!"
-          : "Neue Vorlage für variable Kosten angelegt!"
+          ? "Vorlage aktualisiert."
+          : "Vorlage angelegt."
       );
       setShowPresetForm(false);
     } else {
@@ -432,7 +432,7 @@ export function CategoriesAndPresetsView({
     if (res.success) {
       toast.success(
         amountCents && amountCents > 0
-          ? `Monatsbudget (${formatCents(amountCents)}) gespeichert!`
+          ? `Monatsbudget (${formatCents(amountCents)}) gespeichert.`
           : "Monatsbudget entfernt."
       );
     } else {

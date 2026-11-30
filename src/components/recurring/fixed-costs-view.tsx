@@ -323,7 +323,7 @@ export function FixedCostsView({
     if (res.success) {
       const typeLabel = type === "income" ? "Feste Einnahme" : "Fixkosten";
       toast.success(
-        editId ? `${typeLabel} aktualisiert!` : `${typeLabel} hinzugefügt!`
+        editId ? `${typeLabel} aktualisiert.` : `${typeLabel} hinzugefügt.`
       );
       setShowForm(false);
     } else {
@@ -732,7 +732,7 @@ export function FixedCostsView({
                       onClick={() =>
                         bookNow(
                           item.id,
-                          `„${item.name}“ jetzt als Einnahme verbucht!`,
+                          `„${item.name}“ als Einnahme verbucht.`,
                           "Fehler beim Einbuchen der Einnahme."
                         )
                       }
@@ -896,7 +896,7 @@ export function FixedCostsView({
                       onClick={() =>
                         bookNow(
                           item.id,
-                          `„${item.name}“ jetzt als Ausgabe gebucht!`,
+                          `„${item.name}“ als Ausgabe gebucht.`,
                           "Fehler beim Abbuchen der Fixkosten."
                         )
                       }
