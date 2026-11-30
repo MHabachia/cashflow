@@ -38,6 +38,7 @@ import {
   Play,
   Loader2,
   PackageCheck,
+  Pause,
 } from "lucide-react";
 import {
   createCategoryRuleAction,
@@ -47,8 +48,11 @@ import {
   seedDefaultCategoryRulesAction,
   toggleCategoryRuleActiveAction,
   toggleAllCategoryRulesAction,
+  deleteAllCategoryRulesAction,
 } from "@/actions/category-rule-actions";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { useConfirm } from "@/components/ui/use-confirm";
+import { Menu } from "@/components/ui/menu";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Tabs, TabPanel } from "@/components/ui/tabs";
@@ -148,6 +152,7 @@ export function CategoriesAndPresetsView({
   const ruleFormDialog = useDialogA11y({ open: showRuleForm, onClose: () => setShowRuleForm(false) });
   const [isApplyingRules, setIsApplyingRules] = useState(false);
   const [isSeedingRules, setIsSeedingRules] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
 
   async function handleSeedDefaultRules() {
     setIsSeedingRules(true);
@@ -271,10 +276,10 @@ export function CategoriesAndPresetsView({
     });
   }
 
-  async function handleApplyRules() {
+  async function handleApplyRules(overwriteExisting = false) {
     setIsApplyingRules(true);
     try {
-      const res = await applyCategoryRulesAction();
+      const res = await applyCategoryRulesAction({ overwriteExisting });
       if (res.success) {
         toast.success(res.message || "Regeln erfolgreich angewendet!");
       } else {
@@ -284,6 +289,35 @@ export function CategoriesAndPresetsView({
       toast.error("Fehler beim Anwenden der Regeln.");
     } finally {
       setIsApplyingRules(false);
+    }
+  }
+
+  // Vorher nur in den Werkzeugen; jetzt hier am Hauptort der Regeln (#101)
+  async function handleApplyRulesOverwrite() {
+    const ok = await confirm({
+      title: "Regeln anwenden und überschreiben?",
+      message:
+        "Die aktiven Regeln werden auf alle Buchungen angewendet, auch auf Buchungen, deren Kategorie du von Hand gewählt hast. Diese Zuordnungen gehen dabei verloren.",
+      confirmText: "Anwenden und überschreiben",
+      variant: "warning",
+    });
+    if (ok) await handleApplyRules(true);
+  }
+
+  async function handleDeleteAllRules() {
+    const ok = await confirm({
+      title: "Alle Regeln löschen?",
+      message: `Alle ${rules.length} Regeln werden unwiderruflich gelöscht. Bestehende Buchungen behalten ihre Kategorien, neue Umsätze werden aber nicht mehr automatisch zugeordnet.`,
+      confirmText: "Alle Regeln löschen",
+      variant: "danger",
+    });
+    if (!ok) return;
+    const res = await deleteAllCategoryRulesAction();
+    if (res.success) {
+      toast.success("Alle Regeln gelöscht.");
+      router.refresh();
+    } else {
+      toast.error("Fehler beim Löschen der Regeln.");
     }
   }
 
@@ -960,43 +994,17 @@ export function CategoriesAndPresetsView({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              {rules.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleToggleAllRules(!rules.some((r) => r.isActive))}
-                  className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 text-zinc-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
-                  title={rules.some((r) => r.isActive) ? "Alle Regeln pausieren" : "Alle Regeln aktivieren"}
-                >
-                  <span>{rules.some((r) => r.isActive) ? "⏸️ Alle pausieren" : "▶️ Alle aktivieren"}</span>
-                </button>
-              )}
-
               <button
                 type="button"
-                onClick={handleSeedDefaultRules}
-                disabled={isSeedingRules}
-                className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 text-zinc-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
-                title="Lädt 25 erprobte Standard-Regeln (Supermärkte, Tanken, Abos, GEZ, etc.)"
-              >
-                {isSeedingRules ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <PackageCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                )}
-                <span>Standard-Regeln laden</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleApplyRules}
+                onClick={() => handleApplyRules()}
                 disabled={isApplyingRules || rules.length === 0}
-                className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
-                title="Wendet alle aktiven Regeln rückwirkend auf bestehende Buchungen an"
+                className="min-h-11 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
+                title="Wendet alle aktiven Regeln rückwirkend an; von Hand gewählte Kategorien bleiben erhalten"
               >
                 {isApplyingRules ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Zap className="w-3.5 h-3.5" />
+                  <Zap className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
                 <span>Regeln jetzt anwenden</span>
               </button>
@@ -1004,11 +1012,49 @@ export function CategoriesAndPresetsView({
               <button
                 type="button"
                 onClick={openNewRule}
-                className="px-3 py-1.5 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                className="min-h-11 px-3 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Neue Regel</span>
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Neue Regel</span>
               </button>
+
+              <Menu
+                label="Weitere Aktionen für Auto-Regeln"
+                items={[
+                  {
+                    label: "Standard-Regeln laden",
+                    icon: <PackageCheck className="w-4 h-4 text-zinc-400" aria-hidden="true" />,
+                    onSelect: handleSeedDefaultRules,
+                    disabled: isSeedingRules,
+                  },
+                  ...(rules.length > 0
+                    ? [
+                        {
+                          label: rules.some((r) => r.isActive) ? "Alle Regeln pausieren" : "Alle Regeln aktivieren",
+                          icon: rules.some((r) => r.isActive) ? (
+                            <Pause className="w-4 h-4 text-zinc-400" aria-hidden="true" />
+                          ) : (
+                            <Play className="w-4 h-4 text-zinc-400" aria-hidden="true" />
+                          ),
+                          onSelect: () => handleToggleAllRules(!rules.some((r) => r.isActive)),
+                        },
+                        {
+                          label: "Anwenden und von Hand gewählte überschreiben",
+                          icon: <Zap className="w-4 h-4 text-zinc-400" aria-hidden="true" />,
+                          onSelect: handleApplyRulesOverwrite,
+                          disabled: isApplyingRules,
+                        },
+                        { separator: true as const },
+                        {
+                          label: "Alle Regeln löschen",
+                          icon: <Trash2 className="w-4 h-4" aria-hidden="true" />,
+                          tone: "danger" as const,
+                          onSelect: handleDeleteAllRules,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             </div>
           </div>
 
@@ -1032,7 +1078,7 @@ export function CategoriesAndPresetsView({
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-bold transition cursor-pointer"
               >
                 {isSeedingRules ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PackageCheck className="w-3.5 h-3.5" />}
-                <span>25 Standard-Regeln aktivieren</span>
+                <span>Standard-Regelpaket aktivieren</span>
               </button>
             </div>
           ) : (
@@ -1256,6 +1302,8 @@ export function CategoriesAndPresetsView({
       )}
 
       </TabPanel>
+
+      {confirmDialog}
 
       {/* App-eigener Bestätigungsdialog für Regeln, Kategorien & Vorlagen */}
       <ConfirmModal
