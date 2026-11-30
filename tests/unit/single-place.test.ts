@@ -32,3 +32,10 @@ describe("Funktionen an einem Ort", () => {
     assert.doesNotMatch(view, /importStatementFileAction/);
   });
 });
+
+describe("Texte ohne Formel-Reste (#102)", () => {
+  it("die Werkzeuge zeigen keine LaTeX-Ausdrücke wie $\\pm 3$", () => {
+    const tools = read("src/components/tools/tools-hub-view.tsx");
+    assert.doesNotMatch(tools, /\$\\[a-z]+/);
+  });
+});
