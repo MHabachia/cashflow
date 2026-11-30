@@ -245,21 +245,21 @@ export function DashboardWidgetSystem({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => applyPreset("minimal")}
-              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 text-zinc-700 dark:text-zinc-300 transition"
+              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-brand text-zinc-700 dark:text-zinc-300 transition"
             >
               Minimal / Fokus
             </button>
             <button
               type="button"
               onClick={() => applyPreset("budget")}
-              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 text-zinc-700 dark:text-zinc-300 transition"
+              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-brand text-zinc-700 dark:text-zinc-300 transition"
             >
               Budget-Fokus
             </button>
             <button
               type="button"
               onClick={() => applyPreset("full")}
-              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 text-zinc-700 dark:text-zinc-300 transition"
+              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-brand text-zinc-700 dark:text-zinc-300 transition"
             >
               Vollständig
             </button>
@@ -277,7 +277,7 @@ export function DashboardWidgetSystem({ children }: { children: ReactNode }) {
                 className="pt-2.5 first:pt-0 flex items-center justify-between gap-3 cursor-pointer py-1.5 group"
               >
                 <div className="min-w-0 pr-2">
-                  <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 transition truncate">
+                  <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-brand transition truncate">
                     {w.label}
                   </p>
                   <p className="text-xs text-zinc-400 dark:text-zinc-500 leading-tight">
@@ -289,7 +289,7 @@ export function DashboardWidgetSystem({ children }: { children: ReactNode }) {
                   type="button"
                   aria-label={`${w.label} ein- oder ausschalten`}
                   className={`w-11 h-6 rounded-full transition-colors relative shrink-0 p-0.5 ${
-                    isVis ? "bg-blue-600" : "bg-zinc-200 dark:bg-zinc-700"
+                    isVis ? "bg-brand" : "bg-zinc-200 dark:bg-zinc-700"
                   }`}
                 >
                   <span

@@ -450,7 +450,7 @@ export default async function DashboardPage({
             {!isCurrentMonth && (
               <Link
                 href="/"
-                className="ml-2 text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                className="ml-2 text-sm text-brand dark:text-brand-light hover:underline"
               >
                 Zum aktuellen Monat
               </Link>

@@ -4,6 +4,7 @@ import { useState, useId } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { Field, Input } from "@/components/ui/field";
 import { formatCents, formatDateDE, parseEuroToCents } from "@/lib/format";
 import {
   createSavingsGoalAction,
@@ -400,59 +401,47 @@ export function SavingsGoalsSection({
         }
       >
         <div className="space-y-3">
-          <div>
-            <label htmlFor={`${formId}-name-des-sparziels`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Name des Sparziels
-            </label>
-            <input id={`${formId}-name-des-sparziels`}
+          <Field label="Name des Sparziels">
+            <Input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="z. B. Notgroschen, Sommerurlaub, Kfz-Steuer"
-              className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+              className="text-xs"
             />
-          </div>
+          </Field>
 
           <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label htmlFor={`${formId}-zielbetrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Zielbetrag (€)
-              </label>
-              <input id={`${formId}-zielbetrag`}
+            <Field label="Zielbetrag (€)">
+              <Input
                 type="text"
                 required
                 value={targetAmountStr}
                 onChange={(e) => setTargetAmountStr(e.target.value)}
                 placeholder="3.000,00"
-                className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 tabular-nums"
+                className="text-xs tabular-nums"
               />
-            </div>
-            <div>
-              <label htmlFor={`${formId}-bereits-gespart`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Bereits gespart (€)
-              </label>
-              <input id={`${formId}-bereits-gespart`}
+            </Field>
+            <Field label="Bereits gespart (€)">
+              <Input
                 type="text"
                 value={currentAmountStr}
                 onChange={(e) => setCurrentAmountStr(e.target.value)}
                 placeholder="0,00"
-                className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 tabular-nums"
+                className="text-xs tabular-nums"
               />
-            </div>
+            </Field>
           </div>
 
-          <div>
-            <label htmlFor={`${formId}-zieldatum-optional-fuer`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Zieldatum (Optional für monatliche Sparrate)
-            </label>
-            <input id={`${formId}-zieldatum-optional-fuer`}
+          <Field label="Zieldatum (Optional für monatliche Sparrate)">
+            <Input
               type="date"
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+              className="text-xs"
             />
-          </div>
+          </Field>
 
           {/* Farbwahl */}
           <div>
@@ -499,20 +488,17 @@ export function SavingsGoalsSection({
             </>
           }
         >
-          <div>
-            <label htmlFor={`${formId}-betrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Betrag (€)
-            </label>
-            <input id={`${formId}-betrag`}
+          <Field label="Betrag (€)">
+            <Input
               type="text"
               required
               autoFocus
               value={adjustAmountStr}
               onChange={(e) => setAdjustAmountStr(e.target.value)}
               placeholder="50,00"
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 tabular-nums"
+              className="tabular-nums"
             />
-          </div>
+          </Field>
         </Modal>
       )}
       {confirmDialog}
