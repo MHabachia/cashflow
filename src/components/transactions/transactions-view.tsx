@@ -9,7 +9,6 @@ import {
   batchUpdateTransactionsAction,
   batchDeleteTransactionsAction,
 } from "@/actions/transaction-actions";
-import { importStatementFileAction } from "@/actions/csv-actions";
 import {
   createCategoryRuleAction,
   applyCategoryRulesAction,
@@ -598,8 +597,6 @@ export function TransactionsView({
   }
 
   const [importDropdownOpen, setImportDropdownOpen] = useState(false);
-  const pdfInputRef = useRef<HTMLInputElement>(null);
-  const csvInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -613,31 +610,6 @@ export function TransactionsView({
       return () => document.removeEventListener("mousedown", handleClickOutside);
     }
   }, [importDropdownOpen]);
-
-  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const toastId = toast.loading("Datei wird analysiert und importiert...");
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await importStatementFileAction(formData);
-      if (res.success) {
-        const fileTypeLabel =
-          res.format === "pdf" ? "PDF-Kontoauszug" : res.format === "camt" ? "CAMT-Kontoauszug" : "CSV";
-        toast.success(
-          `${res.importedCount} Buchungen aus ${fileTypeLabel} importiert${res.skippedDuplicates ? ` (${res.skippedDuplicates} Duplikate übersprungen)` : ""}!`,
-          { id: toastId }
-        );
-      } else {
-        toast.error(res.error || "Import fehlgeschlagen.", { id: toastId });
-      }
-    } catch {
-      toast.error("Fehler beim Verarbeiten der Datei.", { id: toastId });
-    } finally {
-      e.target.value = "";
-    }
-  }
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
@@ -655,21 +627,6 @@ export function TransactionsView({
           <div className="flex items-center gap-2">
             {/* Separater Import-Dropdown: PDF oder CSV */}
             <div className="relative" ref={dropdownRef}>
-              <input
-                ref={pdfInputRef}
-                type="file"
-                accept=".pdf,application/pdf"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-              <input
-                ref={csvInputRef}
-                type="file"
-                accept=".csv,text/csv,.xml,application/xml,text/xml"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-
               <button
                 type="button"
                 onClick={() => setImportDropdownOpen((prev) => !prev)}

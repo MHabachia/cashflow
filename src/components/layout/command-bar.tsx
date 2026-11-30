@@ -146,10 +146,10 @@ export function CommandBar({
       {
         id: "nav-tools",
         title: "Werkzeuge",
-        subtitle: "CSV/PDF-Import, Backups & Auto-Regeln",
+        subtitle: "Duplikate, Export & Sicherungen",
         icon: FileSpreadsheet,
         group: "Navigation",
-        keywords: ["tools", "import", "export", "csv", "pdf", "advanzia", "backup", "regeln"],
+        keywords: ["tools", "export", "csv", "backup", "sicherung", "duplikate", "jahresbericht"],
         action: () => navigate("/tools"),
       },
       {
