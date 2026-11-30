@@ -2,7 +2,8 @@
 
 import { useState, useId } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
-import { useDialogA11y } from "@/lib/use-dialog-a11y";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { formatCents, formatDateDE, parseEuroToCents } from "@/lib/format";
 import {
   createSavingsGoalAction,
@@ -19,8 +20,6 @@ import {
   Trash2,
   ChevronRight,
   TrendingUp,
-  X,
-  Loader2,
   Check,
   Shield,
   Plane,
@@ -81,8 +80,6 @@ export function SavingsGoalsSection({
   const [adjustMode, setAdjustMode] = useState<"deposit" | "withdraw">("deposit");
   const [adjustAmountStr, setAdjustAmountStr] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const goalDialog = useDialogA11y({ open: modalOpen, onClose: () => setModalOpen(false) });
-  const adjustDialog = useDialogA11y({ open: adjustModalOpen, onClose: () => setAdjustModalOpen(false) });
 
   // Form State für Erstellen / Bearbeiten
   const [name, setName] = useState("");
@@ -385,179 +382,138 @@ export function SavingsGoalsSection({
       )}
 
       {/* Modal: Neues Sparziel / Sparziel bearbeiten */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 duration-150">
-          <div {...goalDialog.dialogProps} className="w-full max-w-sm rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 shadow-lg space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 id={goalDialog.titleId} className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
-                {editingGoal ? "Sparziel bearbeiten" : "Neues Sparziel anlegen"}
-              </h3>
-              <button aria-label="Schließen"
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-              >
-                <X aria-hidden="true" className="w-4 h-4" />
-              </button>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingGoal ? "Sparziel bearbeiten" : "Neues Sparziel anlegen"}
+        size="sm"
+        onSubmit={handleSaveGoal}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setModalOpen(false)}>
+              Abbrechen
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              {editingGoal ? "Aktualisieren" : "Anlegen"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <label htmlFor={`${formId}-name-des-sparziels`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+              Name des Sparziels
+            </label>
+            <input id={`${formId}-name-des-sparziels`}
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="z. B. Notgroschen, Sommerurlaub, Kfz-Steuer"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label htmlFor={`${formId}-zielbetrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                Zielbetrag (€)
+              </label>
+              <input id={`${formId}-zielbetrag`}
+                type="text"
+                required
+                value={targetAmountStr}
+                onChange={(e) => setTargetAmountStr(e.target.value)}
+                placeholder="3.000,00"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 tabular-nums"
+              />
             </div>
+            <div>
+              <label htmlFor={`${formId}-bereits-gespart`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                Bereits gespart (€)
+              </label>
+              <input id={`${formId}-bereits-gespart`}
+                type="text"
+                value={currentAmountStr}
+                onChange={(e) => setCurrentAmountStr(e.target.value)}
+                placeholder="0,00"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 tabular-nums"
+              />
+            </div>
+          </div>
 
-            <form onSubmit={handleSaveGoal} className="space-y-3">
-              <div>
-                <label htmlFor={`${formId}-name-des-sparziels`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Name des Sparziels
-                </label>
-                <input id={`${formId}-name-des-sparziels`}
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="z. B. Notgroschen, Sommerurlaub, Kfz-Steuer"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
-                />
-              </div>
+          <div>
+            <label htmlFor={`${formId}-zieldatum-optional-fuer`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+              Zieldatum (Optional für monatliche Sparrate)
+            </label>
+            <input id={`${formId}-zieldatum-optional-fuer`}
+              type="date"
+              value={targetDate}
+              onChange={(e) => setTargetDate(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+            />
+          </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label htmlFor={`${formId}-zielbetrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Zielbetrag (€)
-                  </label>
-                  <input id={`${formId}-zielbetrag`}
-                    type="text"
-                    required
-                    value={targetAmountStr}
-                    onChange={(e) => setTargetAmountStr(e.target.value)}
-                    placeholder="3.000,00"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`${formId}-bereits-gespart`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Bereits gespart (€)
-                  </label>
-                  <input id={`${formId}-bereits-gespart`}
-                    type="text"
-                    value={currentAmountStr}
-                    onChange={(e) => setCurrentAmountStr(e.target.value)}
-                    placeholder="0,00"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 tabular-nums"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor={`${formId}-zieldatum-optional-fuer`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Zieldatum (Optional für monatliche Sparrate)
-                </label>
-                <input id={`${formId}-zieldatum-optional-fuer`}
-                  type="date"
-                  value={targetDate}
-                  onChange={(e) => setTargetDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
-                />
-              </div>
-
-              {/* Farbwahl */}
-              <div>
-                <p id={`${formId}-farbe`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                  Farbe
-                </p>
-                <div role="group" aria-labelledby={`${formId}-farbe`} className="flex items-center gap-2">
-                  {COLOR_OPTIONS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setSelectedColor(c)}
-                      className={cn(
-                        "w-6 h-6 rounded-full transition flex items-center justify-center",
-                        selectedColor === c && "ring-2 ring-offset-2 ring-zinc-400"
-                      )}
-                      style={{ backgroundColor: c }}
-                    >
-                      {selectedColor === c && <Check className="w-3.5 h-3.5 text-white" />}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
+          {/* Farbwahl */}
+          <div>
+            <p id={`${formId}-farbe`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+              Farbe
+            </p>
+            <div role="group" aria-labelledby={`${formId}-farbe`} className="flex items-center gap-2">
+              {COLOR_OPTIONS.map((c) => (
                 <button
+                  key={c}
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-3 py-1.5 rounded-xl text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+                  onClick={() => setSelectedColor(c)}
+                  className={cn(
+                    "w-6 h-6 rounded-full transition flex items-center justify-center",
+                    selectedColor === c && "ring-2 ring-offset-2 ring-zinc-400"
+                  )}
+                  style={{ backgroundColor: c }}
                 >
-                  Abbrechen
+                  {selectedColor === c && <Check className="w-3.5 h-3.5 text-white" />}
                 </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 font-semibold text-xs transition disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{editingGoal ? "Aktualisieren" : "Anlegen"}</span>
-                </button>
-              </div>
-            </form>
+              ))}
+            </div>
           </div>
         </div>
-      )}
+      </Modal>
 
       {/* Modal: Einzahlen / Entnehmen */}
-      {adjustModalOpen && selectedGoal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 duration-150">
-          <div {...adjustDialog.dialogProps} className="w-full max-w-xs rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 shadow-lg space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 id={adjustDialog.titleId} className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
-                {adjustMode === "deposit" ? "Geld einzahlen" : "Geld entnehmen"}
-              </h3>
-              <button aria-label="Schließen"
-                type="button"
-                onClick={() => setAdjustModalOpen(false)}
-                className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2.5 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-              >
-                <X aria-hidden="true" className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              {selectedGoal.name} • Aktuell: {formatCents(selectedGoal.currentAmountCents)}
-            </p>
-
-            <form onSubmit={handleAdjustSubmit} className="space-y-3">
-              <div>
-                <label htmlFor={`${formId}-betrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Betrag (€)
-                </label>
-                <input id={`${formId}-betrag`}
-                  type="text"
-                  required
-                  autoFocus
-                  value={adjustAmountStr}
-                  onChange={(e) => setAdjustAmountStr(e.target.value)}
-                  placeholder="50,00"
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 tabular-nums"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAdjustModalOpen(false)}
-                  className="px-3 py-1.5 rounded-xl text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 font-semibold text-xs transition disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{adjustMode === "deposit" ? "Einzahlen" : "Entnehmen"}</span>
-                </button>
-              </div>
-            </form>
+      {selectedGoal && (
+        <Modal
+          open={adjustModalOpen}
+          onClose={() => setAdjustModalOpen(false)}
+          title={adjustMode === "deposit" ? "Geld einzahlen" : "Geld entnehmen"}
+          description={`${selectedGoal.name} • Aktuell: ${formatCents(selectedGoal.currentAmountCents)}`}
+          size="xs"
+          onSubmit={handleAdjustSubmit}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setAdjustModalOpen(false)}>
+                Abbrechen
+              </Button>
+              <Button type="submit" loading={isSubmitting}>
+                {adjustMode === "deposit" ? "Einzahlen" : "Entnehmen"}
+              </Button>
+            </>
+          }
+        >
+          <div>
+            <label htmlFor={`${formId}-betrag`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+              Betrag (€)
+            </label>
+            <input id={`${formId}-betrag`}
+              type="text"
+              required
+              autoFocus
+              value={adjustAmountStr}
+              onChange={(e) => setAdjustAmountStr(e.target.value)}
+              placeholder="50,00"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 tabular-nums"
+            />
           </div>
-        </div>
+        </Modal>
       )}
       {confirmDialog}
     </section>

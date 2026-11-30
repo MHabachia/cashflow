@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useDialogA11y } from "@/lib/use-dialog-a11y";
+import { Button } from "@/components/ui/button";
+import { Modal, ModalIcon } from "@/components/ui/modal";
 import Link from "next/link";
 import {
   disconnectBankAction,
@@ -24,7 +25,6 @@ import {
   Search,
   CheckCircle2,
   AlertCircle,
-  X,
   Trash2,
   RefreshCw,
   Lock,
@@ -119,8 +119,6 @@ export function BankingHubView({
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [liveInfoOpen, setLiveInfoOpen] = useState(false);
-  const connectDialog = useDialogA11y({ open: modalOpen, onClose: () => setModalOpen(false) });
-  const liveInfoDialog = useDialogA11y({ open: liveInfoOpen, onClose: () => setLiveInfoOpen(false) });
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<
     "all" | "giro" | "credit_card"
@@ -1021,331 +1019,291 @@ export function BankingHubView({
       </p>
 
       {/* MODAL: Bank auswählen & verbinden */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 duration-150">
-          <div {...connectDialog.dialogProps} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-lg overflow-hidden">
-            {/* Modal Header */}
-            <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-              <div>
-                <h3 id={connectDialog.titleId} className="font-bold text-base text-zinc-900 dark:text-zinc-100">
-                  Bank oder Kreditkarte verbinden
-                </h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  Wähle deine Bank aus.
-                </p>
-              </div>
-              <button aria-label="Schließen"
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 transition"
-              >
-                <X aria-hidden="true" className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Suche & Filter-Pills */}
-            <div className="p-4 border-b border-zinc-100 dark:border-zinc-800 space-y-3">
-              <div className="relative">
-                <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Bankname suchen (z. B. ING, C24, Sparkasse, TF Bank)..."
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setCategoryFilter("all")}
-                  className={cn(
-                    "px-3 py-1 text-xs font-semibold rounded-lg transition",
-                    categoryFilter === "all"
-                      ? "bg-brand text-white"
-                      : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
-                  )}
-                >
-                  Alle
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCategoryFilter("giro")}
-                  className={cn(
-                    "px-3 py-1 text-xs font-semibold rounded-lg transition",
-                    categoryFilter === "giro"
-                      ? "bg-brand text-white"
-                      : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
-                  )}
-                >
-                  Girokonten
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCategoryFilter("credit_card")}
-                  className={cn(
-                    "px-3 py-1 text-xs font-semibold rounded-lg transition",
-                    categoryFilter === "credit_card"
-                      ? "bg-brand text-white"
-                      : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
-                  )}
-                >
-                  Kreditkarten
-                </button>
-              </div>
-            </div>
-
-            {/* Institutsliste */}
-            <div className="flex-1 overflow-y-auto p-3 divide-y divide-zinc-100 dark:divide-zinc-800/80">
-              {filteredInstitutions.length === 0 ? (
-                <div className="p-8 text-center text-xs text-zinc-400">
-                  Keine Bank gefunden, die „{searchQuery}“ entspricht.
-                </div>
-              ) : (
-                filteredInstitutions.map((inst) => {
-                  const isConnecting = connectingId === inst.id;
-                  const isAlreadyConnected = connectedBanks.some(
-                    (b) => b.institutionId === inst.id
-                  );
-
-                  return (
-                    <div
-                      key={inst.id}
-                      className="p-3 flex items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 rounded-xl transition"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-xs shrink-0"
-                          style={{ backgroundColor: inst.brandColor }}
-                        >
-                          {inst.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate">
-                              {inst.name}
-                            </span>
-                            {inst.category === "credit_card" && (
-                              <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-semibold">
-                                Kreditkarte
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-zinc-400 truncate">
-                            {inst.description}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleConnect(inst)}
-                        disabled={isConnecting || isAlreadyConnected}
-                        className={cn(
-                          "px-3 py-1.5 rounded-xl font-bold text-xs transition flex items-center gap-1.5 shrink-0 cursor-pointer",
-                          isAlreadyConnected
-                            ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-400 cursor-not-allowed"
-                            : "bg-brand text-white hover:opacity-90"
-                        )}
-                      >
-                        {isConnecting ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>Verbinde...</span>
-                          </>
-                        ) : isAlreadyConnected ? (
-                          <>
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Verbunden</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>Verbinden</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-3.5 bg-zinc-50 dark:bg-zinc-900 border-t border-zinc-100 dark:border-zinc-800 text-center text-xs text-zinc-500">
-              <span className="flex items-center justify-center gap-1">
-                <Lock className="w-3 h-3 text-emerald-600" />
-                <span>
-                  {isLiveMode
-                    ? "Weiterleitung zur Anmeldeseite deiner Bank"
-                    : isDemoAvailable
-                      ? "Offline-Sandbox-Modus: Simuliert Testkonten & Buchungen"
-                      : "Bank-Synchronisation nicht eingerichtet (API-Keys fehlen)"}
-                </span>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Bank oder Kreditkarte verbinden"
+        description="Wähle deine Bank aus."
+        size="lg"
+        footer={
+          <p className="w-full text-center text-xs text-zinc-500">
+            <span className="flex items-center justify-center gap-1">
+              <Lock className="w-3 h-3 text-emerald-600" />
+              <span>
+                {isLiveMode
+                  ? "Weiterleitung zur Anmeldeseite deiner Bank"
+                  : isDemoAvailable
+                    ? "Offline-Sandbox-Modus: Simuliert Testkonten & Buchungen"
+                    : "Bank-Synchronisation nicht eingerichtet (API-Keys fehlen)"}
               </span>
-            </div>
+            </span>
+          </p>
+        }
+      >
+        {/* Suche & Filter-Pills bleiben beim Scrollen der Liste stehen. Sticky rechnet
+            ab dem Innenabstand des Scrollbereichs; -top-4/-mt-4/pt-4 deckt diesen mit ab,
+            sonst scheint die Liste darüber durch. */}
+        <div className="sticky -top-4 z-10 -mt-4 space-y-3 border-b border-zinc-100 bg-white pt-4 pb-3 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="relative">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Bankname suchen (z. B. ING, C24, Sparkasse, TF Bank)..."
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter("all")}
+              className={cn(
+                "px-3 py-1 text-xs font-semibold rounded-lg transition",
+                categoryFilter === "all"
+                  ? "bg-brand text-white"
+                  : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+              )}
+            >
+              Alle
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategoryFilter("giro")}
+              className={cn(
+                "px-3 py-1 text-xs font-semibold rounded-lg transition",
+                categoryFilter === "giro"
+                  ? "bg-brand text-white"
+                  : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+              )}
+            >
+              Girokonten
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategoryFilter("credit_card")}
+              className={cn(
+                "px-3 py-1 text-xs font-semibold rounded-lg transition",
+                categoryFilter === "credit_card"
+                  ? "bg-brand text-white"
+                  : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+              )}
+            >
+              Kreditkarten
+            </button>
           </div>
         </div>
-      )}
+
+        {/* Institutsliste */}
+        <div className="divide-y divide-zinc-100 py-2 dark:divide-zinc-800/80">
+          {filteredInstitutions.length === 0 ? (
+            <div className="p-8 text-center text-xs text-zinc-400">
+              Keine Bank gefunden, die „{searchQuery}“ entspricht.
+            </div>
+          ) : (
+            filteredInstitutions.map((inst) => {
+              const isConnecting = connectingId === inst.id;
+              const isAlreadyConnected = connectedBanks.some(
+                (b) => b.institutionId === inst.id
+              );
+
+              return (
+                <div
+                  key={inst.id}
+                  className="p-3 flex items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 rounded-xl transition"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-xs shrink-0"
+                      style={{ backgroundColor: inst.brandColor }}
+                    >
+                      {inst.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate">
+                          {inst.name}
+                        </span>
+                        {inst.category === "credit_card" && (
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-semibold">
+                            Kreditkarte
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-zinc-400 truncate">
+                        {inst.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleConnect(inst)}
+                    disabled={isConnecting || isAlreadyConnected}
+                    className={cn(
+                      "px-3 py-1.5 rounded-xl font-bold text-xs transition flex items-center gap-1.5 shrink-0 cursor-pointer",
+                      isAlreadyConnected
+                        ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-400 cursor-not-allowed"
+                        : "bg-brand text-white hover:opacity-90"
+                    )}
+                  >
+                    {isConnecting ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Verbinde...</span>
+                      </>
+                    ) : isAlreadyConnected ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Verbunden</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Verbinden</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </Modal>
 
       {/* MODAL: Live-Modus aktivieren & API-Keys Anleitung */}
-      {liveInfoOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 duration-150">
-          <div {...liveInfoDialog.dialogProps} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-lg overflow-hidden">
-            <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 flex items-center justify-center shrink-0">
-                  <Key className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 id={liveInfoDialog.titleId} className="font-bold text-base text-zinc-900 dark:text-zinc-100">
-                    Bankanbindung aktivieren
-                  </h3>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Echte Konten von ING, C24, Sparkasse & Co. anbinden
-                  </p>
-                </div>
-              </div>
-              <button aria-label="Schließen"
-                type="button"
-                onClick={() => setLiveInfoOpen(false)}
-                className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 transition"
-              >
-                <X aria-hidden="true" className="w-5 h-5" />
-              </button>
-            </div>
+      <Modal
+        open={liveInfoOpen}
+        onClose={() => setLiveInfoOpen(false)}
+        title="Bankanbindung aktivieren"
+        description="Echte Konten von ING, C24, Sparkasse & Co. anbinden"
+        icon={
+          <ModalIcon>
+            <Key className="w-5 h-5" />
+          </ModalIcon>
+        }
+        size="lg"
+        footer={<Button onClick={() => setLiveInfoOpen(false)}>Verstanden</Button>}
+      >
+        <div className="space-y-4 text-xs text-zinc-600 dark:text-zinc-300">
+          <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 text-blue-900 dark:text-blue-200">
+            <p className="font-semibold mb-1">
+              Warum sehe ich bisher Demo-Konten?
+            </p>
+            <p className="text-xs leading-relaxed">
+              Damit Cashflow sofort ohne Registrierung lokal ausprobiert
+              werden kann, startet die App standardmäßig im sicheren
+              Sandbox-Modus. Klickst du auf eine Bank, werden simulierte
+              Beispieldaten erzeugt.
+            </p>
+          </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-zinc-600 dark:text-zinc-300">
-              <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 text-blue-900 dark:text-blue-200">
-                <p className="font-semibold mb-1">
-                  Warum sehe ich bisher Demo-Konten?
+          <div className="space-y-3">
+            <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-xs">
+              In 3 einfachen Schritten zu echten Bankdaten:
+            </h4>
+
+            <div className="flex gap-3">
+              <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                1
+              </div>
+              <div>
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  Kostenlosen Enable Banking Account erstellen
                 </p>
-                <p className="text-xs leading-relaxed">
-                  Damit Cashflow sofort ohne Registrierung lokal ausprobiert
-                  werden kann, startet die App standardmäßig im sicheren
-                  Sandbox-Modus. Klickst du auf eine Bank, werden simulierte
-                  Beispieldaten erzeugt.
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Registriere dich kostenlos auf{" "}
+                  <a
+                    href="https://enablebanking.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-blue-600 underline font-semibold inline-flex items-center gap-0.5"
+                  >
+                    enablebanking.com
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </a>{" "}
+                  und erstelle eine neue Application für persönliche
+                  Finanzen.
                 </p>
-              </div>
-
-              <div className="space-y-3">
-                <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-xs">
-                  In 3 einfachen Schritten zu echten Bankdaten:
-                </h4>
-
-                <div className="flex gap-3">
-                  <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
-                    1
-                  </div>
-                  <div>
-                    <p className="font-semibold text-zinc-900 dark:text-zinc-100">
-                      Kostenlosen Enable Banking Account erstellen
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Registriere dich kostenlos auf{" "}
-                      <a
-                        href="https://enablebanking.com"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-600 underline font-semibold inline-flex items-center gap-0.5"
-                      >
-                        enablebanking.com
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </a>{" "}
-                      und erstelle eine neue Application für persönliche
-                      Finanzen.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
-                    2
-                  </div>
-                  <div>
-                    <p className="font-semibold text-zinc-900 dark:text-zinc-100">
-                      Application ID & Private Key kopieren
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Lade deinen RSA Private Key (<code>key.pem</code>) herunter
-                      und notiere deine <code>Application ID</code>.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
-                    3
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-semibold text-zinc-900 dark:text-zinc-100">
-                      Redirect URL in Enable Banking hinterlegen
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Trage in deiner Enable Banking Application unter{" "}
-                      <strong>Redirect URLs</strong> exakt diese URL ein:
-                    </p>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <code className="flex-1 p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-blue-600 dark:text-blue-400 tabular-nums text-xs break-all select-all border border-zinc-200 dark:border-zinc-700">
-                        {typeof window !== "undefined"
-                          ? `${window.location.origin}/api/bank-sync/callback`
-                          : "http://localhost:3000/api/bank-sync/callback"}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const url = `${window.location.origin}/api/bank-sync/callback`;
-                          navigator.clipboard.writeText(url);
-                          toast.success("Callback-URL kopiert!");
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-brand text-white hover:opacity-90 font-bold text-xs shrink-0 transition cursor-pointer"
-                      >
-                        Kopieren
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
-                    4
-                  </div>
-                  <div>
-                    <p className="font-semibold text-zinc-900 dark:text-zinc-100">
-                      In Docker / .env eintragen & neu starten
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Füge die beiden Variablen in deine{" "}
-                      <code>docker-compose.yml</code> oder <code>.env</code> ein:
-                    </p>
-                    <pre className="mt-2 p-2.5 rounded-xl bg-zinc-900 text-zinc-200 text-xs tabular-nums overflow-x-auto">
-                      {`ENABLE_BANKING_APPLICATION_ID="deine-app-uuid"\nENABLE_BANKING_PRIVATE_KEY="/app/key.pem"`}
-                    </pre>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200 text-xs leading-relaxed">
-                <strong>Nach dem Neustart:</strong> Klickst du auf eine Bank,
-                wirst du direkt zum offiziellen Login deiner Hausbank
-                weitergeleitet. Nach Bestätigung per Bank-App landen deine echten
-                Salden und Umsätze in Cashflow.
               </div>
             </div>
 
-            <div className="p-4 bg-zinc-50 dark:bg-zinc-900 border-t border-zinc-100 dark:border-zinc-800 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setLiveInfoOpen(false)}
-                className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-xs font-bold transition cursor-pointer"
-              >
-                Verstanden
-              </button>
+            <div className="flex gap-3">
+              <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                2
+              </div>
+              <div>
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  Application ID & Private Key kopieren
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Lade deinen RSA Private Key (<code>key.pem</code>) herunter
+                  und notiere deine <code>Application ID</code>.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                3
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  Redirect URL in Enable Banking hinterlegen
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Trage in deiner Enable Banking Application unter{" "}
+                  <strong>Redirect URLs</strong> exakt diese URL ein:
+                </p>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <code className="flex-1 p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-blue-600 dark:text-blue-400 tabular-nums text-xs break-all select-all border border-zinc-200 dark:border-zinc-700">
+                    {typeof window !== "undefined"
+                      ? `${window.location.origin}/api/bank-sync/callback`
+                      : "http://localhost:3000/api/bank-sync/callback"}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `${window.location.origin}/api/bank-sync/callback`;
+                      navigator.clipboard.writeText(url);
+                      toast.success("Callback-URL kopiert!");
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-brand text-white hover:opacity-90 font-bold text-xs shrink-0 transition cursor-pointer"
+                  >
+                    Kopieren
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                4
+              </div>
+              <div>
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  In Docker / .env eintragen & neu starten
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Füge die beiden Variablen in deine{" "}
+                  <code>docker-compose.yml</code> oder <code>.env</code> ein:
+                </p>
+                <pre className="mt-2 p-2.5 rounded-xl bg-zinc-900 text-zinc-200 text-xs tabular-nums overflow-x-auto">
+                  {`ENABLE_BANKING_APPLICATION_ID="deine-app-uuid"\nENABLE_BANKING_PRIVATE_KEY="/app/key.pem"`}
+                </pre>
+              </div>
             </div>
           </div>
+
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200 text-xs leading-relaxed">
+            <strong>Nach dem Neustart:</strong> Klickst du auf eine Bank,
+            wirst du direkt zum offiziellen Login deiner Hausbank
+            weitergeleitet. Nach Bestätigung per Bank-App landen deine echten
+            Salden und Umsätze in Cashflow.
+          </div>
         </div>
-      )}
+      </Modal>
 
       {/* Modal: Fixkosten direkt aus Buchung anlegen */}
       <CreateRecurringModal
