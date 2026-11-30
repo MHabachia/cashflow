@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { TrendingUp, X } from "lucide-react";
 import {
   acceptSubscriptionSuggestionAction,
@@ -76,8 +77,8 @@ export function SubscriptionSuggestions({
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {s.existingRecurringId ? (
-                <button
-                  type="button"
+                <Button
+                  size="sm"
                   disabled={busy === s.merchantKey}
                   onClick={() =>
                     run(
@@ -86,13 +87,12 @@ export function SubscriptionSuggestions({
                       "Fixkosten an neuen Preis angepasst."
                     )
                   }
-                  className="px-3 py-1.5 rounded-lg bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
                 >
                   Betrag anpassen
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  size="sm"
                   disabled={busy === s.merchantKey}
                   onClick={() =>
                     run(
@@ -101,10 +101,9 @@ export function SubscriptionSuggestions({
                       "Als Fixkosten übernommen."
                     )
                   }
-                  className="px-3 py-1.5 rounded-lg bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
                 >
                   Als Fixkosten übernehmen
-                </button>
+                </Button>
               )}
               <button
                 type="button"

@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Field, Input, Select } from "@/components/ui/field";
 import { createRecurringFromTransactionAction } from "@/actions/recurring-actions";
 import { parseEuroToCents, centsToInput } from "@/lib/format";
 import { CategoryIcon } from "@/components/ui/category-icon";
@@ -204,73 +205,58 @@ export function CreateRecurringModal({
         </div>
 
         {/* Name */}
-        <div className="space-y-1">
-          <label htmlFor={`${formId}-bezeichnung-name`} className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-            Bezeichnung / Name
-          </label>
-          <input id={`${formId}-bezeichnung-name`}
+        <Field label="Bezeichnung / Name">
+          <Input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="z. B. Miete, Netflix, Rundfunkbeitrag, Gehalt"
-            className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-indigo-500 outline-hidden"
             required
           />
-        </div>
+        </Field>
 
         {/* Betrag */}
-        <div className="space-y-1">
-          <label htmlFor={`${formId}-betrag`} className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-            Betrag (€)
-          </label>
+        <Field label="Betrag (€)">
           <div className="relative">
-            <input id={`${formId}-betrag`}
+            <Input
               type="text"
               inputMode="decimal"
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value)}
               placeholder="0,00"
-              className="w-full pl-3 pr-8 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-hidden"
+              className="pr-8 font-bold"
               required
             />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-bold">
+            <span aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-bold">
               €
             </span>
           </div>
-        </div>
+        </Field>
 
         {/* Intervall & Tag im Monat */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label htmlFor={`${formId}-wiederholung`} className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              Wiederholung
-            </label>
-            <select id={`${formId}-wiederholung`}
+          <Field label="Wiederholung">
+            <Select
               value={interval}
               onChange={(e) => setInterval(e.target.value as any)}
-              className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-indigo-500 outline-hidden"
             >
               <option value="monthly">Monatlich</option>
               <option value="quarterly">Vierteljährlich</option>
               <option value="half_yearly">Halbjährlich</option>
               <option value="yearly">Jährlich</option>
               <option value="weekly">Wöchentlich</option>
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          <div className="space-y-1">
-            <label htmlFor={`${formId}-tag-im-monat`} className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              Tag im Monat (1–31)
-            </label>
-            <input id={`${formId}-tag-im-monat`}
+          <Field label="Tag im Monat (1–31)">
+            <Input
               type="number"
               min={1}
               max={31}
               value={dayOfMonth}
               onChange={(e) => setDayOfMonth(parseInt(e.target.value, 10) || 1)}
-              className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-indigo-500 outline-hidden"
             />
-          </div>
+          </Field>
         </div>
 
         {/* Kategorie Auswahl */}
