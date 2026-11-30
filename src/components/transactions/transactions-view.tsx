@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect, useTransition, useId } from "react";
-import { Button } from "@/components/ui/button";
+import { useState, useMemo, useRef, useEffect, useTransition } from "react";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Field, Input, Select } from "@/components/ui/field";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -131,7 +132,6 @@ export function TransactionsView({
     institutionName?: string | null;
   }>;
 }) {
-  const formId = useId();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -626,16 +626,16 @@ export function TransactionsView({
           <div className="flex items-center gap-2">
             {/* Separater Import-Dropdown: PDF oder CSV */}
             <div className="relative" ref={dropdownRef}>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => setImportDropdownOpen((prev) => !prev)}
-                className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold flex items-center gap-1.5 transition"
+                aria-expanded={importDropdownOpen}
                 title="Kontoauszug oder CSV importieren"
               >
-                <Upload className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                <Upload className="w-3.5 h-3.5 text-brand dark:text-brand-light" />
                 <span className="hidden sm:inline">Import</span>
                 <ChevronDown className="w-3 h-3 text-zinc-400" />
-              </button>
+              </Button>
 
               {importDropdownOpen && (
                 <div className="absolute right-0 mt-2 w-56 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl p-1.5 z-50 text-xs duration-100">
@@ -685,22 +685,16 @@ export function TransactionsView({
             <a
               href="/api/csv/export"
               download
-              className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold flex items-center gap-1.5"
+              className={buttonClasses({ variant: "secondary" })}
               title="Als CSV exportieren"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">CSV Export</span>
             </a>
-            <button
-              type="button"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("open-quick-add"))
-              }
-              className="px-3.5 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5"
-            >
-              <Plus className="w-4 h-4" />
+            <Button onClick={() => window.dispatchEvent(new CustomEvent("open-quick-add"))}>
+              <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Neu</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -730,7 +724,7 @@ export function TransactionsView({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full border pl-3 pr-1 text-xs font-medium",
                   view.query === currentQuery
-                    ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                    ? "border-brand bg-brand/12 text-brand dark:bg-brand/18 dark:text-brand-light"
                     : "border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
                 )}
               >
@@ -772,7 +766,7 @@ export function TransactionsView({
             defaultValue={filter.search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Suche nach Beschreibung oder Kategorie..."
-            className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-brand"
           />
         </div>
 
@@ -843,13 +837,9 @@ export function TransactionsView({
             </select>
           )}
           {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="px-2.5 py-2 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:underline"
-            >
+            <Button variant="ghost" onClick={resetFilters}>
               Filter zurücksetzen
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -864,36 +854,36 @@ export function TransactionsView({
                 checked={false}
                 onChange={handleSelectAll}
                 disabled={selectingAll}
-                className="w-4 h-4 rounded border-zinc-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                className="accent-brand w-4 h-4 rounded border-zinc-300 text-brand focus:ring-brand cursor-pointer"
               />
               <span>Alle {summary.count} Einträge auswählen</span>
             </label>
           </div>
         ) : (
-          <div className="p-2.5 sm:p-3 text-xs bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/70 rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-2.5 transition">
+          <div className="p-2.5 sm:p-3 text-xs bg-brand/12 dark:bg-brand/18 border border-brand/28 dark:border-brand/32 rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-2.5 transition">
             <div className="flex items-center gap-2.5">
               <input
                 type="checkbox"
                 checked={allSelected}
                 onChange={handleSelectAll}
                 disabled={selectingAll}
-                className="w-4 h-4 rounded border-blue-400 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                className="accent-brand w-4 h-4 rounded border-brand text-brand focus:ring-brand cursor-pointer"
                 title="Alle auswählen / abwählen"
               />
-              <span className="font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
+              <span className="font-bold text-brand dark:text-brand-light flex items-center gap-1.5">
                 <span className="bg-brand text-white px-2 py-0.5 rounded-full text-xs font-semibold">
                   {selectedTxIds.size}
                 </span>
                 ausgewählt
               </span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setSelectedTxIds(new Set())}
                 disabled={isBatchUpdating}
-                className="text-xs font-medium text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200 underline cursor-pointer ml-1"
               >
                 Abwählen
-              </button>
+              </Button>
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
@@ -907,7 +897,7 @@ export function TransactionsView({
                   }
                 }}
                 defaultValue=""
-                className="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500 shrink-0"
+                className="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 outline-none cursor-pointer focus:ring-2 focus:ring-brand shrink-0"
               >
                 <option value="" disabled>
                   📁 Kategorie zuweisen...
@@ -951,16 +941,17 @@ export function TransactionsView({
               </div>
 
               {/* Löschen */}
-              <button
-                type="button"
+              <Button
+                variant="danger"
+                size="sm"
                 onClick={handleBatchDelete}
                 disabled={isBatchUpdating}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition cursor-pointer shrink-0 disabled:opacity-50"
+                className="shrink-0"
                 title="Alle ausgewählten Buchungen löschen"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Löschen</span>
-              </button>
+              </Button>
             </div>
           </div>
         )
@@ -1031,7 +1022,7 @@ export function TransactionsView({
                           type="checkbox"
                           checked={selectedTxIds.has(tx.id)}
                           onChange={() => toggleSelectTx(tx.id)}
-                          className="w-4 h-4 rounded border-zinc-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+                          className="accent-brand w-4 h-4 rounded border-zinc-300 text-brand focus:ring-brand cursor-pointer shrink-0"
                           title="Auswählen für Massen-Aktionen"
                         />
                         <div className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-500 dark:text-zinc-400 shrink-0">
@@ -1202,20 +1193,14 @@ export function TransactionsView({
                 <p className="text-xs text-zinc-500">
                   Zeige {loadedRows.length} von {summary.count} Buchungen
                 </p>
-                <button
-                  type="button"
-                  onClick={loadMore}
-                  disabled={loadingMore}
-                  aria-busy={loadingMore}
-                  className="min-h-11 px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 transition disabled:opacity-60"
-                >
-                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                <Button variant="secondary" onClick={loadMore} loading={loadingMore} className="min-h-11">
+                  {!loadingMore && <ChevronDown className="w-4 h-4" aria-hidden="true" />}
                   <span>
                     {loadingMore
                       ? "Wird geladen …"
                       : `Weitere ${Math.min(PAGE_SIZE, summary.count - loadedRows.length)} Buchungen laden`}
                   </span>
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -1272,76 +1257,60 @@ export function TransactionsView({
         }
       >
         <div className="space-y-4">
-          <div>
-            <label htmlFor={`${formId}-suchbegriff-muster`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Suchbegriff / Muster *
-            </label>
-            <input id={`${formId}-suchbegriff-muster`}
+          <Field
+            label="Suchbegriff / Muster *"
+            hint="Wird beim Bankabruf und bei CSV- und PDF-Importen automatisch abgeglichen."
+          >
+            <Input
               type="text"
               required
               value={rulePattern}
               onChange={(e) => setRulePattern(e.target.value)}
               placeholder="z. B. Spotify, Rewe, PayPal, Shell"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-semibold focus:ring-2 focus:ring-amber-500 outline-hidden transition"
             />
-            <span className="text-xs text-zinc-400 mt-1 block">
-              Wird beim Bankabruf und bei CSV- und PDF-Importen automatisch abgeglichen.
-            </span>
-          </div>
+          </Field>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={`${formId}-suchfeld`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Suchfeld
-              </label>
-              <select id={`${formId}-suchfeld`}
+            <Field label="Suchfeld">
+              <Select
                 value={ruleMatchField}
                 onChange={(e) =>
                   setRuleMatchField(e.target.value as "all" | "merchant" | "description")
                 }
-                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-hidden transition"
               >
                 <option value="all">Überall suchen</option>
                 <option value="merchant">Nur Händler</option>
                 <option value="description">Nur Verwendungszweck</option>
-              </select>
-            </div>
+              </Select>
+            </Field>
 
-            <div>
-              <label htmlFor={`${formId}-kostenart`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Kostenart
-              </label>
-              <select id={`${formId}-kostenart`}
+            <Field label="Kostenart">
+              <Select
                 value={ruleCostType}
                 onChange={(e) =>
                   setRuleCostType(e.target.value as "variable" | "fixed" | "transfer")
                 }
-                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-hidden transition"
               >
                 <option value="variable">Variabel</option>
                 <option value="fixed">Fixkosten</option>
                 <option value="transfer">Umbuchung</option>
-              </select>
-            </div>
+              </Select>
+            </Field>
           </div>
 
-          <div>
-            <label htmlFor={`${formId}-ziel-kategorie`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-              Ziel-Kategorie *
-            </label>
-            <select id={`${formId}-ziel-kategorie`}
+          <Field label="Ziel-Kategorie *">
+            <Select
               required
               value={ruleCategoryId}
               onChange={(e) => setRuleCategoryId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-hidden transition"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.type === "income" ? "Einnahme" : "Ausgabe"})
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
           <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
             <label className="flex items-start gap-2.5 cursor-pointer">
@@ -1444,21 +1413,15 @@ export function TransactionsView({
           </>
         }
       >
-        <div>
-          <label htmlFor={`${formId}-view-name`} className="block text-xs font-medium text-zinc-500 mb-1">
-            Name
-          </label>
-          <input
-            id={`${formId}-view-name`}
+        <Field label="Name" hint="Gleicher Name überschreibt eine vorhandene Ansicht.">
+          <Input
             value={viewName}
             onChange={(e) => setViewName(e.target.value)}
             maxLength={40}
             required
             placeholder="z. B. Lebensmittel dieses Jahr"
-            className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
           />
-          <p className="text-xs text-zinc-500 mt-1">Gleicher Name überschreibt eine vorhandene Ansicht.</p>
-        </div>
+        </Field>
       </Modal>
       {confirmDialog}
     </div>

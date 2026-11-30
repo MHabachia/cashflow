@@ -39,6 +39,10 @@ body {
 
 @theme inline {
   --color-brand: var(--brand-primary);
+  /* Gleiche Werte wie die !important-Regeln für blue-* weiter unten, damit
+     umgestellte Stellen ohne blue-* genauso aussehen (ADR 0004, Phase 3) */
+  --color-brand-hover: color-mix(in srgb, var(--brand-primary) 85%, black);
+  --color-brand-light: color-mix(in srgb, var(--brand-primary) 78%, white);
 }
 
 :root {

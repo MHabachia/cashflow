@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { FieldError } from "@/components/ui/field";
+import { Field, FieldError, Input, Select } from "@/components/ui/field";
 
 export interface CategoryItem {
   id: string;
@@ -418,7 +418,7 @@ export function QuickAddModal({
                       setAmountStr("");
                       setAmountError(null);
                     }}
-                    className="text-xs text-blue-600 dark:text-blue-400 font-medium"
+                    className="text-xs text-brand dark:text-brand-light font-medium"
                   >
                     Zurücksetzen
                   </button>
@@ -549,11 +549,8 @@ export function QuickAddModal({
           </div>
 
           {/* 4. Beschreibung (oder Freitext-Neueintrag) */}
-          <div>
-            <label htmlFor={`${formId}-beschreibung-verwendungszweck`} className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
-              Beschreibung / Verwendungszweck
-            </label>
-            <input id={`${formId}-beschreibung-verwendungszweck`}
+          <Field label="Beschreibung / Verwendungszweck">
+            <Input
               type="text"
               value={description}
               onChange={(e) => {
@@ -561,7 +558,6 @@ export function QuickAddModal({
                 if (selectedPresetId) setSelectedPresetId(null);
               }}
               placeholder="z. B. Bäcker, REWE Einkauf, Tanken (optional)"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
 
             {!editTransaction &&
@@ -574,7 +570,7 @@ export function QuickAddModal({
                       type="checkbox"
                       checked={saveAsPreset}
                       onChange={(e) => setSaveAsPreset(e.target.checked)}
-                      className="rounded border-amber-400 text-blue-600 focus:ring-blue-500"
+                      className="accent-brand rounded border-amber-400 text-brand focus:ring-brand"
                     />
                     <BookmarkPlus className="w-3.5 h-3.5" />
                     <span>
@@ -599,25 +595,24 @@ export function QuickAddModal({
                   )}
                 </div>
               )}
-          </div>
+          </Field>
 
           {/* 5. Datum & Zahlungsart */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="quick-add-date"
-                className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 flex items-center gap-1 mb-1.5"
-              >
-                <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                Datum
-              </label>
-              <input
-                id="quick-add-date"
+            <Field
+              id="quick-add-date"
+              label={
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                  Datum
+                </span>
+              }
+            >
+              <Input
                 type="date"
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               />
               <div className="flex items-center gap-1.5 mt-1.5" role="group" aria-label="Datum schnell wählen">
                 {dateQuickOptions.map((opt) => {
@@ -640,27 +635,29 @@ export function QuickAddModal({
                   );
                 })}
               </div>
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor={`${formId}-zahlungsart`} className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5 flex items-center gap-1">
-                <CreditCard className="w-3.5 h-3.5" />
-                Zahlungsart
-              </label>
-              <select id={`${formId}-zahlungsart`}
+            <Field
+              label={
+                <span className="inline-flex items-center gap-1">
+                  <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                  Zahlungsart
+                </span>
+              }
+            >
+              <Select
                 value={paymentMethod}
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as PaymentMethod)
                 }
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm} value={pm}>
                     {PAYMENT_METHOD_LABELS[pm]}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
           </div>
 
           {/* Geldquelle / Bankkonto-Zuordnung (Optional) */}
@@ -712,12 +709,12 @@ export function QuickAddModal({
               >
                 {uploadingReceipt ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                    <Loader2 className="w-4 h-4 animate-spin text-brand" />
                     <span>Komprimiere Belegfoto...</span>
                   </>
                 ) : (
                   <>
-                    <Camera className="w-4 h-4 text-blue-600" />
+                    <Camera className="w-4 h-4 text-brand" />
                     <span>Optional: Belegfoto aufnehmen / anhängen</span>
                   </>
                 )}
@@ -738,7 +735,7 @@ export function QuickAddModal({
                       href={`/api/receipts/${receiptPath}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-blue-600 hover:underline"
+                      className="text-xs text-brand hover:underline"
                     >
                       In voller Größe öffnen
                     </a>
