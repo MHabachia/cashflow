@@ -69,6 +69,30 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
     assert.match(source, /const body = \([\s\S]*?\{children &&[\s\S]*?\{footer &&[\s\S]*?\);/);
   });
 
+  it("Modal hat eine Bottom-Sheet-Variante für das Handy", () => {
+    const source = read("src/components/ui/modal.tsx");
+    assert.match(source, /variant\?: "dialog" \| "sheet"/);
+    assert.match(source, /items-end sm:items-center/, "Sheet nicht unten angedockt");
+    assert.match(source, /rounded-t-3xl/);
+    assert.match(source, /max-h-\[92dvh\]/);
+    assert.match(source, /env\(safe-area-inset-bottom\)/, "Sheet ohne Abstand zum Home-Indikator");
+  });
+
+  it("Modal ohne sichtbaren Titel heißt per aria-label statt aria-labelledby", () => {
+    const source = read("src/components/ui/modal.tsx");
+    assert.match(source, /\{ "aria-labelledby": undefined, "aria-label": props\.ariaLabel \}/);
+    // labelProps muss nach dialogProps stehen, sonst gewinnt aria-labelledby aus dem Hook
+    assert.match(source, /\{\.\.\.dialogProps\}\s*\{\.\.\.labelProps\}/);
+  });
+
+  it("Schnellerfassung ist ein Bottom-Sheet mit Namen und räumt beim Schließen auf", () => {
+    const source = read("src/components/transactions/quick-add-modal.tsx");
+    assert.match(source, /variant="sheet"/);
+    assert.match(source, /ariaLabel=\{editTransaction \? "Buchung bearbeiten" : "Buchung erfassen"\}/);
+    // Escape und Schließen-Button laufen über denselben Weg, der ein neues Belegfoto wieder löscht
+    assert.match(source, /onClose=\{handleCancelModal\}/);
+  });
+
   it("Umgestellte Dialoge nutzen Modal statt eigener Hülle (Phase 2)", () => {
     for (const file of [
       "src/components/banking/balance-reconciliation-modal.tsx",
@@ -83,6 +107,7 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
       "src/components/transactions/statement-import-modal.tsx",
       "src/components/transactions/split-modal.tsx",
       "src/components/recurring/create-recurring-modal.tsx",
+      "src/components/transactions/quick-add-modal.tsx",
     ]) {
       const source = read(file);
       assert.match(source, /<Modal\b/, `${file} ohne <Modal>`);

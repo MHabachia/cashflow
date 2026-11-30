@@ -54,3 +54,12 @@ Neue und geänderte Oberflächen nutzen diese Bausteine. Bestehende Stellen werd
 Umgestellt in Schritten: zuerst Saldenabgleich, Duplikat-Prüfung und Kartenausgleich (#105), dann die Dialoge in den großen Ansichten, die Formular-Dialoge und zuletzt die Schnellerfassung. Die Variante als Bottom-Sheet und eine Beschriftung nur per `aria-label` kommen erst mit der Schnellerfassung, weil nur sie das braucht.
 
 Die Command-Bar (`src/components/layout/command-bar.tsx`) bleibt eine eigene Hülle: Sie ist eine Befehlspalette ohne sichtbaren Titel, oben ausgerichtet und mit eigener Escape-Logik.
+
+## Nachtrag 2026-11-30: Phase 2 abgeschlossen
+
+Mit der Schnellerfassung (#111) ist Phase 2 abgeschlossen; außer der Command-Bar bauen keine Dialoge mehr eine eigene Hülle. Dafür kann `Modal` zusätzlich:
+
+- `variant="sheet"`: auf dem Handy unten angedockt (oben gerundet, höchstens 92 % der Höhe, Abstand zum Home-Indikator, Griff), ab `sm` wie ein normaler Dialog.
+- `ariaLabel` und `header` statt `title`: Beschriftung nur per `aria-label`, eigener Kopfinhalt (in der Schnellerfassung der Umschalter Ausgabe/Einnahme). Die Typen erlauben nur eine der beiden Formen.
+
+Umgestellt wurden außerdem die Dialoge in den großen Ansichten (#107) und die Formular-Dialoge (#109). Weiter geht es mit Phase 3.
