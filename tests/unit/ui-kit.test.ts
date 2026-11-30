@@ -116,6 +116,27 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
     }
   });
 
+  it("Umgestellte Bereiche nutzen Markenklassen statt blue-* (Phase 3)", () => {
+    // blue-* wird nur über !important-Regeln in globals.css zur Markenfarbe; Phase 4 entfernt diese
+    for (const file of [
+      "src/components/transactions/transactions-view.tsx",
+      "src/components/transactions/quick-add-modal.tsx",
+      "src/components/transactions/split-modal.tsx",
+      "src/components/transactions/statement-import-modal.tsx",
+      "src/components/inbox/inbox-view.tsx",
+    ]) {
+      const source = read(file);
+      const hits = source.match(/\bblue-\d+/g) ?? [];
+      assert.equal(hits.length, 0, `${file} enthält noch ${hits.join(", ")}`);
+    }
+  });
+
+  it("Markenfarben für Hover und Dark-Mode sind im Theme definiert", () => {
+    const css = read("src/app/globals.css");
+    assert.match(css, /--color-brand-hover: color-mix\(in srgb, var\(--brand-primary\) 85%, black\);/);
+    assert.match(css, /--color-brand-light: color-mix\(in srgb, var\(--brand-primary\) 78%, white\);/);
+  });
+
   it("Field verknüpft Hinweis und Fehler mit der Eingabe", () => {
     const source = read("src/components/ui/field.tsx");
     for (const tag of ["input", "select", "textarea"]) {

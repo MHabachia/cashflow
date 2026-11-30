@@ -3,6 +3,7 @@
 import { useState, useRef, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Field, Select } from "@/components/ui/field";
 import {
   Upload,
   FileText,
@@ -204,15 +205,11 @@ export function StatementImportModal({
         </div>
 
         {/* Zielkonto-Auswahl (Dropdown) */}
-        <div>
-          <label htmlFor={`${formId}-2-konto-oder`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-            2. Konto oder Kreditkarte zuordnen
-          </label>
-          <select id={`${formId}-2-konto-oder`}
-            value={selectedAccountId}
-            onChange={(e) => setSelectedAccountId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
-          >
+        <Field
+          label="2. Konto oder Kreditkarte zuordnen"
+          hint="Alle importierten Buchungen werden diesem Konto zugeordnet."
+        >
+          <Select value={selectedAccountId} onChange={(e) => setSelectedAccountId(e.target.value)}>
             <option value="auto">
               Automatisch erkennen (z. B. Advanzia Mastercard)
             </option>
@@ -225,11 +222,8 @@ export function StatementImportModal({
                   : ""}
               </option>
             ))}
-          </select>
-          <span className="text-xs text-zinc-400 mt-1 block">
-            Alle importierten Buchungen werden diesem Konto zugeordnet.
-          </span>
-        </div>
+          </Select>
+        </Field>
 
         {/* Datei Upload / Dropzone */}
         <div>
@@ -254,7 +248,7 @@ export function StatementImportModal({
             className={cn(
               "p-5 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-center cursor-pointer transition",
               selectedFile
-                ? "border-blue-500/60 bg-blue-50/30 dark:bg-blue-950/20"
+                ? "border-brand/60 bg-brand/5 dark:bg-brand/10"
                 : "border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-900/50"
             )}
           >
@@ -299,7 +293,7 @@ export function StatementImportModal({
               type="checkbox"
               checked={updateBalance}
               onChange={(e) => setUpdateBalance(e.target.checked)}
-              className="mt-0.5 rounded border-zinc-300 text-blue-600 focus:ring-blue-500"
+              className="accent-brand mt-0.5 rounded border-zinc-300 text-brand focus:ring-brand"
             />
             <div>
               <span className="font-semibold text-zinc-800 dark:text-zinc-200">
@@ -314,7 +308,7 @@ export function StatementImportModal({
         )}
 
         {/* Duplikatschutz-Hinweis */}
-        <div className="p-3 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200/50 dark:border-blue-900/40 text-xs text-blue-900 dark:text-blue-300 leading-relaxed">
+        <div className="p-3 rounded-xl bg-brand/8 dark:bg-brand/14 border border-brand/28 dark:border-brand/32 text-xs text-brand dark:text-brand-light leading-relaxed">
           <strong>Idempotenter Duplikatschutz:</strong> Bereits vorhandene
           Buchungen werden anhand von Datum, Betrag und Verwendungszweck automatisch
           erkannt und ohne Duplikate übersprungen.

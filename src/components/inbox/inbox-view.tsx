@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, CheckCheck, Inbox, Loader2 } from "lucide-react";
+import { Check, CheckCheck, Inbox } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   confirmAllInboxAction,
   confirmInboxTransactionAction,
@@ -109,19 +110,10 @@ export function InboxView({
           <p className="text-xs text-zinc-400 sm:hidden">Nach rechts wischen: bestätigen. Nach links: Kategorie ändern.</p>
         </div>
         {rows.length > 0 && (
-          <button
-            type="button"
-            onClick={confirmAll}
-            disabled={confirmingAll}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
-          >
-            {confirmingAll ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
+          <Button onClick={confirmAll} loading={confirmingAll}>
+            {!confirmingAll && <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />}
             Alle {rows.length} bestätigen
-          </button>
+          </Button>
         )}
       </div>
 
@@ -195,20 +187,15 @@ export function InboxView({
                     />
                     Merken
                   </label>
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
                     onClick={() => confirmOne(item)}
-                    disabled={busyId === item.id}
+                    loading={busyId === item.id}
                     aria-label={`${item.merchant || item.description} bestätigen`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
                   >
-                    {busyId === item.id ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
+                    {busyId !== item.id && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
                     OK
-                  </button>
+                  </Button>
                 </div>
               </li>
             );
