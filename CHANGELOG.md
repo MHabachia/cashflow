@@ -6,6 +6,9 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+### Fixed
+- Admin-Bereich: Nach „Benutzer anlegen“ war der Admin als der neu angelegte Benutzer angemeldet und verlor seine eigene Sitzung (#125). Wer früher auf diesem Weg Benutzer angelegt hat, sollte prüfen, unter welchem Konto er gerade angemeldet ist, und sich gegebenenfalls ab- und wieder anmelden.
+
 ## [1.6.0] – 2026-11-29
 
 Budget-Übertrag in den Folgemonat, Prognose über mehrere Monate, Umstieg auf Next.js 16 und Fehlerbehebungen rund um Suche und PWA-Update. Enthält die Datenbank-Migration 14: vor dem Update eine Sicherung anlegen.

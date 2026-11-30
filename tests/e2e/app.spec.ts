@@ -244,6 +244,40 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
   });
 
   // Ohne Service Worker: Von ihm bediente Skripte ließen sich nicht verzögern
+  test("8. Admin legt einen Benutzer an und bleibt selbst angemeldet (#125)", async ({ page, browser }) => {
+    const email = `e2e-${Date.now()}@kosten.local`;
+    const password = "E2E-Testpasswort-125";
+
+    await gotoReady(page, "/admin");
+    await page.getByRole("button", { name: "Benutzer anlegen" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("E2E Benutzer");
+    await page.getByLabel("E-Mail-Adresse").fill(email);
+    await page.getByLabel(/Initiales Passwort/).fill(password);
+    await page.getByRole("button", { name: /Benutzer jetzt erstellen/ }).click();
+    await expect(page.getByText(/erfolgreich angelegt/)).toBeVisible({ timeout: 10000 });
+
+    // Die Sitzung dieses Browsers gehört weiter dem Admin
+    const session = await page.request.get("/api/auth/get-session").then((r) => r.json());
+    expect(session?.user?.email).toBe("admin@kosten.local");
+    await gotoReady(page, "/admin");
+    await expect(page.getByText("Benutzerkonten verwalten")).toBeVisible();
+
+    // Der neue Benutzer kann sich mit seinem Passwort anmelden
+    const context = await browser.newContext({
+      baseURL: test.info().project.use.baseURL,
+      storageState: { cookies: [], origins: [] },
+    });
+    const other = await context.newPage();
+    await gotoReady(other, "/login");
+    await other.fill('input[type="email"]', email);
+    await other.fill('input[type="password"]', password);
+    await other.click('button[type="submit"]');
+    await expect(other).toHaveURL("/", { timeout: 15000 });
+    const otherSession = await other.request.get("/api/auth/get-session").then((r) => r.json());
+    expect(otherSession?.user?.email).toBe(email);
+    await context.close();
+  });
+
   test.describe("ohne Service Worker", () => {
     test.use({ serviceWorkers: "block" });
 

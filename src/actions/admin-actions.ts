@@ -1,7 +1,6 @@
 "use server";
 
-import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
-import { auth } from "@/lib/auth";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 import { db } from "@/lib/db";
 import {
   user as userTable,
@@ -13,6 +12,7 @@ import {
 import { requireAdmin } from "@/lib/session";
 import { publicErrorMessage } from "@/lib/errors";
 import { runWithSignUpAllowed } from "@/lib/signup-guard";
+import { createCredentialUser } from "@/lib/credential-user";
 import { logAudit } from "@/lib/audit";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
@@ -28,7 +28,11 @@ import path from "node:path";
 const createUserSchema = z.object({
   name: z.string().min(2, "Name muss mindestens 2 Zeichen lang sein."),
   email: z.string().email("Ungültige E-Mail-Adresse."),
-  password: z.string().min(PASSWORD_MIN_LENGTH, `Passwort muss mindestens ${PASSWORD_MIN_LENGTH} Zeichen haben.`),
+  password: z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, `Passwort muss mindestens ${PASSWORD_MIN_LENGTH} Zeichen haben.`)
+    // Prüfte bisher Better Auths Sign-up; createCredentialUser hasht ohne diese Grenze
+    .max(PASSWORD_MAX_LENGTH, `Passwort darf höchstens ${PASSWORD_MAX_LENGTH} Zeichen haben.`),
   role: z.enum(["user", "admin"]).default("user"),
 });
 
@@ -61,32 +65,28 @@ export async function adminCreateUserAction(
   }
 
   try {
-    // Über Better Auth anlegen (ohne Cookie-Header, damit die Admin-Session erhalten bleibt!)
+    // Ohne Anmeldung anlegen: signUpEmail würde die Admin-Sitzung ersetzen (#125)
     const created = await runWithSignUpAllowed(() =>
-      auth.api.signUpEmail({
-        body: {
-          name: name.trim(),
-          email: normalizedEmail,
-          password,
-        },
+      createCredentialUser({
+        name: name.trim(),
+        email: normalizedEmail,
+        password,
       })
     );
 
-    if (created?.user?.id) {
-      logAudit({
-        action: "admin.user.create",
-        userId: created.user.id,
-        actorId: admin.id,
-        target: normalizedEmail,
-        details: { role },
-        headers: await headers(),
-      });
-    }
+    logAudit({
+      action: "admin.user.create",
+      userId: created.id,
+      actorId: admin.id,
+      target: normalizedEmail,
+      details: { role },
+      headers: await headers(),
+    });
 
-    if (created?.user?.id && role === "admin") {
+    if (role === "admin") {
       db.update(userTable)
         .set({ role: "admin", updatedAt: new Date() })
-        .where(eq(userTable.id, created.user.id))
+        .where(eq(userTable.id, created.id))
         .run();
     }
 
