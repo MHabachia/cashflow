@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect, useTransition, useId } from "react";
-import { useDialogA11y } from "@/lib/use-dialog-a11y";
+import { Button } from "@/components/ui/button";
+import { Modal, ModalIcon } from "@/components/ui/modal";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -279,7 +280,6 @@ export function TransactionsView({
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [viewName, setViewName] = useState("");
   const [savingView, setSavingView] = useState(false);
-  const saveViewDialog = useDialogA11y({ open: saveViewOpen, onClose: () => setSaveViewOpen(false) });
 
   async function handleSaveView(e: React.FormEvent) {
     e.preventDefault();
@@ -451,7 +451,6 @@ export function TransactionsView({
 
   // Auto-Kategorisierungsregel Modal State
   const [ruleModalTx, setRuleModalTx] = useState<TransactionRow | null>(null);
-  const ruleDialog = useDialogA11y({ open: ruleModalTx !== null, onClose: () => setRuleModalTx(null) });
   const [rulePattern, setRulePattern] = useState("");
   const [ruleMatchField, setRuleMatchField] = useState<"all" | "merchant" | "description">("all");
   const [ruleCategoryId, setRuleCategoryId] = useState("");
@@ -1250,145 +1249,120 @@ export function TransactionsView({
       />
 
       {/* Auto-Kategorisierungsregel Modal */}
-      {ruleModalTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 duration-150">
-          <div {...ruleDialog.dialogProps} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-md shadow-lg overflow-hidden flex flex-col">
-            <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 flex items-center justify-center">
-                  <ListFilter className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <h3 id={ruleDialog.titleId} className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">
-                    Regel erstellen
-                  </h3>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Zukünftige & bestehende Umsätze automatisch zuordnen
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRuleModalTx(null)}
-                className="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition"
+      <Modal
+        open={ruleModalTx !== null}
+        onClose={() => setRuleModalTx(null)}
+        title="Regel erstellen"
+        description="Zukünftige & bestehende Umsätze automatisch zuordnen"
+        icon={
+          <ModalIcon>
+            <ListFilter className="w-5 h-5" />
+          </ModalIcon>
+        }
+        onSubmit={handleSaveRule}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setRuleModalTx(null)} disabled={isSavingRule}>
+              Abbrechen
+            </Button>
+            <Button type="submit" loading={isSavingRule}>
+              Regel speichern
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label htmlFor={`${formId}-suchbegriff-muster`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+              Suchbegriff / Muster *
+            </label>
+            <input id={`${formId}-suchbegriff-muster`}
+              type="text"
+              required
+              value={rulePattern}
+              onChange={(e) => setRulePattern(e.target.value)}
+              placeholder="z. B. Spotify, Rewe, PayPal, Shell"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-semibold focus:ring-2 focus:ring-amber-500 outline-hidden transition"
+            />
+            <span className="text-xs text-zinc-400 mt-1 block">
+              Wird beim Bankabruf und bei CSV- und PDF-Importen automatisch abgeglichen.
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${formId}-suchfeld`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                Suchfeld
+              </label>
+              <select id={`${formId}-suchfeld`}
+                value={ruleMatchField}
+                onChange={(e) =>
+                  setRuleMatchField(e.target.value as "all" | "merchant" | "description")
+                }
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-hidden transition"
               >
-                ✕
-              </button>
+                <option value="all">Überall suchen</option>
+                <option value="merchant">Nur Händler</option>
+                <option value="description">Nur Verwendungszweck</option>
+              </select>
             </div>
 
-            <form onSubmit={handleSaveRule} className="p-5 space-y-4">
+            <div>
+              <label htmlFor={`${formId}-kostenart`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                Kostenart
+              </label>
+              <select id={`${formId}-kostenart`}
+                value={ruleCostType}
+                onChange={(e) =>
+                  setRuleCostType(e.target.value as "variable" | "fixed" | "transfer")
+                }
+                className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-hidden transition"
+              >
+                <option value="variable">Variabel</option>
+                <option value="fixed">Fixkosten</option>
+                <option value="transfer">Umbuchung</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor={`${formId}-ziel-kategorie`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+              Ziel-Kategorie *
+            </label>
+            <select id={`${formId}-ziel-kategorie`}
+              required
+              value={ruleCategoryId}
+              onChange={(e) => setRuleCategoryId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-hidden transition"
+            >
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.type === "income" ? "Einnahme" : "Ausgabe"})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={ruleApplyRetroactive}
+                onChange={(e) => setRuleApplyRetroactive(e.target.checked)}
+                className="mt-0.5 rounded border-zinc-300 text-amber-600 focus:ring-amber-500"
+              />
               <div>
-                <label htmlFor={`${formId}-suchbegriff-muster`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Suchbegriff / Muster *
-                </label>
-                <input id={`${formId}-suchbegriff-muster`}
-                  type="text"
-                  required
-                  value={rulePattern}
-                  onChange={(e) => setRulePattern(e.target.value)}
-                  placeholder="z. B. Spotify, Rewe, PayPal, Shell"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-semibold focus:ring-2 focus:ring-amber-500 outline-hidden transition"
-                />
-                <span className="text-xs text-zinc-400 mt-1 block">
-                  Wird beim Bankabruf und bei CSV- und PDF-Importen automatisch abgeglichen.
+                <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 block">
+                  Sofort auf alle bestehenden Buchungen anwenden
+                </span>
+                <span className="text-xs text-zinc-400">
+                  Aktualisiert vergangene Umsätze, die zu diesem Suchmuster passen.
                 </span>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={`${formId}-suchfeld`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Suchfeld
-                  </label>
-                  <select id={`${formId}-suchfeld`}
-                    value={ruleMatchField}
-                    onChange={(e) =>
-                      setRuleMatchField(e.target.value as "all" | "merchant" | "description")
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-hidden transition"
-                  >
-                    <option value="all">Überall suchen</option>
-                    <option value="merchant">Nur Händler</option>
-                    <option value="description">Nur Verwendungszweck</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor={`${formId}-kostenart`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Kostenart
-                  </label>
-                  <select id={`${formId}-kostenart`}
-                    value={ruleCostType}
-                    onChange={(e) =>
-                      setRuleCostType(e.target.value as "variable" | "fixed" | "transfer")
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-hidden transition"
-                  >
-                    <option value="variable">Variabel</option>
-                    <option value="fixed">Fixkosten</option>
-                    <option value="transfer">Umbuchung</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor={`${formId}-ziel-kategorie`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Ziel-Kategorie *
-                </label>
-                <select id={`${formId}-ziel-kategorie`}
-                  required
-                  value={ruleCategoryId}
-                  onChange={(e) => setRuleCategoryId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-hidden transition"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.type === "income" ? "Einnahme" : "Ausgabe"})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                <label className="flex items-start gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={ruleApplyRetroactive}
-                    onChange={(e) => setRuleApplyRetroactive(e.target.checked)}
-                    className="mt-0.5 rounded border-zinc-300 text-amber-600 focus:ring-amber-500"
-                  />
-                  <div>
-                    <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 block">
-                      Sofort auf alle bestehenden Buchungen anwenden
-                    </span>
-                    <span className="text-xs text-zinc-400">
-                      Aktualisiert vergangene Umsätze, die zu diesem Suchmuster passen.
-                    </span>
-                  </div>
-                </label>
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setRuleModalTx(null)}
-                  disabled={isSavingRule}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingRule}
-                  className="px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs font-bold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  {isSavingRule && <span className="animate-spin">⏳</span>}
-                  <span>Regel speichern</span>
-                </button>
-              </div>
-            </form>
+            </label>
           </div>
         </div>
-      )}
+      </Modal>
 
       {/* App-eigener Bestätigungsdialog für Löschen */}
       <ConfirmModal
@@ -1453,51 +1427,39 @@ export function TransactionsView({
           categories={categories}
         />
       )}
-      {saveViewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 duration-150">
-          <div
-            {...saveViewDialog.dialogProps}
-            className="w-full max-w-sm rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 shadow-lg"
-          >
-          <form onSubmit={handleSaveView} className="space-y-4">
-            <h3 id={saveViewDialog.titleId} className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">
-              Ansicht speichern
-            </h3>
-            <div>
-              <label htmlFor={`${formId}-view-name`} className="block text-xs font-medium text-zinc-500 mb-1">
-                Name
-              </label>
-              <input
-                id={`${formId}-view-name`}
-                value={viewName}
-                onChange={(e) => setViewName(e.target.value)}
-                maxLength={40}
-                required
-                placeholder="z. B. Lebensmittel dieses Jahr"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
-              />
-              <p className="text-xs text-zinc-500 mt-1">Gleicher Name überschreibt eine vorhandene Ansicht.</p>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setSaveViewOpen(false)}
-                className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="submit"
-                disabled={savingView}
-                className="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold disabled:opacity-50"
-              >
-                Speichern
-              </button>
-            </div>
-          </form>
-          </div>
+      <Modal
+        open={saveViewOpen}
+        onClose={() => setSaveViewOpen(false)}
+        title="Ansicht speichern"
+        size="sm"
+        onSubmit={handleSaveView}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setSaveViewOpen(false)}>
+              Abbrechen
+            </Button>
+            <Button type="submit" loading={savingView}>
+              Speichern
+            </Button>
+          </>
+        }
+      >
+        <div>
+          <label htmlFor={`${formId}-view-name`} className="block text-xs font-medium text-zinc-500 mb-1">
+            Name
+          </label>
+          <input
+            id={`${formId}-view-name`}
+            value={viewName}
+            onChange={(e) => setViewName(e.target.value)}
+            maxLength={40}
+            required
+            placeholder="z. B. Lebensmittel dieses Jahr"
+            className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+          />
+          <p className="text-xs text-zinc-500 mt-1">Gleicher Name überschreibt eine vorhandene Ansicht.</p>
         </div>
-      )}
+      </Modal>
       {confirmDialog}
     </div>
   );
