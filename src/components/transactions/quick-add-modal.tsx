@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo, useId } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
-import { useDialogA11y } from "@/lib/use-dialog-a11y";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import {
   createTransactionAction,
   updateTransactionAction,
@@ -19,7 +20,6 @@ import {
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/db/schema";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import {
-  X,
   Check,
   Loader2,
   BookmarkPlus,
@@ -182,7 +182,6 @@ export function QuickAddModal({
     }, 80);
   }, [open, editTransaction, categories]);
 
-  const { dialogProps } = useDialogA11y({ open, onClose });
   if (!open) return null;
 
   function handleSelectPreset(preset: VariablePresetItem) {
@@ -345,20 +344,15 @@ export function QuickAddModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 duration-150">
-      <div
-        {...dialogProps}
-        aria-labelledby={undefined}
-        aria-label={editTransaction ? "Buchung bearbeiten" : "Buchung erfassen"}
-        className="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-xl border-t sm:border border-zinc-200 dark:border-zinc-800 shadow-lg max-h-[92dvh] overflow-y-auto pb-safe"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Mobile Bottom Sheet Drag Handle */}
-        <div className="w-10 h-1 bg-zinc-300 dark:bg-zinc-700 rounded-full mx-auto my-2 shrink-0 sm:hidden" />
-
-        {/* Header */}
-        <div className="sticky top-0 z-10 bg-white/95 dark:bg-zinc-900/95 px-5 py-3.5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl">
+    <>
+      <Modal
+        open={open}
+        onClose={handleCancelModal}
+        variant="sheet"
+        size="lg"
+        ariaLabel={editTransaction ? "Buchung bearbeiten" : "Buchung erfassen"}
+        header={
+          <div className="inline-flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -392,18 +386,22 @@ export function QuickAddModal({
               Einnahme
             </button>
           </div>
-
-          <button
-            aria-label="Schließen"
-            type="button"
-            onClick={handleCancelModal}
-            className="inline-flex items-center justify-center min-w-11 min-h-11 -m-1.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        }
+        closeDisabled={submitting}
+        onSubmit={handleSubmit}
+        footer={
+          <Button
+            type="submit"
+            loading={submitting}
+            disabled={uploadingReceipt}
+            className="w-full py-3.5 text-base font-bold"
           >
-            <X aria-hidden="true" className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-5 space-y-5">
+            {!submitting && <Check className="w-5 h-5" aria-hidden="true" />}
+            {editTransaction ? "Änderungen speichern" : "Jetzt speichern"}
+          </Button>
+        }
+      >
+        <div className="space-y-5">
           {/* 1. Vorlagen (nach Häufigkeit sortiert) */}
           {!editTransaction && type === "expense" && sortedPresets.length > 0 && (
             <div>
@@ -771,26 +769,9 @@ export function QuickAddModal({
               </div>
             )}
           </div>
-
-          <button
-            type="submit"
-            disabled={submitting || uploadingReceipt}
-            className="w-full py-3.5 px-4 rounded-lg bg-zinc-900 hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 active:scale-[0.99] text-white font-bold text-base flex items-center justify-center gap-2 transition disabled:opacity-60"
-          >
-            {submitting ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <>
-                <Check className="w-5 h-5" />
-                <span>
-                  {editTransaction ? "Änderungen speichern" : "Jetzt speichern"}
-                </span>
-              </>
-            )}
-          </button>
-        </form>
-      </div>
+        </div>
+      </Modal>
       {confirmDialog}
-    </div>
+    </>
   );
 }
