@@ -65,42 +65,6 @@ export function Amount({
   );
 }
 
-export function Section({
-  title,
-  description,
-  action,
-  children,
-  className,
-}: {
-  title: string;
-  description?: ReactNode;
-  action?: { href: string; label: string };
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn("space-y-3", className)}>
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{title}</h2>
-          {description && (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{description}</p>
-          )}
-        </div>
-        {action && (
-          <Link
-            href={action.href}
-            className="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 shrink-0"
-          >
-            {action.label}
-          </Link>
-        )}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 /** Schlichter Fortschrittsbalken; Farbe nur bei Warnung/Überschreitung. */
 export function Meter({
   percent,

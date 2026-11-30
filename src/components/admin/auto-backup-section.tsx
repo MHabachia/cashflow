@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { DatabaseBackup, Download, Loader2, Lock } from "lucide-react";
+import { Download, Loader2, Lock } from "lucide-react";
+import { Panel } from "@/components/ui/panel";
 import { createBackupNowAction, verifyBackupAction } from "@/actions/admin-actions";
 
 export interface AutoBackupRow {
@@ -66,36 +67,34 @@ export function AutoBackupSection({
   }
 
   return (
-    <section aria-labelledby="auto-backup-heading" className="space-y-3">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <DatabaseBackup className="w-4 h-4 text-zinc-500" aria-hidden="true" />
-          <h2 id="auto-backup-heading" className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-            Automatische Sicherungen
-          </h2>
+    <Panel
+      title="Automatische Sicherungen"
+      action={
+        <div className="flex items-center gap-3">
           <span className="text-xs text-zinc-500">
-            {enabled ? "aktiv" : "deaktiviert (AUTO_BACKUP_ENABLED=false)"}
+            {enabled ? "aktiv" : "deaktiviert"}
           </span>
+          <button
+            type="button"
+            onClick={handleBackupNow}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
+          >
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : null}
+            Jetzt sichern
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={handleBackupNow}
-          disabled={busy}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand text-white hover:opacity-90 text-xs font-semibold disabled:opacity-50"
-        >
-          {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : null}
-          Jetzt sichern
-        </button>
-      </div>
-      <p className="text-xs text-zinc-500">
-        Speicherort: <code className="tabular-nums">{backupDir}</code>. Belegfotos sind nicht enthalten.
-        Heruntergeladene Dateien lassen sich unter „Werkzeuge → Backup wiederherstellen“ einspielen.
-      </p>
+      }
+    >
+      <div className="space-y-3">
+        <p className="text-xs text-zinc-500">
+          Speicherort: <code className="tabular-nums">{backupDir}</code>. Ohne Belegfotos; Wiederherstellung unter „Werkzeuge → Backup wiederherstellen“.
+        </p>
 
-      {backups.length === 0 ? (
-        <p className="text-xs text-zinc-500">Noch keine automatische Sicherung vorhanden.</p>
-      ) : (
-        <ul className="divide-y divide-zinc-100 dark:divide-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-800">
+        {backups.length === 0 ? (
+          <p className="text-xs text-zinc-500">Noch keine automatische Sicherung vorhanden.</p>
+        ) : (
+          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-800">
           {backups.map((b) => (
             <li key={b.name} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
               <span className="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
@@ -129,7 +128,8 @@ export function AutoBackupSection({
             </li>
           ))}
         </ul>
-      )}
-    </section>
+        )}
+      </div>
+    </Panel>
   );
 }

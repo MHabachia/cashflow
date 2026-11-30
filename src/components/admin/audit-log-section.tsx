@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Panel } from "@/components/ui/panel";
 
 export interface AuditLogRow {
   id: string;
@@ -93,21 +93,16 @@ export function AuditLogSection({ entries }: { entries: AuditLogRow[] }) {
   }, [entries]);
 
   return (
-    <section aria-labelledby="audit-log-heading" className="space-y-3">
-      <div className="flex items-center gap-2">
-        <ShieldCheck className="w-4 h-4 text-zinc-500" aria-hidden="true" />
-        <h2
-          id="audit-log-heading"
-          className="text-sm font-bold text-zinc-900 dark:text-zinc-100"
-        >
-          Sicherheitsprotokoll
-        </h2>
+    <Panel
+      title="Sicherheitsprotokoll"
+      action={
         <span className="text-xs text-zinc-500">
-          (letzte {entries.length} Einträge, Aufbewahrung 12 Monate)
+          letzte {entries.length} Einträge, Aufbewahrung 12 Monate
         </span>
-      </div>
-
-      {recentFailures >= 5 && (
+      }
+    >
+      <div className="space-y-3">
+        {recentFailures >= 5 && (
         <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
           {recentFailures} fehlgeschlagene oder gesperrte Anmeldungen in den letzten 24 Stunden.
         </p>
@@ -177,6 +172,7 @@ export function AuditLogSection({ entries }: { entries: AuditLogRow[] }) {
           </table>
         </div>
       )}
-    </section>
+      </div>
+    </Panel>
   );
 }

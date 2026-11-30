@@ -2,14 +2,13 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
+import { Panel } from "@/components/ui/panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-error-messages";
 import QRCode from "qrcode";
 import {
-  ShieldCheck,
-  ShieldAlert,
   KeyRound,
   Copy,
   Check,
@@ -125,36 +124,18 @@ export function TwoFactorCard({
   }
 
   return (
-    <div className="space-y-4 pb-6 border-b border-zinc-200/80 dark:border-zinc-800">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          {enabled ? (
-            <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-          ) : (
-            <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-          )}
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-bold text-base">
-                Zwei-Faktor-Anmeldung
-              </h2>
-              <span
-                className={`text-xs px-2 py-0.5 rounded-full font-bold ${
-                  enabled
-                    ? "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
-                    : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500"
-                }`}
-              >
-                {enabled ? "Aktiv" : "Deaktiviert"}
-              </span>
-            </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Schütze dein Konto mit einer Authenticator-App (Apple Passwörter,
-              Google Authenticator, 1Password, Bitwarden).
-            </p>
-          </div>
-        </div>
-      </div>
+    <Panel
+      title="Zwei-Faktor-Anmeldung"
+      action={
+        <span className="text-xs px-2 py-0.5 rounded-md font-semibold bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+          {enabled ? "Aktiv" : "Deaktiviert"}
+        </span>
+      }
+    >
+      <div className="space-y-4">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Schütze dein Konto mit einer Authenticator-App.
+        </p>
 
       {/* Zustand: Idle */}
       {step === "idle" && !enabled && (
@@ -317,6 +298,7 @@ export function TwoFactorCard({
           </Button>
         </form>
       )}
-    </div>
+      </div>
+    </Panel>
   );
 }

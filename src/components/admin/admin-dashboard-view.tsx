@@ -24,6 +24,7 @@ import { CATEGORY_COLORS } from "@/components/ui/category-icon";
 import { CashflowLogo } from "@/components/ui/cashflow-logo";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
+import { Panel } from "@/components/ui/panel";
 import {
   Shield,
   Users,
@@ -314,19 +315,19 @@ export function AdminDashboardView({
       {/* TAB 1: BENUTZERVERWALTUNG */}
       {activeTab === "users" && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 flex items-center justify-between">
-            <div>
-              <h2 className="font-bold text-sm">Benutzerkonten verwalten</h2>
-              <p className="text-xs text-zinc-500 mt-0.5">
-                Lege neue Benutzer direkt an, ändere Rollen, setze Passwörter
-                zurück oder sperre Konten.
-              </p>
-            </div>
-            <Button onClick={() => setShowCreateUser((v) => !v)} className="px-3.5 shrink-0">
-              <UserPlus className="w-4 h-4" aria-hidden="true" />
-              <span>Benutzer anlegen</span>
-            </Button>
-          </div>
+          <Panel
+            title="Benutzerkonten verwalten"
+            action={
+              <Button onClick={() => setShowCreateUser((v) => !v)} className="px-3.5 shrink-0">
+                <UserPlus className="w-4 h-4" aria-hidden="true" />
+                <span>Benutzer anlegen</span>
+              </Button>
+            }
+          >
+            <p className="text-xs text-zinc-500">
+              Lege neue Benutzer an, ändere Rollen, setze Passwörter zurück oder sperre Konten.
+            </p>
+          </Panel>
 
           {showCreateUser && (
             <form
@@ -607,28 +608,20 @@ export function AdminDashboardView({
 
       {/* TAB 2: BRANDING & GLOBALE APP-EINSTELLUNGEN */}
       {activeTab === "branding" && (
-        <form
-          onSubmit={handleSaveSettings}
-          className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 space-y-5"
-        >
-          <div>
-            <h2 className="font-bold text-base">
-              Erscheinungsbild
-            </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
-              Passe den Namen, die Akzentfarbe, das PWA-Erscheinungsbild und
-              globale Sicherheitsregeln deiner Instanz an.
+        <Panel title="Erscheinungsbild">
+          <form onSubmit={handleSaveSettings} className="space-y-5">
+            <p className="text-xs text-zinc-500">
+              Name, Akzentfarbe, PWA-Erscheinungsbild und globale Sicherheitsregeln anpassen.
             </p>
-          </div>
 
-          {/* Live-Vorschau & Eigenes Favicon / App-Logo hochladen */}
-          <div className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <CashflowLogo
-                className="w-14 h-14 rounded-lg shadow-md shrink-0"
-                primaryColor={primaryColor}
-                customLogoPath={customLogoPath}
-              />
+            {/* Live-Vorschau & Eigenes Favicon / App-Logo hochladen */}
+            <div className="p-4 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <CashflowLogo
+                  className="w-14 h-14 rounded-md shrink-0"
+                  primaryColor={primaryColor}
+                  customLogoPath={customLogoPath}
+                />
               <div>
                 <p className="text-sm font-bold">{appName}</p>
                 <p className="text-xs text-zinc-500">{appSubtitle}</p>
@@ -847,43 +840,42 @@ export function AdminDashboardView({
               Regelwerk öffnen
             </Link>
           </div>
-        </form>
+          </form>
+        </Panel>
       )}
 
       {/* TAB 3: EINLADUNGSLINKS */}
       {activeTab === "invites" && (
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 space-y-4">
-          <div>
-            <h2 className="font-bold text-base">Einladungslinks erzeugen</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
-              Erstelle einen einmaligen Registrierungslink, den
-              du per iMessage/WhatsApp verschicken kannst.
+        <Panel title="Einladungslinks erzeugen">
+          <div className="space-y-4">
+            <p className="text-xs text-zinc-500">
+              Erstelle einen einmaligen Registrierungslink zum Teilen.
             </p>
-          </div>
 
-          <form onSubmit={handleCreateInvite} className="flex gap-2">
-            <input
-              type="email"
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-              placeholder="Optional: Auf E-Mail-Adresse beschränken"
-              className="flex-1 px-3.5 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
-            />
-            <label className="sr-only" htmlFor="invite-days">Gültigkeit</label>
-            <select
-              id="invite-days"
-              value={inviteDays}
-              onChange={(e) => setInviteDays(Number(e.target.value))}
-              className="px-2.5 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
-            >
-              <option value={1}>1 Tag</option>
-              <option value={7}>7 Tage</option>
-              <option value={30}>30 Tage</option>
-            </select>
-            <Button type="submit" className="shrink-0">
-              Link erzeugen
-            </Button>
-          </form>
+            <form onSubmit={handleCreateInvite} className="flex gap-2">
+              <input
+                type="email"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="Optional: Auf E-Mail-Adresse beschränken"
+                aria-label="E-Mail-Adresse (optional)"
+                className="flex-1 px-3.5 py-2 text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+              />
+              <label className="sr-only" htmlFor="invite-days">Gültigkeit</label>
+              <select
+                id="invite-days"
+                value={inviteDays}
+                onChange={(e) => setInviteDays(Number(e.target.value))}
+                className="px-2.5 py-2 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
+              >
+                <option value={1}>1 Tag</option>
+                <option value={7}>7 Tage</option>
+                <option value={30}>30 Tage</option>
+              </select>
+              <Button type="submit" className="shrink-0">
+                Link erzeugen
+              </Button>
+            </form>
 
           {invitations.length === 0 ? (
             <p className="text-xs text-zinc-500">
@@ -948,7 +940,8 @@ export function AdminDashboardView({
               ))}
             </div>
           )}
-        </div>
+          </div>
+        </Panel>
       )}
       </TabPanel>
       {confirmDialog}

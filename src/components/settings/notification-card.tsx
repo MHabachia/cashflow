@@ -1,9 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bell, BellOff } from "lucide-react";
+import { BellOff } from "lucide-react";
 import {
   getPushConfigAction,
   removePushSubscriptionAction,
@@ -124,80 +125,74 @@ export function NotificationCard() {
   }
 
   return (
-    <section aria-labelledby="notif-heading" className="space-y-4 pb-6 border-b border-zinc-200/80 dark:border-zinc-800">
-      <div className="flex items-center gap-2">
-        <Bell className="w-5 h-5 text-brand" aria-hidden="true" />
-        <h2 id="notif-heading" className="font-bold text-base">
-          Benachrichtigungen
-        </h2>
-      </div>
+    <Panel title="Benachrichtigungen">
+      <div className="space-y-4">
+        {support === "checking" && <p className="text-xs text-zinc-500">Prüfe Unterstützung…</p>}
+        {support === "unsupported" && (
+          <p className="text-xs text-zinc-500">Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
+        )}
+        {support === "ios-needs-install" && (
+          <p className="text-xs text-zinc-500">
+            Auf iPhone und iPad funktionieren Benachrichtigungen nur nach Installation über „Teilen → Zum Home-Bildschirm“.
+          </p>
+        )}
 
-      {support === "checking" && <p className="text-xs text-zinc-500">Prüfe Unterstützung…</p>}
-      {support === "unsupported" && (
-        <p className="text-xs text-zinc-500">Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
-      )}
-      {support === "ios-needs-install" && (
-        <p className="text-xs text-zinc-500">
-          Auf iPhone und iPad funktionieren Benachrichtigungen nur, wenn die App über „Teilen → Zum
-          Home-Bildschirm“ installiert und von dort geöffnet wird (ab iOS 16.4).
-        </p>
-      )}
-
-      {support === "supported" && (
-        <>
-          <div className="flex items-center gap-2 flex-wrap">
-            {subscribed ? (
-              <>
-                <Button onClick={sendTest} disabled={busy} className="px-3">
-                  Testbenachrichtigung senden
+        {support === "supported" && (
+          <>
+            <div className="flex items-center gap-2 flex-wrap">
+              {subscribed ? (
+                <>
+                  <Button onClick={sendTest} disabled={busy} className="px-3">
+                    Testbenachrichtigung senden
+                  </Button>
+                  <Button variant="secondary" onClick={disable} disabled={busy} className="px-3">
+                    <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    Auf diesem Gerät deaktivieren
+                  </Button>
+                </>
+              ) : (
+                <Button onClick={enable} loading={busy} disabled={!publicKey} className="px-3">
+                  Auf diesem Gerät aktivieren
                 </Button>
-                <Button variant="secondary" onClick={disable} disabled={busy} className="px-3">
-                  <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
-                  Auf diesem Gerät deaktivieren
-                </Button>
-              </>
-            ) : (
-              <Button onClick={enable} loading={busy} disabled={!publicKey} className="px-3">
-                Auf diesem Gerät aktivieren
-              </Button>
-            )}
-          </div>
+              )}
+            </div>
 
-          {settings && (
-            <fieldset className="space-y-2">
-              <legend className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Worüber möchtest du informiert werden?
-              </legend>
-              {OPTIONS.map((opt) => (
-                <label key={opt.key} className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+            {settings && (
+              <fieldset className="space-y-2">
+                <legend className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Worüber möchtest du informiert werden?
+                </legend>
+                {OPTIONS.map((opt) => (
+                  <label key={opt.key} className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+                    <input
+                      type="checkbox"
+                      checked={settings[opt.key]}
+                      onChange={(e) => saveSettings({ ...settings, [opt.key]: e.target.checked })}
+                    />
+                    {opt.label}
+                  </label>
+                ))}
+                <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+                  Hohe Abbuchung ab
                   <input
-                    type="checkbox"
-                    checked={settings[opt.key]}
-                    onChange={(e) => saveSettings({ ...settings, [opt.key]: e.target.checked })}
+                    type="number"
+                    min={10}
+                    step={10}
+                    value={Math.round(settings.largeTxThresholdCents / 100)}
+                    onChange={(e) =>
+                      setSettings({ ...settings, largeTxThresholdCents: Math.max(10, Number(e.target.value) || 10) * 100 })
+                    }
+                    onBlur={() => saveSettings(settings)}
+                    className="w-24 px-2 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+                    aria-label="Schwelle für hohe Abbuchungen in Euro"
                   />
-                  {opt.label}
+                  €
                 </label>
-              ))}
-              <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
-                Hohe Abbuchung ab
-                <input
-                  type="number"
-                  min={10}
-                  step={10}
-                  value={Math.round(settings.largeTxThresholdCents / 100)}
-                  onChange={(e) =>
-                    setSettings({ ...settings, largeTxThresholdCents: Math.max(10, Number(e.target.value) || 10) * 100 })
-                  }
-                  onBlur={() => saveSettings(settings)}
-                  className="w-24 px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
-                  aria-label="Schwelle für hohe Abbuchungen in Euro"
-                />
-                €
-              </label>
-            </fieldset>
-          )}
-        </>
-      )}
-    </section>
+              </fieldset>
+            )}
+          </>
+        )}
+      </div>
+    </Panel>
   );
 }

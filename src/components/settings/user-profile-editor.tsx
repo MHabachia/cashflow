@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { Panel } from "@/components/ui/panel";
 import { useState, useRef, useId } from "react";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { useRouter } from "next/navigation";
@@ -16,7 +17,6 @@ import {
   Mail,
   Check,
   Loader2,
-  Smartphone,
   LogOut,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -258,16 +258,12 @@ export function UserProfileEditor({
         </Button>
       </form>
 
-      {/* 2. Aktive Geräte & Sitzungen (Open Canvas) */}
-      <div className="space-y-3 pb-6 border-b border-zinc-200/80 dark:border-zinc-800">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-brand" />
-            <h2 className="font-bold text-base">
-              Angemeldete Geräte
-            </h2>
-          </div>
-          {sessions.length > 1 && (
+      {/* 2. Aktive Geräte & Sitzungen */}
+      <Panel
+        title="Angemeldete Geräte"
+        flush
+        action={
+          sessions.length > 1 ? (
             <Button
               variant="ghost"
               size="sm"
@@ -283,14 +279,14 @@ export function UserProfileEditor({
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Andere Geräte abmelden</span>
             </Button>
-          )}
-        </div>
-
-        <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          ) : undefined
+        }
+      >
+        <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
           {sessions.map((s) => (
             <div
               key={s.id}
-              className="py-2.5 flex items-center justify-between text-xs gap-2"
+              className="px-4 py-2.5 flex items-center justify-between text-xs gap-2"
             >
               <div className="min-w-0">
                 <p className="font-medium truncate">
@@ -312,7 +308,7 @@ export function UserProfileEditor({
             </div>
           ))}
         </div>
-      </div>
+      </Panel>
       {confirmDialog}
     </div>
   );

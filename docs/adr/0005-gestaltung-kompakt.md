@@ -1,6 +1,6 @@
 # ADR 0005: Gestaltung „Kompakt“
 
-- Status: angenommen
+- Status: abgeschlossen (2026-11-30)
 - Datum: 2026-11-30
 
 ## Kontext
