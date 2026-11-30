@@ -170,7 +170,7 @@ export default function LoginPage() {
           <div className="flex items-center gap-2 text-brand dark:text-brand-light">
             <ShieldCheck className="w-5 h-5" />
             <h2 className="font-bold text-base">
-              Zwei-Faktor-Bestätigung (2FA)
+              Zwei-Faktor-Bestätigung
             </h2>
           </div>
           <p className="text-xs text-zinc-500">

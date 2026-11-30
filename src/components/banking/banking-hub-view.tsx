@@ -1180,7 +1180,7 @@ export function BankingHubView({
 
           <div className="space-y-3">
             <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-xs">
-              In 3 einfachen Schritten zu echten Bankdaten:
+              In drei Schritten einrichten
             </h4>
 
             <div className="flex gap-3">

@@ -289,7 +289,7 @@ export function AdminDashboardView({
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg font-bold">Admin-Panel & App-Grundgerüst</h1>
+            <h1 className="text-lg font-bold">Administration</h1>
             <p className="text-xs text-zinc-500">
               Benutzerverwaltung, Branding & globale Systemeinstellungen
             </p>
@@ -407,7 +407,7 @@ export function AdminDashboardView({
             <div className="bg-white dark:bg-zinc-900 border-2 border-amber-500/40 rounded-lg p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-sm">
-                  Passwort zurücksetzen: {resetUser.name} ({resetUser.email})
+                  Passwort für {resetUser.name} zurücksetzen
                 </h3>
                 <button
                   type="button"
@@ -613,7 +613,7 @@ export function AdminDashboardView({
         >
           <div>
             <h2 className="font-bold text-base">
-              Branding & Globale App-Konfiguration
+              Erscheinungsbild
             </h2>
             <p className="text-xs text-zinc-500 mt-0.5">
               Passe den Namen, die Akzentfarbe, das PWA-Erscheinungsbild und

@@ -63,7 +63,7 @@ export function DuplicateFinderModal({
       <Modal
         open={open}
         onClose={onClose}
-        title="Gefundene doppelte Buchungen (Dubletten)"
+        title="Doppelte Buchungen"
         description="Gleicher Betrag, ähnlicher Text, höchstens 3 Tage auseinander. Lösche den doppelten Eintrag oder behalte beide."
         icon={
           <ModalIcon>

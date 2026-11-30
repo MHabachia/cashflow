@@ -263,7 +263,7 @@ export function ManualAccountModal({
       <Modal
         open={open}
         onClose={onClose}
-        title={accountToEdit ? "Konto / Karte bearbeiten" : "Manuelle Geldquelle oder Karte anlegen"}
+        title={accountToEdit ? "Konto bearbeiten" : "Konto manuell anlegen"}
         description={
           accountToEdit
             ? "Stammdaten, Saldo, Kreditlimit oder Abrechnungstag anpassen."

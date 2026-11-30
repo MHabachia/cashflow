@@ -101,7 +101,7 @@ export function CommandBar({
       {
         id: "nav-dashboard",
         title: "Übersicht",
-        subtitle: "Monatsüberblick, Saldo & Budget",
+        subtitle: "Monatsüberblick, Saldo und Budget",
         icon: LayoutDashboard,
         group: "Navigation",
         keywords: ["home", "dashboard", "start"],
@@ -109,8 +109,8 @@ export function CommandBar({
       },
       {
         id: "nav-transactions",
-        title: "Umsätze & Ausgaben",
-        subtitle: "Transaktionsliste, Belege & Historie",
+        title: "Umsätze",
+        subtitle: "Buchungsliste, Belege und Verlauf",
         icon: Receipt,
         group: "Navigation",
         keywords: ["buchungen", "ausgaben", "einnahmen"],
@@ -119,7 +119,7 @@ export function CommandBar({
       {
         id: "nav-banking",
         title: "Konten",
-        subtitle: "Bankanbindung, Karten & Bargeld",
+        subtitle: "Bankanbindung, Karten und Bargeld",
         icon: Landmark,
         group: "Navigation",
         keywords: ["banking", "bank", "ing", "advanzia", "giro", "kreditkarte", "saldo"],
@@ -127,8 +127,8 @@ export function CommandBar({
       },
       {
         id: "nav-recurring",
-        title: "Fixkosten & Verträge",
-        subtitle: "Regelmäßige Ausgaben & Verträge",
+        title: "Fixkosten",
+        subtitle: "Regelmäßige Ausgaben und Verträge",
         icon: Repeat,
         group: "Navigation",
         keywords: ["abos", "dauerauftrag", "miete", "vertrag"],
@@ -136,8 +136,8 @@ export function CommandBar({
       },
       {
         id: "nav-categories",
-        title: "Kategorien & Budgets",
-        subtitle: "Kategorien verwalten, Budgets & Auto-Regeln",
+        title: "Kategorien",
+        subtitle: "Kategorien, Budgets und Regeln",
         icon: Folder,
         group: "Navigation",
         keywords: ["budget", "grenze", "limits", "regeln"],
@@ -146,7 +146,7 @@ export function CommandBar({
       {
         id: "nav-tools",
         title: "Werkzeuge",
-        subtitle: "Duplikate, Export & Sicherungen",
+        subtitle: "Duplikate, Export und Sicherungen",
         icon: FileSpreadsheet,
         group: "Navigation",
         keywords: ["tools", "export", "csv", "backup", "sicherung", "duplikate", "jahresbericht"],
@@ -154,8 +154,8 @@ export function CommandBar({
       },
       {
         id: "nav-settings",
-        title: "Profil & Einstellungen",
-        subtitle: "Profil, Sicherheit & App",
+        title: "Einstellungen",
+        subtitle: "Profil, Sicherheit und App",
         icon: Settings,
         group: "Navigation",
         keywords: ["profil", "sicherheit", "daten"],
@@ -165,8 +165,8 @@ export function CommandBar({
         ? [
             {
               id: "nav-info",
-              title: "System-Info (Admin)",
-              subtitle: "Version, Architektur & Open-Banking",
+              title: "System-Info",
+              subtitle: "Version, Architektur und Bankanbindung",
               icon: Info,
               group: "Navigation" as const,
               keywords: ["version", "status", "api", "changelog"],
@@ -178,7 +178,7 @@ export function CommandBar({
       // Schnellaktionen
       {
         id: "action-add-expense",
-        title: "Neue Ausgabe erfassen",
+        title: "Ausgabe erfassen",
         subtitle: "Schnellbuchung öffnen",
         icon: Plus,
         group: "Aktionen",
@@ -190,7 +190,7 @@ export function CommandBar({
       },
       {
         id: "action-add-income",
-        title: "Neue Einnahme erfassen",
+        title: "Einnahme erfassen",
         subtitle: "Gehalt, Rückzahlung oder Bonus buchen",
         icon: Plus,
         group: "Aktionen",
@@ -202,7 +202,7 @@ export function CommandBar({
       },
       {
         id: "action-card-transfer",
-        title: "Kartenausgleich / Umbuchung",
+        title: "Kartenausgleich und Umbuchung",
         subtitle: "Geld von Giro auf Kreditkarte überweisen",
         icon: ArrowRightLeft,
         group: "Aktionen",
@@ -211,8 +211,8 @@ export function CommandBar({
       },
       {
         id: "action-import-csv",
-        title: "Kontoauszug importieren (CSV / PDF)",
-        subtitle: "Kreditkarten- oder Girokontoauszüge einlesen",
+        title: "Kontoauszug importieren",
+        subtitle: "PDF-, CSV- oder CAMT-Auszüge einlesen",
         icon: FileSpreadsheet,
         group: "Aktionen",
         keywords: ["import", "pdf", "csv", "auszug"],
@@ -220,7 +220,7 @@ export function CommandBar({
       },
       {
         id: "action-add-card",
-        title: "Manuelle Kreditkarte / Geldquelle anlegen",
+        title: "Konto manuell anlegen",
         subtitle: "z. B. Kreditkarte, PayPal oder Bargeld",
         icon: CreditCard,
         group: "Aktionen",
@@ -229,8 +229,8 @@ export function CommandBar({
       },
       {
         id: "action-theme-toggle",
-        title: "Design wechseln (Hell / Dunkel)",
-        subtitle: "Theme umschalten",
+        title: "Design wechseln",
+        subtitle: "Hell oder Dunkel umschalten",
         icon: Moon,
         group: "Aktionen",
         keywords: ["theme", "dark", "light", "modus", "design"],
@@ -245,8 +245,8 @@ export function CommandBar({
     if (userRole === "admin") {
       items.push({
         id: "nav-admin",
-        title: "Admin-Konsole",
-        subtitle: "Benutzerverwaltung, Logs & System",
+        title: "Admin",
+        subtitle: "Benutzerverwaltung, Erscheinungsbild und Einladungen",
         icon: Shield,
         group: "Navigation",
         keywords: ["admin", "users", "benutzer", "rollen"],

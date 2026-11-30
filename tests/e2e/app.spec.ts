@@ -73,11 +73,11 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
       // Nur den sichtbaren Link (Kopf-Navigation ist auf dem Handy per CSS ausgeblendet)
       await page.locator('a[href="/recurring"]:visible').first().click();
       await expect(page).toHaveURL(/\/recurring/);
-      await expect(page.getByText("Monatliche Fixkosten").first()).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Fixkosten und feste Einnahmen" })).toBeVisible();
       await expect(page.getByText("Warmmiete Wohnung")).toBeVisible();
       await expect(page.getByRole("button", { name: "Einnahme", exact: true })).toBeVisible();
       await expect(
-        page.getByText("Feste Einnahmen (Gehalt & Eingänge)")
+        page.getByRole("heading", { name: "Feste Einnahmen", exact: true })
       ).toBeVisible();
 
       // Navigation zum dedizierten Banking-Hub (/banking) über Bottom-Nav
@@ -100,14 +100,14 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
       // Navigation zum Admin-Panel (/admin)
       await page.goto("/admin");
       await expect(
-        page.getByText("Admin-Panel & App-Grundgerüst")
+        page.getByRole("heading", { name: "Administration", exact: true })
       ).toBeVisible();
       await expect(page.getByText("Benutzerkonten verwalten")).toBeVisible();
 
       // Tab-Wechsel zu Branding & App-Einstellungen im Admin-Panel
       await page.click('button:has-text("Branding & App")');
       await expect(
-        page.getByText("Branding & Globale App-Konfiguration")
+        page.getByRole("heading", { name: "Erscheinungsbild", exact: true })
       ).toBeVisible();
 
       // Info-Seite (/info) über Header-Button öffnen und Techstack + API-Routes prüfen
@@ -115,7 +115,7 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
       await page.click('button[aria-label="Benutzerprofil & Menü öffnen"]');
       await page.click('a[aria-label="System-Info (nur Admins)"]');
       await expect(page).toHaveURL(/\/info/);
-      await expect(page.getByText("Techstack & Architektur")).toBeVisible();
+      await expect(page.getByText("Techstack und Architektur")).toBeVisible();
       await expect(page.getByText("API-Endpunkte")).toBeVisible();
       await expect(page.getByText("GitHub Repository")).toBeVisible();
     });

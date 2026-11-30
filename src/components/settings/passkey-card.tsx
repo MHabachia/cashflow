@@ -100,7 +100,7 @@ export function PasskeyCard({
         <Fingerprint className="w-5 h-5 text-brand shrink-0 mt-0.5" />
         <div>
           <h2 className="font-bold text-base">
-            Passkeys (Face ID / Touch ID / Windows Hello)
+            Passkeys
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
             Melde dich sicher und ohne Passwort direkt per Biometrie oder

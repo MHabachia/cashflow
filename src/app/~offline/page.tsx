@@ -38,7 +38,7 @@ export default function OfflineFallbackPage() {
         <div className="w-full mt-5 bg-white dark:bg-zinc-900 border border-amber-500/30 rounded-2xl p-4 shadow-sm">
           <h2 className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5 mb-2">
             <CloudUpload className="w-4 h-4" />
-            <span>Wartende Offline-Buchungen ({queued.length})</span>
+            <span>Wartende Offline-Buchungen</span>
           </h2>
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {queued.map((q) => (
@@ -67,7 +67,7 @@ export default function OfflineFallbackPage() {
       {recentSnapshot.length > 0 && (
         <div className="w-full mt-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
           <h2 className="text-xs font-bold text-zinc-500 mb-2">
-            Letzte synchronisierte Buchungen (Offline-Snapshot)
+            Letzte synchronisierte Buchungen
           </h2>
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {recentSnapshot.slice(0, 6).map((tx) => (

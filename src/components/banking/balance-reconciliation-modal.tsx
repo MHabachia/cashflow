@@ -66,7 +66,7 @@ export function BalanceReconciliationModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Kassensturz & Saldenabgleich"
+      title="Kassensturz"
       description={`${account.accountName} • Stand in der App: ${formatCents(currentBal)}`}
       icon={
         <ModalIcon>

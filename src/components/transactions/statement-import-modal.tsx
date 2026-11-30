@@ -110,7 +110,7 @@ export function StatementImportModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Kontoauszug & Umsätze importieren"
+      title="Kontoauszug importieren"
       description="Kontoauszüge einlesen und gezielt einem Bankkonto zuordnen."
       icon={
         <ModalIcon>

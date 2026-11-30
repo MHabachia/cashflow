@@ -264,7 +264,7 @@ export function UserProfileEditor({
           <div className="flex items-center gap-2">
             <Smartphone className="w-5 h-5 text-brand" />
             <h2 className="font-bold text-base">
-              Angemeldete Geräte ({sessions.length})
+              Angemeldete Geräte
             </h2>
           </div>
           {sessions.length > 1 && (

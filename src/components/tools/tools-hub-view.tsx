@@ -114,7 +114,7 @@ export function ToolsHubView({
       {/* Page Header (Open Canvas) */}
       <div className="space-y-1 pb-4 border-b border-zinc-200/80 dark:border-zinc-800">
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-          Werkzeuge & Datenverwaltung
+          Werkzeuge
         </h1>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           Duplikate prüfen, Daten exportieren und sichern
@@ -153,7 +153,7 @@ export function ToolsHubView({
           <div>
             <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
               <Copy className="w-4 h-4 text-zinc-900 dark:text-zinc-100" />
-              <span>Dubletten-Prüfer & Bereinigung</span>
+              <span>Doppelte Buchungen</span>
             </h2>
             <p className="text-xs text-zinc-400">
               Spürt versehentlich doppelt erfasste oder importierte Buchungen auf
@@ -164,7 +164,7 @@ export function ToolsHubView({
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-lg border border-zinc-200/80 dark:border-zinc-800">
           <div className="space-y-0.5">
             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
-              Doppelte Buchungen scannen
+              Doppelte Buchungen suchen
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Findet Buchungen mit gleichem Betrag und ähnlichem Text, die höchstens 3 Tage auseinanderliegen,
@@ -190,7 +190,7 @@ export function ToolsHubView({
             <div>
               <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                 <Wallet className="w-4 h-4 text-zinc-900 dark:text-zinc-100" />
-                <span>PayPal & Girokonto nahtlos abgleichen</span>
+                <span>PayPal abgleichen</span>
               </h2>
               <p className="text-xs text-zinc-400">
                 Wie Zahlungen zwischen PayPal und deinem Girokonto neutral bleiben
@@ -226,7 +226,7 @@ export function ToolsHubView({
           <div>
             <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
               <Database className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Datenbank-Sicherung & Export</span>
+              <span>Sicherung und Export</span>
             </h2>
             <p className="text-xs text-zinc-400">
               Sichere deine komplette SQLite-Datenbank oder exportiere CSV-Dateien

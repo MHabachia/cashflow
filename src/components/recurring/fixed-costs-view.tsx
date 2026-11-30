@@ -661,7 +661,7 @@ export function FixedCostsView({
               <TrendingUp className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-bold text-sm">Feste Einnahmen (Gehalt & Eingänge)</h2>
+              <h2 className="font-bold text-sm">Feste Einnahmen</h2>
               <p className="text-xs text-zinc-500">
                 Monatliche Basis für dein verfügbares Budget
               </p>
@@ -802,7 +802,7 @@ export function FixedCostsView({
               <Repeat className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-bold text-sm">Monatliche Fixkosten</h2>
+              <h2 className="font-bold text-sm">Fixkosten</h2>
               <p className="text-xs text-zinc-500">
                 Wiederkehrende Verträge, Miete & Abonnements
               </p>
