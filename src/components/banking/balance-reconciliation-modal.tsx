@@ -50,7 +50,7 @@ export function BalanceReconciliationModal({
       });
 
       if (res.success) {
-        toast.success(res.message || "Saldo erfolgreich abgeglichen!");
+        toast.success(res.message || "Saldo abgeglichen.");
         onClose();
       } else {
         toast.error(res.error || "Abgleich fehlgeschlagen.");

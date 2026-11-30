@@ -85,7 +85,7 @@ export function UserProfileEditor({
         toast.error(json.error || "Upload fehlgeschlagen.");
       } else {
         setAvatarUrl(json.avatarUrl);
-        toast.success("Profilbild aktualisiert!");
+        toast.success("Profilbild aktualisiert.");
         router.refresh();
       }
     } catch {
@@ -274,7 +274,7 @@ export function UserProfileEditor({
               onClick={async () => {
                 const res = await revokeOtherSessionsAction();
                 if (res.success) {
-                  toast.success("Alle anderen Geräte wurden abgemeldet!");
+                  toast.success("Andere Geräte abgemeldet.");
                   router.refresh();
                 }
               }}

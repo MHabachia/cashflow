@@ -230,7 +230,7 @@ export function QuickAddModal({
         }
         setReceiptPath(json.receiptPath);
         setNewlyUploadedReceipt(json.receiptPath);
-        toast.success("Belegfoto komprimiert & angehängt!");
+        toast.success("Belegfoto angehängt.");
       }
     } catch {
       toast.error("Fehler beim Hochladen des Belegfotos.");
