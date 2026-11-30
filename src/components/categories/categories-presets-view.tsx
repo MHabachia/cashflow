@@ -3,6 +3,7 @@
 import { useState, useId, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Field, Input, Select } from "@/components/ui/field";
 import { useRouter } from "next/navigation";
 import {
   saveCategoryAction,
@@ -37,7 +38,6 @@ import {
   X,
   Zap,
   Play,
-  Loader2,
   PackageCheck,
   Pause,
 } from "lucide-react";
@@ -469,14 +469,10 @@ export function CategoriesAndPresetsView({
                 Standardbetrag).
               </p>
             </div>
-            <button
-              type="button"
-              onClick={openNewPreset}
-              className="px-3 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 shrink-0"
-            >
-              <Plus className="w-4 h-4" />
+            <Button onClick={openNewPreset} className="shrink-0">
+              <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Vorlage</span>
-            </button>
+            </Button>
           </div>
 
           {showPresetForm && (
@@ -500,43 +496,31 @@ export function CategoriesAndPresetsView({
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={`${formId}-bezeichnung-z-b`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Bezeichnung (z. B. Bäcker, Tanken, Kantine)
-                  </label>
-                  <input id={`${formId}-bezeichnung-z-b`}
+                <Field label="Bezeichnung (z. B. Bäcker, Tanken, Kantine)">
+                  <Input
                     type="text"
                     required
                     value={presetName}
                     onChange={(e) => setPresetName(e.target.value)}
                     placeholder="z. B. Bäcker & Kaffee"
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   />
-                </div>
-                <div>
-                  <label htmlFor={`${formId}-standardbetrag-in-optional`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Standardbetrag in € (optional)
-                  </label>
-                  <input id={`${formId}-standardbetrag-in-optional`}
+                </Field>
+                <Field label="Standardbetrag in € (optional)">
+                  <Input
                     type="text"
                     inputMode="decimal"
                     value={presetAmountStr}
                     onChange={(e) => setPresetAmountStr(e.target.value)}
                     placeholder="Leer lassen, falls jedes Mal anders"
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   />
-                </div>
+                </Field>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={`${formId}-kategorie`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Kategorie
-                  </label>
-                  <select id={`${formId}-kategorie`}
+                <Field label="Kategorie">
+                  <Select
                     value={presetCatId}
                     onChange={(e) => setPresetCatId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   >
                     {categories
                       .filter((c) => c.type === "expense")
@@ -545,35 +529,28 @@ export function CategoriesAndPresetsView({
                           {c.name}
                         </option>
                       ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor={`${formId}-standard-zahlungsart`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Standard-Zahlungsart
-                  </label>
-                  <select id={`${formId}-standard-zahlungsart`}
+                  </Select>
+                </Field>
+                <Field label="Standard-Zahlungsart">
+                  <Select
                     value={presetPayment}
                     onChange={(e) =>
                       setPresetPayment(e.target.value as PaymentMethod)
                     }
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   >
                     {PAYMENT_METHODS.map((pm) => (
                       <option key={pm} value={pm}>
                         {PAYMENT_METHOD_LABELS[pm]}
                       </option>
                     ))}
-                  </select>
-                </div>
+                  </Select>
+                </Field>
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center justify-center gap-1.5"
-              >
-                <Check className="w-4 h-4" />
+              <Button type="submit" className="w-full py-2.5">
+                <Check className="w-4 h-4" aria-hidden="true" />
                 <span>Vorlage speichern</span>
-              </button>
+              </Button>
             </form>
           )}
 
@@ -653,14 +630,10 @@ export function CategoriesAndPresetsView({
                 Name, Farbe und Icon für Ausgaben & Einnahmen anpassen.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={openNewCategory}
-              className="px-3 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 shrink-0"
-            >
-              <Plus className="w-4 h-4" />
+            <Button onClick={openNewCategory} className="shrink-0">
+              <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Kategorie</span>
-            </button>
+            </Button>
           </div>
 
           {showCatForm && (
@@ -682,44 +655,32 @@ export function CategoriesAndPresetsView({
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={`${formId}-name`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Name
-                  </label>
-                  <input id={`${formId}-name`}
+                <Field label="Name">
+                  <Input
                     type="text"
                     required
                     value={catName}
                     onChange={(e) => setCatName(e.target.value)}
                     placeholder="z. B. Haustier, Urlaub..."
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   />
-                </div>
-                <div>
-                  <label htmlFor={`${formId}-art`} className="block text-xs font-medium text-zinc-500 mb-1">
-                    Art
-                  </label>
-                  <select id={`${formId}-art`}
+                </Field>
+                <Field label="Art">
+                  <Select
                     value={catType}
                     onChange={(e) =>
                       setCatType(e.target.value as "expense" | "income")
                     }
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                   >
                     <option value="expense">Ausgabe</option>
                     <option value="income">Einnahme</option>
-                  </select>
-                </div>
+                  </Select>
+                </Field>
               </div>
 
-              <div>
-                <label htmlFor={`${formId}-uebergeordnete-hauptkategorie-optional`} className="block text-xs font-medium text-zinc-500 mb-1">
-                  Übergeordnete Hauptkategorie (Optional)
-                </label>
-                <select id={`${formId}-uebergeordnete-hauptkategorie-optional`}
+              <Field label="Übergeordnete Hauptkategorie (Optional)">
+                <Select
                   value={catParentId || ""}
                   onChange={(e) => setCatParentId(e.target.value || null)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                 >
                   <option value="">Keine (Hauptkategorie)</option>
                   {categories
@@ -729,8 +690,8 @@ export function CategoriesAndPresetsView({
                         {c.name}
                       </option>
                     ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
 
               <div>
                 <p id={`${formId}-farbe`} className="block text-xs font-medium text-zinc-500 mb-1.5">
@@ -745,7 +706,7 @@ export function CategoriesAndPresetsView({
                       className={cn(
                         "w-8 h-8 rounded-full transition",
                         catColor === color &&
-                          "ring-2 ring-offset-2 ring-blue-600 scale-110"
+                          "ring-2 ring-offset-2 ring-brand scale-110"
                       )}
                       style={{ backgroundColor: color }}
                     />
@@ -776,13 +737,10 @@ export function CategoriesAndPresetsView({
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center justify-center gap-1.5"
-              >
-                <Check className="w-4 h-4" />
+              <Button type="submit" className="w-full py-2.5">
+                <Check className="w-4 h-4" aria-hidden="true" />
                 <span>Kategorie speichern</span>
-              </button>
+              </Button>
             </form>
           )}
 
@@ -884,7 +842,7 @@ export function CategoriesAndPresetsView({
                   onChange={(e) =>
                     setRolloverInputs((prev) => ({ ...prev, ["GLOBAL"]: e.target.checked }))
                   }
-                  className="rounded text-blue-600"
+                  className="rounded text-brand accent-brand"
                 />
                 <span>Übertrag</span>
               </label>
@@ -901,13 +859,9 @@ export function CategoriesAndPresetsView({
                   placeholder="Kein Limit"
                   className="w-28 px-3 py-1.5 text-sm text-right rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950"
                 />
-                <button
-                  type="button"
-                  onClick={() => handleSaveSingleBudget("GLOBAL", null)}
-                  className="px-3 py-1.5 rounded-xl bg-brand text-white text-xs font-semibold"
-                >
+                <Button size="sm" onClick={() => handleSaveSingleBudget("GLOBAL", null)}>
                   Speichern
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -945,7 +899,7 @@ export function CategoriesAndPresetsView({
                               onChange={(e) =>
                                 setRolloverInputs((prev) => ({ ...prev, [c.id]: e.target.checked }))
                               }
-                              className="rounded text-blue-600"
+                              className="rounded text-brand accent-brand"
                             />
                             <span>Übertrag</span>
                           </label>
@@ -962,13 +916,9 @@ export function CategoriesAndPresetsView({
                         placeholder="0,00 €"
                         className="w-28 px-3 py-1.5 text-sm text-right rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950"
                       />
-                      <button
-                        type="button"
-                        onClick={() => handleSaveSingleBudget(c.id, c.id)}
-                        className="px-3 py-1.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold"
-                      >
+                      <Button size="sm" onClick={() => handleSaveSingleBudget(c.id, c.id)}>
                         Speichern
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 );
@@ -994,29 +944,22 @@ export function CategoriesAndPresetsView({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => handleApplyRules()}
-                disabled={isApplyingRules || rules.length === 0}
-                className="min-h-11 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
+                loading={isApplyingRules}
+                disabled={rules.length === 0}
+                className="min-h-11 px-3"
                 title="Wendet alle aktiven Regeln rückwirkend an; von Hand gewählte Kategorien bleiben erhalten"
               >
-                {isApplyingRules ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
+                {!isApplyingRules && <Zap className="w-3.5 h-3.5" aria-hidden="true" />}
                 <span>Regeln jetzt anwenden</span>
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                onClick={openNewRule}
-                className="min-h-11 px-3 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
-              >
+              <Button onClick={openNewRule} className="min-h-11 px-3">
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Neue Regel</span>
-              </button>
+              </Button>
 
               <Menu
                 label="Weitere Aktionen für Auto-Regeln"
@@ -1071,15 +1014,10 @@ export function CategoriesAndPresetsView({
                   Erstelle eigene Regeln oder aktiviere mit einem Klick das deutsche Standard-Regelpaket (REWE, Aldi, Shell, GEZ, Netflix etc.).
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleSeedDefaultRules}
-                disabled={isSeedingRules}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-bold transition cursor-pointer"
-              >
-                {isSeedingRules ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PackageCheck className="w-3.5 h-3.5" />}
+              <Button onClick={handleSeedDefaultRules} loading={isSeedingRules} className="gap-2 font-bold">
+                {!isSeedingRules && <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />}
                 <span>Standard-Regelpaket aktivieren</span>
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
@@ -1193,56 +1131,44 @@ export function CategoriesAndPresetsView({
             }
           >
             <div className="space-y-3">
-              <div>
-                <label htmlFor={`${formId}-suchbegriff-haendler-muster`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Suchbegriff / Händler-Muster
-                </label>
-                <input id={`${formId}-suchbegriff-haendler-muster`}
+              <Field label="Suchbegriff / Händler-Muster">
+                <Input
                   type="text"
                   required
                   value={rulePattern}
                   onChange={(e) => setRulePattern(e.target.value)}
                   placeholder="z. B. REWE, Lidl, Shell, Amazon, Gehalt"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+                  className="text-xs"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label htmlFor={`${formId}-regel-name-optional`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Regel-Name (Optional)
-                </label>
-                <input id={`${formId}-regel-name-optional`}
+              <Field label="Regel-Name (Optional)">
+                <Input
                   type="text"
                   value={ruleName}
                   onChange={(e) => setRuleName(e.target.value)}
                   placeholder="z. B. Wocheneinkauf"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+                  className="text-xs"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label htmlFor={`${formId}-ziel-kategorie`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                  Ziel-Kategorie
-                </label>
-                <select id={`${formId}-ziel-kategorie`}
+              <Field label="Ziel-Kategorie">
+                <Select
                   value={ruleCatId}
                   onChange={(e) => setRuleCatId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+                  className="text-xs"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.type === "income" ? "Einnahme" : "Ausgabe"})
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
 
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label htmlFor={`${formId}-suchfeld`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Suchfeld
-                  </label>
-                  <select id={`${formId}-suchfeld`}
+                <Field label="Suchfeld">
+                  <Select
                     value={ruleMatchField}
                     onChange={(e) =>
                       setRuleMatchField(
@@ -1253,33 +1179,30 @@ export function CategoriesAndPresetsView({
                           | "remittance"
                       )
                     }
-                    className="w-full px-2.5 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+                    className="px-2.5 text-xs"
                   >
                     <option value="all">Überall</option>
                     <option value="merchant">Empfänger</option>
                     <option value="description">Beschreibung</option>
                     <option value="remittance">Zweck</option>
-                  </select>
-                </div>
+                  </Select>
+                </Field>
 
-                <div>
-                  <label htmlFor={`${formId}-kostentyp`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Kostentyp
-                  </label>
-                  <select id={`${formId}-kostentyp`}
+                <Field label="Kostentyp">
+                  <Select
                     value={ruleCostType}
                     onChange={(e) =>
                       setRuleCostType(
                         e.target.value as "variable" | "fixed" | "transfer"
                       )
                     }
-                    className="w-full px-2.5 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+                    className="px-2.5 text-xs"
                   >
                     <option value="variable">Variabel</option>
                     <option value="fixed">Fixkosten</option>
                     <option value="transfer">Umbuchung</option>
-                  </select>
-                </div>
+                  </Select>
+                </Field>
               </div>
             </div>
           </Modal>
