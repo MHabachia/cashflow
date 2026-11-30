@@ -281,7 +281,7 @@ export function CategoriesAndPresetsView({
     try {
       const res = await applyCategoryRulesAction({ overwriteExisting });
       if (res.success) {
-        toast.success(res.message || "Regeln erfolgreich angewendet!");
+        toast.success(res.message || "Regeln angewendet.");
       } else {
         toast.error(res.error || "Fehler beim Anwenden.");
       }
@@ -407,7 +407,7 @@ export function CategoriesAndPresetsView({
     });
 
     if (res.success) {
-      toast.success(catId ? "Kategorie aktualisiert!" : "Kategorie erstellt!");
+      toast.success(catId ? "Kategorie aktualisiert." : "Kategorie erstellt.");
       setShowCatForm(false);
     } else {
       toast.error(res.error || "Speichern fehlgeschlagen.");

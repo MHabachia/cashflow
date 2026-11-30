@@ -175,7 +175,7 @@ export function SplitTransactionModal({
       });
 
       if (res.success) {
-        toast.success("Buchung erfolgreich aufgeteilt!");
+        toast.success("Buchung aufgeteilt.");
         onSuccess?.();
         onClose();
       } else {
