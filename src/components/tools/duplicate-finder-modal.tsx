@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useDialogA11y } from "@/lib/use-dialog-a11y";
-import { X, Copy, Trash2, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
+import { Copy, Trash2, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import { formatCents, formatDateDE } from "@/lib/format";
 import { deleteTransactionAction } from "@/actions/transaction-actions";
 import { toast } from "sonner";
 import type { DuplicateGroup } from "@/actions/transaction-actions";
 import { isDeletableDuplicate, removeDuplicateItem } from "@/lib/duplicate-detection";
 import { useConfirm } from "@/components/ui/use-confirm";
+import { Button } from "@/components/ui/button";
+import { Modal, ModalIcon } from "@/components/ui/modal";
 
 export function DuplicateFinderModal({
   open,
@@ -24,7 +25,6 @@ export function DuplicateFinderModal({
   const [duplicateList, setDuplicateList] = useState<DuplicateGroup[]>(groups);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const { dialogProps, titleId } = useDialogA11y({ open, onClose: onClose });
   const { confirm, confirmDialog } = useConfirm();
   if (!open) return null;
 
@@ -59,35 +59,25 @@ export function DuplicateFinderModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 duration-150">
-      <div {...dialogProps} className="relative w-full max-w-2xl rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-lg p-6 space-y-4 max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 flex items-center justify-center">
-              <Copy className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 id={titleId} className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                Gefundene doppelte Buchungen (Dubletten)
-              </h2>
-              <p className="text-xs text-zinc-400">
-                Gleicher Betrag, ähnlicher Text, höchstens 3 Tage auseinander. Lösche den doppelten Eintrag oder behalte beide.
-              </p>
-            </div>
-          </div>
-          <button
-            aria-label="Schließen"
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center justify-center min-w-11 min-h-11 -m-2 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-          >
-            <X aria-hidden="true" className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="overflow-y-auto space-y-4 flex-1 pr-1">
+    <>
+      <Modal
+        open={open}
+        onClose={onClose}
+        title="Gefundene doppelte Buchungen (Dubletten)"
+        description="Gleicher Betrag, ähnlicher Text, höchstens 3 Tage auseinander. Lösche den doppelten Eintrag oder behalte beide."
+        icon={
+          <ModalIcon>
+            <Copy className="w-5 h-5" />
+          </ModalIcon>
+        }
+        size="2xl"
+        footer={
+          <Button variant="ghost" onClick={onClose}>
+            Schließen
+          </Button>
+        }
+      >
+        <div className="space-y-4">
           {duplicateList.length === 0 ? (
             <div className="py-12 text-center space-y-2">
               <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
@@ -175,19 +165,8 @@ export function DuplicateFinderModal({
             ))
           )}
         </div>
-
-        {/* Footer */}
-        <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-          >
-            Schließen
-          </button>
-        </div>
-      </div>
+      </Modal>
       {confirmDialog}
-    </div>
+    </>
   );
 }
