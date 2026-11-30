@@ -22,14 +22,21 @@ function collectFiles(dir: string, ext: string, out: string[] = []): string[] {
 test("toast und action messages enden nicht mit Ausrufezeichen", () => {
   const srcRoot = path.resolve(__dirname, "../../src");
   const files = collectFiles(srcRoot, ".tsx").concat(collectFiles(srcRoot, ".ts"));
-  const toastPattern = /toast\.(success|error|info|warning)\([^)]*!["']\)/;
+  const toastCallPattern = /toast\.(success|error|info|warning)\s*\(([\s\S]*?)\);/g;
   const messagePattern = /\bmessage:\s*(\`[^\`]*|"[^"]*)!["\`]/;
   const offending: string[] = [];
 
   for (const file of files) {
     const content = fs.readFileSync(file, "utf8");
-    if (toastPattern.test(content) || messagePattern.test(content)) {
-      offending.push(file);
+    const rel = path.relative(process.cwd(), file);
+    if (messagePattern.test(content)) {
+      offending.push(`${rel} (message:)`);
+    }
+    for (const m of content.matchAll(toastCallPattern)) {
+      const arg = m[2];
+      if (/!["'`]/.test(arg)) {
+        offending.push(`${rel} (toast.${m[1]})`);
+      }
     }
   }
 

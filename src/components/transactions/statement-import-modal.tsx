@@ -86,11 +86,11 @@ export function StatementImportModal({
         const typeLabel =
           res.format === "pdf" ? "PDF-Kontoauszug" : res.format === "camt" ? "CAMT-Kontoauszug" : "CSV-Datei";
         toast.success(
-          `${res.importedCount} Buchungen erfolgreich aus ${typeLabel} importiert${
+          `${res.importedCount} Buchungen aus ${typeLabel} importiert${
             res.skippedDuplicates
               ? ` (${res.skippedDuplicates} Duplikate übersprungen)`
               : ""
-          }!`
+          }.`
         );
         onClose();
         if (onSuccess) onSuccess();

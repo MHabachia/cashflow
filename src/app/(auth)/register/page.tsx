@@ -83,8 +83,8 @@ function RegisterFormContent() {
 
     toast.success(
       status.isFirstUser
-        ? "Admin-Konto erfolgreich erstellt!"
-        : "Konto erfolgreich erstellt!"
+        ? "Admin-Konto erstellt."
+        : "Konto erstellt."
     );
     router.push("/");
     router.refresh();

@@ -135,7 +135,7 @@ export function CreateRecurringModal({
       });
 
       if (res.success && res.recurringId) {
-        toast.success(`„${name.trim()}“ erfolgreich als Fixkosten angelegt!`);
+        toast.success(`„${name.trim()}“ als Fixkosten angelegt.`);
         if (onSuccess) {
           onSuccess(res.recurringId);
         }

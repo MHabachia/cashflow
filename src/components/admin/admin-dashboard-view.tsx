@@ -139,7 +139,7 @@ export function AdminDashboardView({
     setCreatingUser(false);
 
     if (res.success) {
-      toast.success(`Benutzer „${newName}“ erfolgreich angelegt!`);
+      toast.success(`Benutzer „${newName}“ erfolgreich angelegt.`);
       setNewName("");
       setNewEmail("");
       setNewPassword("");

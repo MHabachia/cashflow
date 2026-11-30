@@ -95,7 +95,7 @@ export function AccountTransferModal({
       });
 
       if (res.success) {
-        toast.success(`Kartenausgleich über ${formatCents(cents)} erfolgreich verbucht!`);
+        toast.success(`Kartenausgleich über ${formatCents(cents)} verbucht.`);
         onClose();
       } else {
         toast.error(res.error || "Umbuchung fehlgeschlagen.");
