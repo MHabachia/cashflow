@@ -6,6 +6,7 @@ import { getGlobalAppSettings } from "@/lib/settings";
 import { getInboxCount } from "@/lib/inbox";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { TopHeader } from "@/components/layout/top-header";
+import { SideNav } from "@/components/layout/side-nav";
 import { CommandBar } from "@/components/layout/command-bar";
 import { AppLayoutShell } from "@/components/layout/app-layout-shell";
 import { PwaStatusBar } from "@/components/pwa/pwa-status-bar";
@@ -47,6 +48,9 @@ export default async function AppLayout({
     .where(eq(bankAccounts.userId, user.id))
     .all();
 
+  const inboxCount = getInboxCount(user.id);
+  const userRole = (user as { role?: string }).role || "user";
+
   return (
     <AppLayoutShell
       header={
@@ -54,12 +58,11 @@ export default async function AppLayout({
           userName={user.name}
           userEmail={user.email}
           userImage={user.image || null}
-          userRole={(user as { role?: string }).role || "user"}
+          userRole={userRole}
           appName={appSettings.appName}
           appSubtitle={appSettings.appSubtitle}
           primaryColor={appSettings.primaryColor}
           customLogoPath={appSettings.customLogoPath}
-          inboxCount={getInboxCount(user.id)}
         />
       }
       commandBar={
@@ -74,7 +77,7 @@ export default async function AppLayout({
             accountName: b.accountName,
             accountType: b.accountType,
           }))}
-          userRole={(user as { role?: string }).role || "user"}
+          userRole={userRole}
         />
       }
       announcement={
@@ -106,8 +109,11 @@ export default async function AppLayout({
           }))}
           bankAccounts={userBankAccounts}
           defaultPaymentMethod={appSettings.defaultPaymentMethod}
+          inboxCount={inboxCount}
+          userRole={userRole}
         />
       }
+      sideNav={<SideNav inboxCount={inboxCount} userRole={userRole} />}
     >
       {children}
     </AppLayoutShell>

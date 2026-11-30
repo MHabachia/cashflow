@@ -6,6 +6,9 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+### Changed
+- Navigation (ADR 0005): Auf dem Handy enthält die untere Leiste Übersicht, Umsätze (mit Zahl der offenen Prüfungen), „+“ zum Erfassen, Konten und „Mehr“. Kategorien, Fixkosten, Berichte, Werkzeuge und Einstellungen liegen unter „Mehr“. Der schwebende „+“-Knopf entfällt. Am Desktop steht die Navigation in einer Seitenleiste mit „Buchung erfassen“ oben.
+
 ## [1.7.0] – 2026-11-30
 
 Einheitliche Oberfläche aus eigenen Bausteinen (Knöpfe, Felder, Dialoge, Tabs, Menüs), die Akzentfarbe aus dem Admin-Bereich gilt jetzt überall, klarere Begriffe und eine Sicherheitskorrektur im Admin-Bereich. Keine Datenbank-Migration.
