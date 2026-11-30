@@ -177,7 +177,7 @@ export function TopHeader({
           >
             <Inbox className="w-4 h-4" aria-hidden="true" />
             {inboxCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-blue-600 text-white text-[10px] font-semibold leading-none flex items-center justify-center">
+              <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-brand text-white text-[10px] font-semibold leading-none flex items-center justify-center">
                 {inboxCount > 99 ? "99+" : inboxCount}
               </span>
             )}

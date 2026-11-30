@@ -42,7 +42,7 @@ export function ConfirmModal({
               ? "bg-red-500/10 text-red-600 dark:text-red-400"
               : variant === "warning"
               ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-              : "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+              : "bg-brand/12 dark:bg-brand/18 text-brand dark:text-brand-light"
           )}
         >
           {variant === "danger" ? <Trash2 className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}

@@ -380,7 +380,7 @@ export function CommandBar({
                   className={cn(
                     "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition cursor-pointer group",
                     isSelected
-                      ? "bg-blue-600 text-white shadow-xs"
+                      ? "bg-brand text-white shadow-xs"
                       : "hover:bg-zinc-100 dark:hover:bg-zinc-800/60 text-zinc-800 dark:text-zinc-200"
                   )}
                 >
@@ -404,7 +404,7 @@ export function CommandBar({
                           className={cn(
                             "text-xs truncate",
                             isSelected
-                              ? "text-blue-100"
+                              ? "text-white/80"
                               : "text-zinc-400 dark:text-zinc-500"
                           )}
                         >

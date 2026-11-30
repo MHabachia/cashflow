@@ -94,7 +94,7 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 selection:bg-blue-600 selection:text-white">
+      <body className="min-h-full bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 selection:bg-brand selection:text-white">
         {children}
         <Toaster
           position="bottom-center"

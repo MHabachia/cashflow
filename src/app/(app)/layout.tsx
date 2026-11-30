@@ -79,7 +79,7 @@ export default async function AppLayout({
       }
       announcement={
         appSettings.systemAnnouncement ? (
-          <div className="bg-blue-500/10 border border-blue-500/25 text-blue-800 dark:text-blue-300 px-4 py-2.5 rounded-2xl text-xs font-medium flex items-center gap-2">
+          <div className="bg-brand/12 dark:bg-brand/18 border border-brand/28 text-brand-hover dark:text-brand-light px-4 py-2.5 rounded-2xl text-xs font-medium flex items-center gap-2">
             <Megaphone className="w-4 h-4 shrink-0" />
             <span>{appSettings.systemAnnouncement}</span>
           </div>

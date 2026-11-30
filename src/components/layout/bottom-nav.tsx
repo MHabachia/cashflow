@@ -72,7 +72,7 @@ export function BottomNav({
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 text-xs font-medium transition py-1 rounded-xl",
                   active
-                    ? "text-blue-600 dark:text-blue-400 font-semibold"
+                    ? "text-brand dark:text-brand-light font-semibold"
                     : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                 )}
               >
