@@ -1,4 +1,4 @@
-import { Activity } from "lucide-react";
+import { Panel } from "@/components/ui/panel";
 import type { BankHealthRow, HealthCheck } from "@/lib/system-health";
 import type { UpdateInfo } from "@/lib/update-check";
 import { formatDateDE } from "@/lib/format";
@@ -13,15 +13,9 @@ export function SystemHealthSection({
   update: UpdateInfo;
 }) {
   return (
-    <section aria-labelledby="health-heading" className="space-y-3">
-      <div className="flex items-center gap-2">
-        <Activity className="w-4 h-4 text-zinc-500" aria-hidden="true" />
-        <h2 id="health-heading" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-          Systemzustand
-        </h2>
-      </div>
-
-      {update.updateAvailable && update.latest && (
+    <Panel title="Systemzustand">
+      <div className="space-y-3">
+        {update.updateAvailable && update.latest && (
         <p role="status" className="text-sm text-zinc-700 dark:text-zinc-300">
           Neue Version {update.latest} verfügbar (installiert: {update.current}).{" "}
           {update.url && (
@@ -86,6 +80,7 @@ export function SystemHealthSection({
           </div>
         </div>
       )}
-    </section>
+      </div>
+    </Panel>
   );
 }

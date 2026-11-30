@@ -2,10 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { Panel } from "@/components/ui/panel";
 import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 import { useState } from "react";
 import { changeOwnPasswordAction } from "@/actions/auth-actions";
-import { KeyRound, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 
 export function PasswordChangeCard() {
@@ -32,45 +33,39 @@ export function PasswordChangeCard() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-4 pb-6 border-b border-zinc-200/80 dark:border-zinc-800"
-    >
-      <div className="flex items-center gap-2">
-        <KeyRound className="w-5 h-5 text-brand" />
-        <h2 className="font-bold text-base">Eigenes Passwort ändern</h2>
-      </div>
+    <Panel title="Eigenes Passwort ändern">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field label="Aktuelles Passwort">
+            <Input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="••••••••"
+              className="px-3.5"
+            />
+          </Field>
+          <Field label={`Neues Passwort (mind. ${PASSWORD_MIN_LENGTH} Zeichen)`}>
+            <Input
+              type="password"
+              required
+              minLength={PASSWORD_MIN_LENGTH}
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="••••••••"
+              className="px-3.5"
+            />
+          </Field>
+        </div>
 
-      <div className="grid sm:grid-cols-2 gap-3">
-        <Field label="Aktuelles Passwort">
-          <Input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="••••••••"
-            className="px-3.5"
-          />
-        </Field>
-        <Field label={`Neues Passwort (mind. ${PASSWORD_MIN_LENGTH} Zeichen)`}>
-          <Input
-            type="password"
-            required
-            minLength={PASSWORD_MIN_LENGTH}
-            autoComplete="new-password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="••••••••"
-            className="px-3.5"
-          />
-        </Field>
-      </div>
-
-      <Button type="submit" loading={loading} className="py-2.5">
-        {!loading && <Check className="w-4 h-4" aria-hidden="true" />}
-        <span>Passwort aktualisieren</span>
-      </Button>
-    </form>
+        <Button type="submit" loading={loading} className="py-2.5">
+          {!loading && <Check className="w-4 h-4" aria-hidden="true" />}
+          <span>Passwort aktualisieren</span>
+        </Button>
+      </form>
+    </Panel>
   );
 }
