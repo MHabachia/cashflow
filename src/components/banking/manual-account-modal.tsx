@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useId } from "react";
-import { useDialogA11y } from "@/lib/use-dialog-a11y";
-import { X, CreditCard, Landmark, PiggyBank, Coins, Wallet, Loader2, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Modal, ModalIcon } from "@/components/ui/modal";
+import { CreditCard, Landmark, PiggyBank, Coins, Wallet, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   createManualBankAccountAction,
@@ -157,7 +158,6 @@ export function ManualAccountModal({
     }
   }, [accountToEdit, open]);
 
-  const { dialogProps, titleId } = useDialogA11y({ open, onClose: onClose });
   if (!open) return null;
 
   function handleCreditLimitChange(val: string) {
@@ -258,38 +258,52 @@ export function ManualAccountModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 duration-150">
-      <div {...dialogProps} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-lg shadow-lg overflow-hidden flex flex-col max-h-[90vh]">
-        {/* Header */}
-        <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 flex items-center justify-center">
-              <CreditCard className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 id={titleId} className="text-base font-bold text-zinc-900 dark:text-zinc-100">
-                {accountToEdit ? "Konto / Karte bearbeiten" : "Manuelle Geldquelle oder Karte anlegen"}
-              </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {accountToEdit
-                  ? "Stammdaten, Saldo, Kreditlimit oder Abrechnungstag anpassen."
-                  : "Für Kreditkarten, PayPal, Bargeld oder Konten ohne Bankanbindung."}
-              </p>
+    <>
+      <Modal
+        open={open}
+        onClose={onClose}
+        title={accountToEdit ? "Konto / Karte bearbeiten" : "Manuelle Geldquelle oder Karte anlegen"}
+        description={
+          accountToEdit
+            ? "Stammdaten, Saldo, Kreditlimit oder Abrechnungstag anpassen."
+            : "Für Kreditkarten, PayPal, Bargeld oder Konten ohne Bankanbindung."
+        }
+        icon={
+          <ModalIcon>
+            <CreditCard className="w-5 h-5" />
+          </ModalIcon>
+        }
+        size="lg"
+        closeDisabled={isSubmitting || isDeleting}
+        onSubmit={handleSubmit}
+        footer={
+          <div className="flex w-full items-center justify-between gap-2">
+            {accountToEdit ? (
+              <Button
+                variant="ghost"
+                onClick={() => setDeleteConfirmOpen(true)}
+                disabled={isSubmitting}
+                loading={isDeleting}
+                className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40"
+              >
+                {!isDeleting && <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                {accountType === "credit_card" ? "Karte löschen" : "Konto löschen"}
+              </Button>
+            ) : (
+              <div />
+            )}
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" onClick={onClose} disabled={isSubmitting || isDeleting}>
+                Abbrechen
+              </Button>
+              <Button type="submit" loading={isSubmitting} disabled={isDeleting}>
+                {accountToEdit ? "Speichern" : "Konto / Karte anlegen"}
+              </Button>
             </div>
           </div>
-
-          <button
-            aria-label="Schließen"
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center justify-center min-w-11 min-h-11 -m-1.5 rounded-xl text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-          >
-            <X aria-hidden="true" className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
+        }
+      >
+        <div className="space-y-4">
           {/* Typ-Auswahl */}
           <div>
             <p id={`${formId}-kategorie-kontotyp`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
@@ -573,42 +587,8 @@ export function ManualAccountModal({
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900 text-xs focus:ring-2 focus:ring-blue-500 outline-hidden transition"
             />
           </div>
-
-          {/* Footer Actions */}
-          <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2.5">
-            {accountToEdit ? (
-              <button
-                type="button"
-                onClick={() => setDeleteConfirmOpen(true)}
-                disabled={isDeleting || isSubmitting}
-                className="px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 border border-transparent hover:border-red-200 dark:hover:border-red-900/50 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                <span>{accountType === "credit_card" ? "Karte löschen" : "Konto löschen"}</span>
-              </button>
-            ) : <div />}
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isSubmitting || isDeleting}
-                className="px-4 py-2 rounded-xl text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition cursor-pointer"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting || isDeleting}
-                className="px-4 py-2 rounded-xl bg-brand text-white hover:opacity-90 text-xs font-bold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-              >
-                {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>{accountToEdit ? "Speichern" : "Konto / Karte anlegen"}</span>
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
+        </div>
+      </Modal>
 
       <ConfirmModal
         open={deleteConfirmOpen}
@@ -620,6 +600,6 @@ export function ManualAccountModal({
         variant="danger"
         loading={isDeleting}
       />
-    </div>
+    </>
   );
 }

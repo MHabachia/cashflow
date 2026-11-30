@@ -79,6 +79,10 @@ describe("UI-Baukasten: ARIA im Quelltext", () => {
       "src/components/banking/banking-hub-view.tsx",
       "src/components/dashboard/dashboard-widget-system.tsx",
       "src/components/categories/categories-presets-view.tsx",
+      "src/components/banking/manual-account-modal.tsx",
+      "src/components/transactions/statement-import-modal.tsx",
+      "src/components/transactions/split-modal.tsx",
+      "src/components/recurring/create-recurring-modal.tsx",
     ]) {
       const source = read(file);
       assert.match(source, /<Modal\b/, `${file} ohne <Modal>`);
