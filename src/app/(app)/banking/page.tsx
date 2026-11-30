@@ -112,7 +112,7 @@ export default async function BankingPage() {
     connectedBanksWithAccounts.push({
       id: "manual_banks_group",
       institutionId: "MANUAL",
-      institutionName: "Manuelle Geldquellen & Kreditkarten",
+      institutionName: "Manuelle Konten",
       institutionLogo: null,
       consentExpiresAt: "2099-12-31",
       status: "active",
@@ -152,7 +152,7 @@ export default async function BankingPage() {
     .all();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <BankingHubView
         connectedBanks={connectedBanksWithAccounts}
         categories={userCategories}
