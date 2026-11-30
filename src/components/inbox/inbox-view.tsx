@@ -3,8 +3,9 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, CheckCheck, Inbox } from "lucide-react";
+import { Check, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
 import {
   confirmAllInboxAction,
   confirmInboxTransactionAction,
@@ -97,17 +98,15 @@ export function InboxView({
   }
 
   return (
-    <div className="space-y-5 max-w-3xl mx-auto pb-16">
-      <div className="flex items-start justify-between gap-3 flex-wrap pb-4 border-b border-zinc-200/80 dark:border-zinc-800">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+    <div className="space-y-4 max-w-3xl mx-auto pb-16">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="space-y-0.5">
+          <h1 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
             Umsätze prüfen
           </h1>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Neu importierte Umsätze wurden automatisch kategorisiert. Bestätige sie oder
-            korrigiere die Kategorie – auf Wunsch merkt sich die App die Zuordnung.
+            Bestätige oder korrigiere die vorgeschlagene Kategorie.
           </p>
-          <p className="text-xs text-zinc-400 sm:hidden">Nach rechts wischen: bestätigen. Nach links: Kategorie ändern.</p>
         </div>
         {rows.length > 0 && (
           <Button onClick={confirmAll} loading={confirmingAll}>
@@ -117,91 +116,92 @@ export function InboxView({
         )}
       </div>
 
-      {rows.length === 0 ? (
-        <div className="py-16 text-center space-y-2">
-          <Inbox className="w-8 h-8 mx-auto text-zinc-300 dark:text-zinc-600" aria-hidden="true" />
-          <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Alles geprüft</p>
-          <p className="text-xs text-zinc-500">Neue Umsätze aus Bank-Sync und Import erscheinen hier.</p>
-        </div>
-      ) : (
-        <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-          {rows.map((item) => {
-            const options = categories.filter((c) => c.type === item.type);
-            const selectId = `inbox-cat-${item.id}`;
-            const ruleId = `inbox-rule-${item.id}`;
-            return (
-              <li
-                key={item.id}
-                className="py-3 flex flex-col sm:flex-row sm:items-center gap-3"
-                onTouchStart={(e) => {
-                  touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-                }}
-                onTouchEnd={(e) => handleSwipeEnd(e, item)}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-                      {item.merchant || item.description}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-sm font-bold tabular-nums tabular-nums shrink-0",
-                        item.type === "income"
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-zinc-900 dark:text-zinc-100"
-                      )}
-                    >
-                      {item.type === "income" ? "+" : "−"}
-                      {formatCents(item.amountCents)}
-                    </span>
+      <Panel title="Offene Umsätze" flush>
+        {rows.length === 0 ? (
+          <div className="py-12 px-4 text-center space-y-1">
+            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Alles geprüft</p>
+            <p className="text-xs text-zinc-500">Neue Umsätze aus Bankabruf und Import erscheinen hier.</p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {rows.map((item) => {
+              const options = categories.filter((c) => c.type === item.type);
+              const selectId = `inbox-cat-${item.id}`;
+              const ruleId = `inbox-rule-${item.id}`;
+              return (
+                <li
+                  key={item.id}
+                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3"
+                  onTouchStart={(e) => {
+                    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                  }}
+                  onTouchEnd={(e) => handleSwipeEnd(e, item)}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                        {item.merchant || item.description}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-sm font-semibold tabular-nums shrink-0",
+                          item.type === "income"
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-zinc-900 dark:text-zinc-100"
+                        )}
+                      >
+                        {item.type === "income" ? "+" : "−"}
+                        {formatCents(item.amountCents)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 truncate mt-0.5">
+                      {formatDateDE(item.date)}
+                      {item.accountName ? ` · ${item.accountName}` : ""}
+                      {item.merchant && item.description !== item.merchant ? ` · ${item.description}` : ""}
+                    </p>
                   </div>
-                  <p className="text-xs text-zinc-500 truncate">
-                    {formatDateDE(item.date)}
-                    {item.accountName ? ` • ${item.accountName}` : ""}
-                    {item.merchant && item.description !== item.merchant ? ` • ${item.description}` : ""}
-                  </p>
-                </div>
 
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                  <label htmlFor={selectId} className="sr-only">
-                    Kategorie für {item.merchant || item.description}
-                  </label>
-                  <select
-                    id={selectId}
-                    value={chosen[item.id] ?? item.categoryId}
-                    onChange={(e) => setChosen((c) => ({ ...c, [item.id]: e.target.value }))}
-                    className="text-xs rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1.5 max-w-44"
-                  >
-                    {options.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <label htmlFor={ruleId} className="flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
-                    <input
-                      id={ruleId}
-                      type="checkbox"
-                      checked={remember[item.id] ?? false}
-                      onChange={(e) => setRemember((r) => ({ ...r, [item.id]: e.target.checked }))}
-                    />
-                    Merken
-                  </label>
-                  <Button
-                    size="sm"
-                    onClick={() => confirmOne(item)}
-                    loading={busyId === item.id}
-                    aria-label={`${item.merchant || item.description} bestätigen`}
-                  >
-                    {busyId !== item.id && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
-                    OK
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                    <label htmlFor={selectId} className="sr-only">
+                      Kategorie für {item.merchant || item.description}
+                    </label>
+                    <select
+                      id={selectId}
+                      value={chosen[item.id] ?? item.categoryId}
+                      onChange={(e) => setChosen((c) => ({ ...c, [item.id]: e.target.value }))}
+                      className="text-xs rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1.5 max-w-44"
+                    >
+                      {options.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <label htmlFor={ruleId} className="flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+                      <input
+                        id={ruleId}
+                        type="checkbox"
+                        checked={remember[item.id] ?? false}
+                        onChange={(e) => setRemember((r) => ({ ...r, [item.id]: e.target.checked }))}
+                      />
+                      Merken
+                    </label>
+                    <Button
+                      size="sm"
+                      onClick={() => confirmOne(item)}
+                      loading={busyId === item.id}
+                      aria-label={`${item.merchant || item.description} bestätigen`}
+                    >
+                      {busyId !== item.id && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                      OK
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }
