@@ -7,7 +7,7 @@ name: Benachrichtigungen
 #  - Pull Requests von Dependabot (CI bestanden oder fehlgeschlagen),
 #  - neuen und geschlossenen Issues von Mitwirkenden (Eigentümer, Mitglieder,
 #    Collaborators und Personen mit gemergten Beiträgen),
-#  - gemergten Pull Requests,
+#  - gemergten Pull Requests (über den Push auf main, die PR-Daten kommen aus der GitHub-API),
 #  - einer Probenachricht, die sich unter Actions > Benachrichtigungen > Run workflow auslösen lässt.
 #    Mit run_id zeigt sie die Fehlerursache eines früheren Laufs.
 # Bei Fehlschlägen nennt die Nachricht die gescheiterten Jobs und Schritte.
@@ -18,18 +18,20 @@ name: Benachrichtigungen
 # erreichbar sein, denn die Läufe kommen von GitHub. Für Dependabot-Läufe müssen die Secrets zusätzlich
 # unter Settings > Secrets and variables > Dependabot angelegt werden, sonst bleibt die Nachricht aus.
 #
-# Sicherheit (siehe docs/adr/0002-benachrichtigungen-pull-request-target.md):
-# pull_request_target läuft mit Secrets, auch für Pull Requests aus Forks. Deshalb checkt dieser
-# Workflow nie Code aus und setzt keine Werte aus dem Event in Skripte ein. Titel, Texte und Namen
-# liest nur jq aus $GITHUB_EVENT_PATH.
+# Sicherheit (siehe docs/adr/0006-benachrichtigungen-push.md):
+# Kein pull_request_target: GitHub sperrt es in öffentlichen Repositories standardmäßig, und es
+# liefe für fremde Pull Requests mit Secrets. Der Workflow checkt nie Code aus und setzt keine
+# Werte aus dem Event in Skripte ein. Titel, Texte und Namen liest nur jq aus $GITHUB_EVENT_PATH
+# oder aus Antworten der GitHub-API.
 on:
   workflow_run:
     workflows: ["CI — Tests & Build", "Release — Docker Image (GHCR)"]
     types: [completed]
   issues:
     types: [opened, closed]
-  pull_request_target:
-    types: [closed]
+  # Jeder Merge eines Pull Requests ist ein Push auf main
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       ergebnis:
@@ -50,8 +52,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      # Nur zum Auslesen der gescheiterten Jobs und Schritte eines Laufs
+      # Zum Auslesen der gescheiterten Jobs und Schritte eines Laufs
       actions: read
+      # Zum Auslesen des Pull Requests zu einem Push auf main
+      pull-requests: read
     # CI: Erfolg nur auf main und bei Dependabot. Fehler auf main und in eigenen Pull Requests.
     # Abbrüche in Pull Requests entstehen meist durch einen neuen Push (cancel-in-progress) und bleiben stumm.
     # Issues: nur von Mitwirkenden, damit fremde Konten keine Nachrichten auslösen können.
@@ -59,7 +63,7 @@ jobs:
       github.event_name == 'workflow_dispatch'
       || (github.event_name == 'issues'
           && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR","CONTRIBUTOR"]'), github.event.issue.author_association))
-      || (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true)
+      || github.event_name == 'push'
       || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release — Docker Image (GHCR)')
       || (github.event_name == 'workflow_run'
           && github.event.workflow_run.name == 'CI — Tests & Build'
@@ -209,24 +213,42 @@ jobs:
                 }
               end' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/payload.json"
 
+      # Ein Push ohne zugehörigen Pull Request (direkter Push) bleibt stumm
       - name: Nachricht zum Pull Request bauen
-        if: steps.check.outputs.ok == 'true' && github.event_name == 'pull_request_target'
+        id: pr
+        if: steps.check.outputs.ok == 'true' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          jq --arg repo "$GITHUB_REPOSITORY" '
-            .pull_request as $p
-            | {
-                title: "🟣 PR #\($p.number) gemerged: \($p.title)",
-                message: (
-                  "Repository: \($repo)\nNach: \($p.base.ref)\nAutor: \($p.user.login)"
-                  + "\nGemerged von: \($p.merged_by.login // .sender.login)"
-                  + "\n\n\($p.html_url)"
-                ),
-                priority: 5
-              }' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/payload.json"
+          number=$(timeout 30 gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '
+            [.[] | select(.merged_at != null and .base.ref == "main")]
+            | (map(select(.merge_commit_sha == env.GITHUB_SHA)) + .) | .[0].number // ""')
+          if [ -z "$number" ]; then
+            echo "Kein gemergter Pull Request zu $GITHUB_SHA, keine Nachricht."
+            exit 0
+          fi
+          if ! [[ "$number" =~ ^[0-9]+$ ]]; then
+            echo "::error::Unerwartete PR-Nummer."
+            exit 1
+          fi
+          timeout 30 gh api "repos/$GITHUB_REPOSITORY/pulls/$number" > "$RUNNER_TEMP/pr.json"
+          jq --arg repo "$GITHUB_REPOSITORY" --arg pusher "$GITHUB_ACTOR" '
+            {
+              title: "🟣 PR #\(.number) gemerged: \(.title)",
+              message: (
+                "Repository: \($repo)\nNach: \(.base.ref)\nAutor: \(.user.login)"
+                + "\nGemerged von: \(.merged_by.login // $pusher)"
+                + "\n\n\(.html_url)"
+              ),
+              priority: 5
+            }' "$RUNNER_TEMP/pr.json" > "$RUNNER_TEMP/payload.json"
+          echo "found=true" >> "$GITHUB_OUTPUT"
 
       - name: Nachricht senden
-        if: steps.check.outputs.ok == 'true'
+        if: >-
+          steps.check.outputs.ok == 'true'
+          && (github.event_name != 'push' || steps.pr.outputs.found == 'true')
         env:
           GOTIFY_URL: ${{ secrets.GOTIFY_URL }}
           GOTIFY_TOKEN: ${{ secrets.GOTIFY_TOKEN }}

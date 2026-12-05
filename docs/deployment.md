@@ -135,4 +135,4 @@ Einrichtung:
 3. Für Dependabot-Pull-Requests dieselben Secrets zusätzlich unter **Settings → Secrets and variables → Dependabot** anlegen.
 4. Unter **Actions → Benachrichtigungen → Run workflow** eine Probenachricht senden.
 
-Ohne Secrets oder mit `http://`-Adresse sendet der Workflow nichts und gibt nur eine Warnung aus. Zur Absicherung von `pull_request_target` siehe `docs/adr/0002-benachrichtigungen-pull-request-target.md`.
+Ohne Secrets oder mit `http://`-Adresse sendet der Workflow nichts und gibt nur eine Warnung aus. Gemergte Pull Requests meldet der Workflow über den Push auf `main` (siehe `docs/adr/0006-benachrichtigungen-push.md`).

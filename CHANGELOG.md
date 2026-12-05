@@ -6,6 +6,9 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+### Fixed
+- Benachrichtigungen: Gemergte Pull Requests werden über den Push auf `main` gemeldet statt über `pull_request_target`, das GitHub in öffentlichen Repositories inzwischen standardmäßig sperrt (ADR 0006).
+
 ### Security
 - Docker: Der Anwendungscode unter `/app` gehört `root` und ist für den Laufzeit-Benutzer `nextjs` nur lesbar; beschreibbar sind nur `/data` und der Next.js-Cache. Der Start setzt die Rechte für Daten- und Upload-Verzeichnis aus `DATABASE_PATH` und `UPLOADS_DIR`, ohne symbolischen Links zu folgen.
 - API: Zustandsändernde Routen (Sicherung, Logo, Profilbild, Belege) prüfen die Herkunft der Anfrage und weisen fremde Seiten derselben Site (Subdomain, anderer Port) mit 403 ab.
