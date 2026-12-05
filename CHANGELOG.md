@@ -6,6 +6,13 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+## [1.9.1] – 2026-12-05
+
+Wartungsversion: Gotify-Benachrichtigungen für gemergte Pull Requests funktionieren wieder, Recharts ist entfernt und minimatch aktualisiert. Keine Datenbank-Migration.
+
+### Security
+- Abhängigkeiten: `minimatch` auf 11.0.10 aktualisiert (Lücke mit niedriger Stufe im gemeinsamen Matcher-Cache). Das Paket wird nur beim Build genutzt.
+
 ### Removed
 - Abhängigkeit `recharts` entfernt. Seit dem neuen Dashboard (1.8.0) nutzt keine Ansicht mehr die Bibliothek, und Version 2 wird nicht mehr gepflegt. Dependabot schließt Recharts nicht mehr aus.
 
@@ -351,7 +358,8 @@ Einfachere Bedienung, neue Auswertungen, Werkzeuge für Admins.
 - Next.js, TypeScript, SQLite mit Drizzle, Anmeldung mit Better Auth.
 - Kategorien und manuell erfasste Buchungen.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.9.1...HEAD
+[1.9.1]: https://github.com/MHabachia/cashflow/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/MHabachia/cashflow/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/MHabachia/cashflow/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/MHabachia/cashflow/compare/v1.6.0...v1.7.0
