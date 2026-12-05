@@ -6,6 +6,9 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+### Removed
+- Abhängigkeit `recharts` entfernt. Seit dem neuen Dashboard (1.8.0) nutzt keine Ansicht mehr die Bibliothek, und Version 2 wird nicht mehr gepflegt. Dependabot schließt Recharts nicht mehr aus.
+
 ### Fixed
 - Benachrichtigungen: Gemergte Pull Requests werden über den Push auf `main` gemeldet statt über `pull_request_target`, das GitHub in öffentlichen Repositories inzwischen standardmäßig sperrt (ADR 0006).
 

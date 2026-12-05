@@ -20,5 +20,5 @@ Du bekommst in der Regel innerhalb einer Woche eine erste Rückmeldung. Nach der
 ## Bekannte Einschränkungen
 
 - Die Kontosperre nach Fehlversuchen liegt im Arbeitsspeicher: Sie gilt pro Instanz und wird bei einem Neustart zurückgesetzt. Sie betrifft nur die Anmeldung mit Passwort, nicht Passkeys.
-- Die Content-Security-Policy erlaubt `style-src 'unsafe-inline'`, weil die Diagramm-Bibliothek (Recharts) und die Hinweis-Meldungen (sonner) Inline-Styles setzen. Skripte sind davon nicht betroffen (Nonce, `strict-dynamic`).
+- Die Content-Security-Policy erlaubt `style-src 'unsafe-inline'`, weil die Hinweis-Meldungen (sonner) und die anpassbaren Markenfarben Inline-Styles setzen. Skripte sind davon nicht betroffen (Nonce, `strict-dynamic`).
 - HSTS wird ohne `includeSubDomains` und `preload` gesetzt, damit andere Dienste auf Subdomains nicht ungewollt auf HTTPS gezwungen werden.

@@ -33,7 +33,7 @@ Nach 10 falschen Passwort-Anmeldungen innerhalb von 15 Minuten wird das Konto f�
 
 ## Bekannte Einschränkungen
 
-- Die Content-Security-Policy erlaubt `style-src 'unsafe-inline'`, weil Recharts und sonner Inline-Styles setzen. Für Skripte gilt eine Nonce mit `strict-dynamic`.
+- Die Content-Security-Policy erlaubt `style-src 'unsafe-inline'`, weil sonner und die anpassbaren Markenfarben Inline-Styles setzen. Für Skripte gilt eine Nonce mit `strict-dynamic`.
 - HSTS wird ohne `includeSubDomains` und `preload` gesetzt, damit andere Dienste auf Subdomains nicht ungewollt auf HTTPS gezwungen werden.
 - `/api/health` ist ohne Anmeldung erreichbar und meldet nur „ok“ oder „error“, ohne Details.
 
