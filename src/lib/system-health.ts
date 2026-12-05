@@ -67,7 +67,7 @@ export function getHealthChecks(now: Date = new Date()): HealthCheck[] {
 
   // Speicherplatz
   try {
-    const dbPath = process.env.DATABASE_PATH || "./data/cashflow.db";
+    const dbPath = process.env.DATABASE_PATH || "./data/app.db";
     const stat = fs.statfsSync(fs.existsSync(dbPath) ? dbPath : ".");
     const freeBytes = Number(stat.bavail) * Number(stat.bsize);
     const freeGb = freeBytes / 1024 ** 3;

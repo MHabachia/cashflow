@@ -72,6 +72,8 @@ export interface EditableTransaction {
   paymentMethod: PaymentMethod;
   receiptPath?: string | null;
   bankAccountId?: string | null;
+  /** Aus dem Bank-Abruf: bleibt an das Konto gebunden */
+  isBankSynced?: boolean;
 }
 
 export function QuickAddModal({
@@ -270,7 +272,8 @@ export function QuickAddModal({
       description: finalDescription,
       paymentMethod,
       receiptPath,
-      bankAccountId: bankAccountId || null,
+      // Buchungen aus dem Bank-Abruf bleiben an ihr Konto gebunden
+      bankAccountId: editTransaction?.isBankSynced ? undefined : bankAccountId || null,
       presetId: selectedPresetId,
       saveAsPreset: !editTransaction && !selectedPresetId && saveAsPreset,
       savePresetWithAmount,
@@ -675,6 +678,7 @@ export function QuickAddModal({
               <select id={`${formId}-geldquelle-konto-aktualisiert`}
                 value={bankAccountId || ""}
                 onChange={(e) => setBankAccountId(e.target.value || null)}
+                disabled={Boolean(editTransaction?.isBankSynced)}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200"
               >
                 <option value="">Ohne Kontozuordnung (Lokal)</option>

@@ -32,6 +32,7 @@ const ACTION_LABELS: Record<string, string> = {
   "admin.user.password_reset": "Passwort zurückgesetzt",
   "admin.user.delete": "Benutzer gelöscht",
   "admin.settings.update": "Einstellungen geändert",
+  "admin.settings.reset": "Einstellungen zurückgesetzt",
   "admin.branding.logo_upload": "Logo hochgeladen",
   "admin.branding.logo_reset": "Logo zurückgesetzt",
   "admin.invite.create": "Einladung erstellt",

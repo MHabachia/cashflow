@@ -4,11 +4,11 @@ import { db } from "@/lib/db";
 import { notificationSettings, pushSubscriptions } from "@/lib/db/schema";
 import { requireUser } from "@/lib/session";
 import { getVapidKeys, isAllowedPushEndpoint } from "@/lib/push/web-push";
+import { storePushSubscription } from "@/lib/push/subscriptions";
 import { getNotificationSettings, notifyUser } from "@/lib/notifications";
 import { and, count, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { z } from "zod";
-import crypto from "node:crypto";
 
 export async function getPushConfigAction() {
   const user = await requireUser();
@@ -43,21 +43,7 @@ export async function savePushSubscriptionAction(input: unknown) {
   }
 
   const userAgent = (await headers()).get("user-agent")?.slice(0, 300) ?? null;
-  db.insert(pushSubscriptions)
-    .values({
-      id: crypto.randomUUID(),
-      userId: user.id,
-      endpoint,
-      p256dh: keys.p256dh,
-      auth: keys.auth,
-      userAgent,
-      createdAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: pushSubscriptions.endpoint,
-      set: { userId: user.id, p256dh: keys.p256dh, auth: keys.auth, userAgent },
-    })
-    .run();
+  storePushSubscription(user.id, { endpoint, p256dh: keys.p256dh, auth: keys.auth }, userAgent);
   return { success: true };
 }
 

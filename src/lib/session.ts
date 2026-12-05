@@ -48,6 +48,25 @@ export async function getCurrentSession() {
   return session;
 }
 
+/**
+ * Benutzer, deren Standardkategorien in diesem Prozess schon geprüft wurden.
+ * `ensureDefaultCategoriesForUser` legt sie nur beim ersten Mal an; die
+ * Abfrage bei jedem Aufruf von `requireUser` ist danach überflüssig.
+ */
+const defaultsCheckedUserIds = new Set<string>();
+
+function ensureDefaultsOnce(userId: string) {
+  if (defaultsCheckedUserIds.has(userId)) return;
+  ensureDefaultCategoriesForUser(userId);
+  defaultsCheckedUserIds.add(userId);
+}
+
+/** Vergisst die Prüfung, z. B. nachdem ein Benutzer gelöscht wurde. */
+export function forgetDefaultsCheck(userId?: string) {
+  if (userId) defaultsCheckedUserIds.delete(userId);
+  else defaultsCheckedUserIds.clear();
+}
+
 export async function requireUser() {
   const session = await loadSession();
   if (!session?.user) {
@@ -56,7 +75,7 @@ export async function requireUser() {
   if (isUserBanned(session.user.id)) {
     redirect("/login?banned=1");
   }
-  ensureDefaultCategoriesForUser(session.user.id);
+  ensureDefaultsOnce(session.user.id);
   return session.user;
 }
 

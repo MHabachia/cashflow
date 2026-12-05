@@ -16,7 +16,16 @@ import { findMatchingRule } from "@/lib/category-rules";
 import { detectOwnAccountTransfers } from "@/lib/transfer-detection";
 import { applyCardSettlements, isCoveredByCardSettlement } from "@/lib/card-settlement";
 import { getOrCreateImportBankAccount } from "@/lib/import-bank-account";
-import { and, eq, desc, isNull, sql } from "drizzle-orm";
+import {
+  MAX_IMPORT_CATEGORY_NAME,
+  MAX_IMPORT_FILE_BYTES,
+  MAX_IMPORT_ROWS,
+  MAX_NEW_CATEGORIES_PER_IMPORT,
+  importDedupeKey,
+  normalizeImportDate,
+} from "@/lib/csv-import";
+import { MAX_ABS_CENTS } from "@/lib/validation";
+import { and, eq, desc, gte, isNull, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
 
@@ -28,38 +37,7 @@ function safeRevalidatePath(path: string) {
   }
 }
 
-function normalizeDate(raw: string): string {
-  const trimmed = raw.trim();
-  // YYYY-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return trimmed;
-  }
-  // DD.MM.YYYY
-  const deMatch = trimmed.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-  if (deMatch) {
-    const d = deMatch[1].padStart(2, "0");
-    const m = deMatch[2].padStart(2, "0");
-    const y = deMatch[3];
-    return `${y}-${m}-${d}`;
-  }
-  // DD.MM.YY (zweistelliges Jahr)
-  const deMatchShort = trimmed.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2})$/);
-  if (deMatchShort) {
-    const d = deMatchShort[1].padStart(2, "0");
-    const m = deMatchShort[2].padStart(2, "0");
-    const y = `20${deMatchShort[3]}`;
-    return `${y}-${m}-${d}`;
-  }
-  // DD/MM/YYYY
-  const slashMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (slashMatch) {
-    const d = slashMatch[1].padStart(2, "0");
-    const m = slashMatch[2].padStart(2, "0");
-    const y = slashMatch[3];
-    return `${y}-${m}-${d}`;
-  }
-  return todayISO();
-}
+const IMPORT_TOO_LARGE_ERROR = `Die Datei ist zu groß (höchstens ${MAX_IMPORT_FILE_BYTES / 1024 / 1024} MB).`;
 
 function splitCsvLine(line: string, delimiter: string): string[] {
   const result: string[] = [];
@@ -91,6 +69,7 @@ export type CsvImportResult =
     success: true;
     importedCount: number;
     skippedDuplicates: number;
+    skippedInvalidDates: number;
   }
   | {
     success: false;
@@ -121,6 +100,13 @@ export async function importCsvTransactionsAction(
     }
   }
 
+  if (typeof csvText !== "string") {
+    return { success: false, error: "Die CSV-Datei konnte nicht gelesen werden." };
+  }
+  if (Buffer.byteLength(csvText, "utf8") > MAX_IMPORT_FILE_BYTES) {
+    return { success: false, error: IMPORT_TOO_LARGE_ERROR };
+  }
+
   const cleanText = csvText.replace(/^\uFEFF/, "").trim();
   if (!cleanText) {
     return { success: false, error: "Die CSV-Datei ist leer." };
@@ -135,6 +121,13 @@ export async function importCsvTransactionsAction(
     return {
       success: false,
       error: "Die CSV-Datei enthält keine Datenzeilen.",
+    };
+  }
+
+  if (lines.length - 1 > MAX_IMPORT_ROWS) {
+    return {
+      success: false,
+      error: `Die Datei hat mehr als ${MAX_IMPORT_ROWS.toLocaleString("de-DE")} Zeilen. Bitte teile sie auf.`,
     };
   }
 
@@ -246,29 +239,75 @@ export async function importCsvTransactionsAction(
     idxType === -1 &&
     lines.slice(1).some((line) => isNegativeAmount(splitCsvLine(line, delimiter)[idxAmount] || ""));
 
+  // Erster Durchlauf: Zeilen lesen, Zeilen mit ungültigem Datum zählen
+  const rows: Array<{ cols: string[]; type: "expense" | "income"; amountCents: number; date: string }> = [];
+  let skippedInvalidDates = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const cols = splitCsvLine(lines[i], delimiter);
+    if (cols.length === 0) continue;
+
+    const rawAmount = cols[idxAmount] || "";
+    const rawType = (idxType >= 0 ? cols[idxType] : "").toLowerCase();
+    const isExplicitIncome =
+      rawType.includes("einnahme") ||
+      rawType === "income" ||
+      rawType.includes("haben") ||
+      rawType === "h" ||
+      rawType.includes("gutschrift") ||
+      rawType.includes("crdt");
+
+    const type: "expense" | "income" =
+      isExplicitIncome || (typeFromSign && !isNegativeAmount(rawAmount)) ? "income" : "expense";
+    const amountCents = parseEuroToCents(rawAmount.replace(/^[+-]/, ""));
+    if (!amountCents || Math.abs(amountCents) > MAX_ABS_CENTS) continue;
+
+    // Ohne Datumsspalte gilt heute; ein unlesbares Datum überspringt die Zeile
+    const date = idxDate >= 0 ? normalizeImportDate(cols[idxDate] || "") : todayISO();
+    if (!date) {
+      skippedInvalidDates++;
+      continue;
+    }
+    rows.push({ cols, type, amountCents, date });
+  }
+
+  // Vorhandene Buchungen im Datumsbereich der Datei einmal laden statt je Zeile abzufragen
+  const storedCounts = new Map<string, number>();
+  if (rows.length > 0) {
+    let minDate = rows[0].date;
+    let maxDate = rows[0].date;
+    for (const row of rows) {
+      if (row.date < minDate) minDate = row.date;
+      if (row.date > maxDate) maxDate = row.date;
+    }
+    const existing = db
+      .select({
+        date: transactions.date,
+        amountCents: transactions.amountCents,
+        type: transactions.type,
+        description: transactions.description,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, user.id),
+          gte(transactions.date, minDate),
+          lte(transactions.date, maxDate),
+          targetBankAccountId
+            ? eq(transactions.bankAccountId, targetBankAccountId)
+            : isNull(transactions.bankAccountId)
+        )
+      )
+      .all();
+    for (const t of existing) {
+      const key = importDedupeKey(t.date, t.amountCents, t.type, t.description);
+      storedCounts.set(key, (storedCounts.get(key) ?? 0) + 1);
+    }
+  }
+
+  let newCategoryCount = 0;
+
   db.transaction((tx) => {
-    for (let i = 1; i < lines.length; i++) {
-      const cols = splitCsvLine(lines[i], delimiter);
-      if (cols.length === 0) continue;
-
-      const rawAmount = cols[idxAmount] || "";
-      const rawType = (idxType >= 0 ? cols[idxType] : "").toLowerCase();
-      const isExplicitIncome =
-        rawType.includes("einnahme") ||
-        rawType === "income" ||
-        rawType.includes("haben") ||
-        rawType === "h" ||
-        rawType.includes("gutschrift") ||
-        rawType.includes("crdt");
-
-      const type: "expense" | "income" =
-        isExplicitIncome || (typeFromSign && !isNegativeAmount(rawAmount)) ? "income" : "expense";
-      const amountCents = parseEuroToCents(rawAmount.replace(/^[+-]/, ""));
-      if (!amountCents) continue;
-
-      const date =
-        idxDate >= 0 ? normalizeDate(cols[idxDate] || "") : todayISO();
-
+    for (const { cols, type, amountCents, date } of rows) {
       // Kartenauszug: Die Zahlung vom Girokonto steht dort noch einmal als
       // Eingang. Wurde sie schon automatisch ausgeglichen, nicht doppelt buchen
       if (
@@ -288,11 +327,18 @@ export async function importCsvTransactionsAction(
           ? "fixed"
           : "variable";
 
-      const rawCatName = (idxCat >= 0 ? cols[idxCat] : "").trim();
+      const rawCatName = (idxCat >= 0 ? cols[idxCat] : "")
+        .trim()
+        .slice(0, MAX_IMPORT_CATEGORY_NAME)
+        .trim();
       let categoryId =
         catByName.get(rawCatName.toLowerCase()) || fallbackCatId || "";
 
-      if (rawCatName && !catByName.has(rawCatName.toLowerCase())) {
+      if (
+        rawCatName &&
+        !catByName.has(rawCatName.toLowerCase()) &&
+        newCategoryCount < MAX_NEW_CATEGORIES_PER_IMPORT
+      ) {
         const newCatId = crypto.randomUUID();
         tx.insert(categories)
           .values({
@@ -310,6 +356,7 @@ export async function importCsvTransactionsAction(
           .run();
         catByName.set(rawCatName.toLowerCase(), newCatId);
         categoryId = newCatId;
+        newCategoryCount++;
       }
 
       const description =
@@ -335,26 +382,10 @@ export async function importCsvTransactionsAction(
 
       // Deduplizierung je Konto mit Vorkommenszählung (Re-Import idempotent,
       // mehrere gleiche Käufe am selben Tag bleiben erhalten)
-      const dedupeKey = `${date}|${amountCents}|${type}|${description}`;
+      const dedupeKey = importDedupeKey(date, amountCents, type, description);
       const occurrence = fileOccurrences.get(dedupeKey) ?? 0;
       fileOccurrences.set(dedupeKey, occurrence + 1);
-      const alreadyStored =
-        tx
-          .select({ value: sql<number>`count(*)` })
-          .from(transactions)
-          .where(
-            and(
-              eq(transactions.userId, user.id),
-              eq(transactions.date, date),
-              eq(transactions.amountCents, amountCents),
-              eq(transactions.type, type),
-              eq(transactions.description, description),
-              targetBankAccountId
-                ? eq(transactions.bankAccountId, targetBankAccountId)
-                : isNull(transactions.bankAccountId)
-            )
-          )
-          .get()?.value ?? 0;
+      const alreadyStored = storedCounts.get(dedupeKey) ?? 0;
 
       if (occurrence < alreadyStored) {
         skippedDuplicates++;
@@ -450,6 +481,7 @@ export async function importCsvTransactionsAction(
     success: true,
     importedCount,
     skippedDuplicates,
+    skippedInvalidDates,
   };
 }
 
@@ -458,6 +490,7 @@ export type StatementImportResult =
     success: true;
     importedCount: number;
     skippedDuplicates: number;
+    skippedInvalidDates: number;
     format: "pdf" | "csv" | "camt";
   }
   | {
@@ -479,6 +512,9 @@ export async function importStatementFileAction(
   }
 
   const blob = file as File;
+  if (blob.size > MAX_IMPORT_FILE_BYTES) {
+    return { success: false, error: IMPORT_TOO_LARGE_ERROR };
+  }
   const fileName = blob.name.toLowerCase();
   const isPdf = fileName.endsWith(".pdf") || blob.type === "application/pdf";
 
@@ -524,6 +560,7 @@ export async function importStatementFileAction(
         success: true,
         importedCount: res.importedCount,
         skippedDuplicates: res.skippedDuplicates,
+        skippedInvalidDates: res.skippedInvalidDates,
         format: "pdf",
       };
     } catch (err: unknown) {
@@ -589,6 +626,7 @@ export async function importStatementFileAction(
         success: true,
         importedCount: res.importedCount,
         skippedDuplicates: res.skippedDuplicates,
+        skippedInvalidDates: res.skippedInvalidDates,
         format: "camt",
       };
     } catch (err) {
@@ -631,6 +669,7 @@ export async function importStatementFileAction(
       success: true,
       importedCount: res.importedCount,
       skippedDuplicates: res.skippedDuplicates,
+      skippedInvalidDates: res.skippedInvalidDates,
       format: "csv",
     };
   } catch {

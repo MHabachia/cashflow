@@ -31,10 +31,20 @@ function isHttps(request: NextRequest): boolean {
   return forwarded ? forwarded === "https" : request.nextUrl.protocol === "https:";
 }
 
+const HSTS_VALUE = "max-age=31536000";
+
 export function proxy(request: NextRequest) {
-  const nonce = btoa(crypto.randomUUID());
   const isDev = process.env.NODE_ENV === "development";
   const https = isHttps(request);
+
+  // API-Antworten brauchen keine CSP, tragen aber wie alle Antworten HSTS
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    const response = NextResponse.next();
+    if (https && !isDev) response.headers.set("Strict-Transport-Security", HSTS_VALUE);
+    return response;
+  }
+
+  const nonce = btoa(crypto.randomUUID());
 
   let csp = buildCsp(nonce, isDev);
   // Über HTTP (z. B. LAN ohne TLS) würde upgrade-insecure-requests Ressourcen brechen
@@ -49,7 +59,7 @@ export function proxy(request: NextRequest) {
 
   // HSTS nur über HTTPS (Browser ignorieren es über HTTP ohnehin)
   if (https && !isDev) {
-    response.headers.set("Strict-Transport-Security", "max-age=31536000");
+    response.headers.set("Strict-Transport-Security", HSTS_VALUE);
   }
 
   return response;
@@ -64,5 +74,7 @@ export const config = {
         { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
+    // Nur für HSTS (siehe oben)
+    "/api/:path*",
   ],
 };

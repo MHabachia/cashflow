@@ -39,10 +39,14 @@ UPLOAD_DIR="${UPLOADS_DIR:-/data/uploads}"
 # nextjs (1001:1001) gesetzt und die Root-Rechte mit su-exec dauerhaft abgegeben.
 # chown -RP folgt keinen symbolischen Links: Ein Link im Datenverzeichnis kann so
 # keine Dateien außerhalb (z. B. /app/entrypoint.sh) an nextjs übertragen.
+# Die Rekursion läuft nur, wenn das Verzeichnis selbst oder ein Eintrag direkt
+# darin nicht schon 1001:1001 gehört, sonst bei jedem Start über alle Belege.
 if [ "$(id -u)" = "0" ]; then
   for dir in "$DATA_DIR" "$UPLOAD_DIR"; do
     mkdir -p "$dir"
-    chown -RP nextjs:nodejs "$dir"
+    if [ -n "$(find "$dir" -maxdepth 1 \( ! -user 1001 -o ! -group 1001 \) 2>/dev/null | head -n 1)" ]; then
+      chown -RP nextjs:nodejs "$dir"
+    fi
   done
   echo "Prüfe SQLite-Datenbank unter $DB_PATH (als Benutzer nextjs)..."
   exec su-exec nextjs:nodejs node server.js
