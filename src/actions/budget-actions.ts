@@ -7,6 +7,7 @@ import { userOwnsCategory } from "@/lib/ownership";
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { nonNegativeCentsSchema } from "@/lib/validation";
 import crypto from "node:crypto";
 
 function safeRevalidatePath(path: string) {
@@ -19,10 +20,7 @@ function safeRevalidatePath(path: string) {
 
 const budgetSchema = z.object({
   categoryId: z.string().nullable(), // null = Gesamt-Monatsbudget
-  amountCents: z
-    .number()
-    .int()
-    .nonnegative("Budget darf nicht negativ sein."),
+  amountCents: nonNegativeCentsSchema,
   // undefined = gespeicherten Wert behalten
   rollover: z.boolean().optional(),
 });

@@ -15,6 +15,7 @@ import { userOwnsCategory, wouldCreateCategoryCycle } from "@/lib/ownership";
 import { and, eq, count } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { positiveCentsSchema } from "@/lib/validation";
 import crypto from "node:crypto";
 
 function safeRevalidatePath(path: string) {
@@ -188,7 +189,7 @@ const presetSchema = z.object({
   name: z.string().min(1, "Bitte einen Namen für die Vorlage eingeben.").max(80),
   categoryId: z.string().min(1, "Bitte eine Kategorie wählen."),
   type: z.enum(["expense", "income"]).default("expense"),
-  defaultAmountCents: z.number().int().positive().nullable().optional(),
+  defaultAmountCents: positiveCentsSchema.nullable().optional(),
   paymentMethod: z.enum(PAYMENT_METHODS).default("apple_pay"),
 });
 

@@ -28,6 +28,7 @@ export type AuditAction =
   | "admin.user.password_reset"
   | "admin.user.delete"
   | "admin.settings.update"
+  | "admin.settings.reset"
   | "admin.branding.logo_upload"
   | "admin.branding.logo_reset"
   | "admin.invite.create"

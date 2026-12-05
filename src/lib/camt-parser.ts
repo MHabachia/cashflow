@@ -30,12 +30,27 @@ const ENTITIES: Record<string, string> = {
   "&apos;": "'",
 };
 
+/** Zeichen zu einer numerischen Entität; ungültige Codepunkte werden verworfen. */
+function codePointToString(codePoint: number): string {
+  if (
+    !Number.isInteger(codePoint) ||
+    codePoint < 1 ||
+    codePoint > 0x10ffff ||
+    (codePoint >= 0xd800 && codePoint <= 0xdfff)
+  ) {
+    return "";
+  }
+  return String.fromCodePoint(codePoint);
+}
+
 function decode(value: string): string {
   return value
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&(amp|lt|gt|quot|apos);/g, (m) => ENTITIES[m])
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    // In einem Durchlauf, damit „&amp;#65;“ nicht doppelt entschlüsselt wird
+    .replace(/&(?:(amp|lt|gt|quot|apos)|#(\d{1,8})|#x([0-9a-f]{1,8}));/gi, (m, named, dec, hex) => {
+      if (named) return ENTITIES[m] ?? m;
+      return codePointToString(dec !== undefined ? Number(dec) : parseInt(hex, 16));
+    })
     .replace(/\s+/g, " ")
     .trim();
 }

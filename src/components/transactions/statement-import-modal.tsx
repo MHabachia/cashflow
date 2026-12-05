@@ -16,6 +16,7 @@ import {
   PiggyBank,
 } from "lucide-react";
 import { toast } from "sonner";
+import { invalidDateNotice } from "@/lib/csv-import";
 import { importStatementFileAction } from "@/actions/csv-actions";
 import { formatCents } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -85,12 +86,13 @@ export function StatementImportModal({
       if (res.success) {
         const typeLabel =
           res.format === "pdf" ? "PDF-Kontoauszug" : res.format === "camt" ? "CAMT-Kontoauszug" : "CSV-Datei";
+        const invalidDates = invalidDateNotice(res.skippedInvalidDates);
         toast.success(
           `${res.importedCount} Buchungen aus ${typeLabel} importiert${
             res.skippedDuplicates
               ? ` (${res.skippedDuplicates} Duplikate übersprungen)`
               : ""
-          }.`
+          }.${invalidDates ? ` ${invalidDates}` : ""}`
         );
         onClose();
         if (onSuccess) onSuccess();

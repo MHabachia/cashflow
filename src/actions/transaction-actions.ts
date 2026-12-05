@@ -13,9 +13,15 @@ import { requireUser } from "@/lib/session";
 import { publicErrorMessage } from "@/lib/errors";
 import { userOwnsAllCategories, userOwnsCategory } from "@/lib/ownership";
 import { BANK_TRANSACTION_DELETE_ERROR } from "@/lib/transaction-messages";
-import { firstIssueMessage, idListSchema, idSchema } from "@/lib/validation";
+import {
+  firstIssueMessage,
+  idListSchema,
+  idSchema,
+  isoDateSchema,
+  positiveCentsSchema,
+} from "@/lib/validation";
 import { findDuplicateGroups } from "@/lib/duplicate-detection";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import crypto from "node:crypto";
@@ -55,17 +61,12 @@ const transactionSchema = z.object({
   categoryId: z.string().min(1, "Bitte eine Kategorie wählen."),
   type: z.enum(["expense", "income"]).default("expense"),
   costType: z.enum(["variable", "fixed", "transfer"]).default("variable"),
-  amountCents: z
-    .number()
-    .int()
-    .positive("Betrag muss größer als 0,00 € sein."),
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Ungültiges Datumsformat (YYYY-MM-DD)."),
+  amountCents: positiveCentsSchema,
+  date: isoDateSchema,
   description: z.string().min(1, "Bitte eine Beschreibung eingeben.").max(200),
   merchant: z.string().max(120).optional().nullable(),
   paymentMethod: z.enum(PAYMENT_METHODS).default("card"),
-  receiptPath: z.string().optional().nullable(),
+  receiptPath: z.string().max(200).optional().nullable(),
   presetId: z.string().optional().nullable(),
   bankAccountId: z.string().optional().nullable(),
   clientTempId: z.string().optional().nullable(),
@@ -74,6 +75,26 @@ const transactionSchema = z.object({
 });
 
 export type TransactionInput = z.input<typeof transactionSchema>;
+
+/** Name einer Belegdatei, wie sie der Upload unter `/api/receipts/upload` anlegt. */
+const RECEIPT_FILENAME = /^[A-Za-z0-9_-]{1,100}\.webp$/;
+
+/** Belegpfad nur im Muster `<eigene userId>/<Name>.webp`. */
+function isOwnReceiptPath(userId: string, receiptPath: string | null | undefined): boolean {
+  if (!receiptPath) return true;
+  const parts = receiptPath.split("/");
+  return parts.length === 2 && parts[0] === userId && RECEIPT_FILENAME.test(parts[1]);
+}
+
+function userOwnsBankAccount(userId: string, bankAccountId: string): boolean {
+  return Boolean(
+    db
+      .select({ id: bankAccounts.id })
+      .from(bankAccounts)
+      .where(and(eq(bankAccounts.id, bankAccountId), eq(bankAccounts.userId, userId)))
+      .get()
+  );
+}
 
 export async function createTransactionAction(input: TransactionInput) {
   const user = await requireUser();
@@ -93,17 +114,12 @@ export async function createTransactionAction(input: TransactionInput) {
     return { success: false, error: "Ungültige Kategorie." };
   }
 
-  if (
-    data.bankAccountId &&
-    !db
-      .select({ id: bankAccounts.id })
-      .from(bankAccounts)
-      .where(
-        and(eq(bankAccounts.id, data.bankAccountId), eq(bankAccounts.userId, user.id))
-      )
-      .get()
-  ) {
+  if (data.bankAccountId && !userOwnsBankAccount(user.id, data.bankAccountId)) {
     return { success: false, error: "Ungültiges Konto." };
+  }
+
+  if (!isOwnReceiptPath(user.id, data.receiptPath)) {
+    return { success: false, error: "Ungültiger Beleg." };
   }
 
   if (data.clientTempId) {
@@ -256,6 +272,29 @@ export async function updateTransactionAction(input: TransactionInput) {
     return { success: false, error: "Buchung nicht gefunden." };
   }
 
+  // Ein unveränderter Belegpfad bleibt gültig, ein neuer muss dem Muster folgen
+  if (data.receiptPath !== oldRow.receiptPath && !isOwnReceiptPath(user.id, data.receiptPath)) {
+    return { success: false, error: "Ungültiger Beleg." };
+  }
+
+  // Ohne Angabe bleibt das Konto, null heißt „ohne Konto“
+  const newBankAccountId =
+    data.bankAccountId === undefined ? oldRow.bankAccountId : data.bankAccountId || null;
+  const accountChanged = newBankAccountId !== oldRow.bankAccountId;
+
+  if (accountChanged) {
+    // Buchungen aus dem Bank-Abruf bleiben an ihr Konto gebunden
+    if (oldRow.bankTransactionId) {
+      return {
+        success: false,
+        error: "Das Konto einer Buchung aus dem Bank-Abruf lässt sich nicht ändern.",
+      };
+    }
+    if (newBankAccountId && !userOwnsBankAccount(user.id, newBankAccountId)) {
+      return { success: false, error: "Ungültiges Konto." };
+    }
+  }
+
   // Die Teilbeträge einer Aufteilung müssen den Gesamtbetrag ergeben;
   // Auswertungen rechnen mit den Teilbeträgen
   if (oldRow.isSplit && data.amountCents !== oldRow.amountCents) {
@@ -275,33 +314,36 @@ export async function updateTransactionAction(input: TransactionInput) {
   const classificationChanged =
     data.categoryId !== oldRow.categoryId || data.costType !== oldRow.costType;
 
-  db.transaction((tx) => {
-    // Kontostand um die Differenz korrigieren, wenn Betrag oder Typ geändert wurden.
-    // Bank-synchronisierte Buchungen ausgenommen: dort liefert die Bank den Saldo.
-    if (oldRow.bankAccountId && !oldRow.bankTransactionId) {
-      const signed = (type: string, cents: number) =>
-        type === "expense" ? -cents : cents;
-      const delta =
-        signed(data.type, data.amountCents) -
-        signed(oldRow.type, oldRow.amountCents);
+  const signed = (type: string, cents: number) => (type === "expense" ? -cents : cents);
 
-      if (delta !== 0) {
-        const bankAcc = tx
-          .select({ id: bankAccounts.id, balanceCents: bankAccounts.balanceCents })
-          .from(bankAccounts)
-          .where(
-            and(
-              eq(bankAccounts.id, oldRow.bankAccountId),
-              eq(bankAccounts.userId, user.id)
-            )
-          )
-          .get();
-        if (bankAcc && bankAcc.balanceCents !== null) {
-          tx.update(bankAccounts)
-            .set({ balanceCents: bankAcc.balanceCents + delta, updatedAt: new Date() })
-            .where(eq(bankAccounts.id, bankAcc.id))
-            .run();
-        }
+  db.transaction((tx) => {
+    const now = new Date();
+    const adjustBalance = (accountId: string, delta: number) => {
+      if (delta === 0) return;
+      const bankAcc = tx
+        .select({ id: bankAccounts.id, balanceCents: bankAccounts.balanceCents })
+        .from(bankAccounts)
+        .where(and(eq(bankAccounts.id, accountId), eq(bankAccounts.userId, user.id)))
+        .get();
+      if (bankAcc && bankAcc.balanceCents !== null) {
+        tx.update(bankAccounts)
+          .set({ balanceCents: bankAcc.balanceCents + delta, updatedAt: now })
+          .where(eq(bankAccounts.id, bankAcc.id))
+          .run();
+      }
+    };
+
+    // Kontostand korrigieren. Bank-synchronisierte Buchungen ausgenommen:
+    // dort liefert die Bank den Saldo.
+    if (!oldRow.bankTransactionId) {
+      const oldSigned = signed(oldRow.type, oldRow.amountCents);
+      const newSigned = signed(data.type, data.amountCents);
+      if (accountChanged) {
+        // Beim alten Konto zurücknehmen, beim neuen buchen
+        if (oldRow.bankAccountId) adjustBalance(oldRow.bankAccountId, -oldSigned);
+        if (newBankAccountId) adjustBalance(newBankAccountId, newSigned);
+      } else if (oldRow.bankAccountId) {
+        adjustBalance(oldRow.bankAccountId, newSigned - oldSigned);
       }
     }
 
@@ -316,8 +358,9 @@ export async function updateTransactionAction(input: TransactionInput) {
       merchant: data.merchant?.trim() || null,
       paymentMethod: data.paymentMethod,
       receiptPath: data.receiptPath ?? null,
+      bankAccountId: newBankAccountId,
       ...(classificationChanged ? { manuallyClassified: true } : {}),
-      updatedAt: new Date(),
+      updatedAt: now,
     })
     .where(
       and(eq(transactions.id, data.id!), eq(transactions.userId, user.id))
@@ -462,15 +505,83 @@ export async function batchDeleteTransactionsAction(rawIds: string[]) {
     if (!parsed.success) {
       return { success: false, error: "Keine gültigen Buchungen zum Löschen ausgewählt." };
     }
-    const ids = parsed.data;
+    const ids = [...new Set(parsed.data)];
 
-    // Bankbuchungen werden übersprungen und gesondert gezählt
+    // Alle Buchungen in einer Transaktion: Salden je Konto gesammelt
+    // zurücknehmen, Bankbuchungen überspringen und gesondert zählen
+    const receiptPaths: string[] = [];
     let deletedCount = 0;
     let skippedBankCount = 0;
-    for (const id of ids) {
-      const res = await deleteTransactionAction(id);
-      if (res.success) deletedCount++;
-      else skippedBankCount++;
+
+    db.transaction((tx) => {
+      const rows: Array<{
+        id: string;
+        receiptPath: string | null;
+        bankAccountId: string | null;
+        bankTransactionId: string | null;
+        amountCents: number;
+        type: string;
+      }> = [];
+      // In Blöcken abfragen, damit die Zahl der SQL-Parameter begrenzt bleibt
+      for (let i = 0; i < ids.length; i += 500) {
+        rows.push(
+          ...tx
+            .select({
+              id: transactions.id,
+              receiptPath: transactions.receiptPath,
+              bankAccountId: transactions.bankAccountId,
+              bankTransactionId: transactions.bankTransactionId,
+              amountCents: transactions.amountCents,
+              type: transactions.type,
+            })
+            .from(transactions)
+            .where(and(eq(transactions.userId, user.id), inArray(transactions.id, ids.slice(i, i + 500))))
+            .all()
+        );
+      }
+
+      const balanceDeltas = new Map<string, number>();
+      const deletableIds: string[] = [];
+      for (const row of rows) {
+        if (row.bankTransactionId) {
+          skippedBankCount++;
+          continue;
+        }
+        deletableIds.push(row.id);
+        if (row.receiptPath) receiptPaths.push(row.receiptPath);
+        if (row.bankAccountId) {
+          // Bei Ausgabe Betrag wieder gutschreiben, bei Einnahme wieder abziehen
+          const delta = row.type === "expense" ? row.amountCents : -row.amountCents;
+          balanceDeltas.set(row.bankAccountId, (balanceDeltas.get(row.bankAccountId) ?? 0) + delta);
+        }
+      }
+
+      const now = new Date();
+      for (const [accountId, delta] of balanceDeltas) {
+        if (delta === 0) continue;
+        tx.update(bankAccounts)
+          .set({ balanceCents: sql`${bankAccounts.balanceCents} + ${delta}`, updatedAt: now })
+          .where(
+            and(
+              eq(bankAccounts.id, accountId),
+              eq(bankAccounts.userId, user.id),
+              isNotNull(bankAccounts.balanceCents)
+            )
+          )
+          .run();
+      }
+
+      for (let i = 0; i < deletableIds.length; i += 500) {
+        deletedCount += tx
+          .delete(transactions)
+          .where(and(eq(transactions.userId, user.id), inArray(transactions.id, deletableIds.slice(i, i + 500))))
+          .run().changes;
+      }
+    });
+
+    // Belegfotos erst nach erfolgreichem Löschen entfernen
+    for (const receiptPath of receiptPaths) {
+      removeReceiptFileFromDisk(user.id, receiptPath);
     }
 
     safeRevalidatePath("/");
@@ -537,7 +648,7 @@ export async function findDuplicateTransactionsAction() {
 
 const splitItemSchema = z.object({
   categoryId: z.string().min(1, "Bitte eine Kategorie wählen."),
-  amountCents: z.number().int().positive("Betrag muss größer als 0 sein."),
+  amountCents: positiveCentsSchema,
   description: z.string().max(200).optional().nullable(),
 });
 

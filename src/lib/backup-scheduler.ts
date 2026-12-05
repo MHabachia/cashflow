@@ -6,11 +6,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
+import { pipeline } from "node:stream/promises";
 
 /**
  * Automatische Datenbank-Sicherungen.
  *
- * - Konsistenter Snapshot über die SQLite-Backup-API, gzip-komprimiert.
+ * - Konsistenter Snapshot über die SQLite-Backup-API, per Stream gzip-komprimiert
+ *   (die Datenbank liegt dabei nie ganz im Speicher).
  * - Optional verschlüsselt (AES-256-GCM) mit BACKUP_ENCRYPTION_KEY.
  * - Aufbewahrung der letzten BACKUP_RETENTION_COUNT Dateien (Standard 14).
  * - Intervall BACKUP_INTERVAL_HOURS (Standard 24), abschaltbar mit
@@ -88,6 +90,49 @@ export function decryptBackup(data: Buffer, key: Buffer): Buffer {
   ]);
 }
 
+function removeIfExists(file: string) {
+  try {
+    fs.rmSync(file, { force: true });
+  } catch {
+    // nicht entscheidend
+  }
+}
+
+/**
+ * Schreibt `source` gzip-komprimiert (und mit `key` verschlüsselt) nach `target`.
+ * Format verschlüsselt: `MAGIC | IV | Tag | Chiffretext`, wie bei `encryptBackup`.
+ * Der Tag steht erst am Ende fest, daher landet der Chiffretext zuerst in einer
+ * temporären Datei und wird danach hinter Kopf und Tag gehängt.
+ */
+export async function writeBackupFile(source: string, target: string, key: Buffer | null): Promise<void> {
+  const partial = `${target}.partial`;
+  const body = `${target}.body`;
+  try {
+    if (!key) {
+      await pipeline(
+        fs.createReadStream(source),
+        zlib.createGzip({ level: 6 }),
+        fs.createWriteStream(partial, { mode: 0o600 })
+      );
+    } else {
+      const iv = crypto.randomBytes(GCM_IV_BYTES);
+      const cipher = crypto.createCipheriv("aes-256-gcm", key, iv, { authTagLength: GCM_TAG_BYTES });
+      await pipeline(
+        fs.createReadStream(source),
+        zlib.createGzip({ level: 6 }),
+        cipher,
+        fs.createWriteStream(body, { mode: 0o600 })
+      );
+      fs.writeFileSync(partial, Buffer.concat([ENC_MAGIC, iv, cipher.getAuthTag()]), { mode: 0o600 });
+      await pipeline(fs.createReadStream(body), fs.createWriteStream(partial, { flags: "a" }));
+    }
+    fs.renameSync(partial, target);
+  } finally {
+    removeIfExists(body);
+    removeIfExists(partial);
+  }
+}
+
 function timestamp(date: Date): string {
   const iso = date.toISOString(); // 2026-11-24T21:23:21.000Z
   return `${iso.slice(0, 10).replace(/-/g, "")}-${iso.slice(11, 19).replace(/:/g, "")}`;
@@ -135,15 +180,10 @@ export async function runAutoBackup(options: { force?: boolean; now?: Date } = {
   const tmpSnapshot = path.join(os.tmpdir(), `cashflow-auto-${crypto.randomUUID()}.sqlite`);
   try {
     await sqlite.backup(tmpSnapshot);
-    let payload: Buffer = zlib.gzipSync(fs.readFileSync(tmpSnapshot), { level: 9 });
     const key = encryptionKey();
-    if (key) payload = encryptBackup(payload, key);
 
     const name = `cashflow-${timestamp(now)}.sqlite.gz${key ? ".enc" : ""}`;
-    const target = path.join(dir, name);
-    const partial = `${target}.partial`;
-    fs.writeFileSync(partial, payload, { mode: 0o600 });
-    fs.renameSync(partial, target);
+    await writeBackupFile(tmpSnapshot, path.join(dir, name), key);
     pruneBackups(dir);
     return name;
   } finally {

@@ -13,7 +13,7 @@ updates:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       # Große Umstellungen, die eine eigene Migration brauchen
-      # (Next.js 16: Turbopack-Build; TypeScript 7; Recharts 3: neue Typen).
+      # (nächste Next.js-Hauptversion; TypeScript 7; Recharts 3: neue Typen).
       - dependency-name: "next"
         update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"

@@ -1,6 +1,11 @@
-import { defaultCache } from "@serwist/next/worker";
-import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
-import { NetworkOnly, Serwist } from "serwist";
+import type { PrecacheEntry, SerwistGlobalConfig, SerwistPlugin } from "serwist";
+import { CacheFirst, ExpirationPlugin, NetworkOnly, Serwist, StaleWhileRevalidate } from "serwist";
+import {
+  LEGACY_PERSONAL_CACHE_NAMES,
+  OFFLINE_CACHE_NAME,
+  OFFLINE_URL,
+  swCachePolicy,
+} from "@/lib/sw-cache-policy";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -10,34 +15,71 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
+// Ohne Netz zeigen Seitenaufrufe die vorgehaltene Offline-Seite
+const offlineFallback: SerwistPlugin = {
+  handlerDidError: async ({ request }) => {
+    if (request.destination !== "document") return undefined;
+    return (await caches.match(OFFLINE_URL, { cacheName: OFFLINE_CACHE_NAME })) ?? undefined;
+  },
+};
+
+const DAY = 24 * 60 * 60;
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   // Neue Versionen warten, bis der Nutzer „Aktualisieren“ wählt (SwUpdateNotifier)
   skipWaiting: false,
   clientsClaim: true,
   navigationPreload: true,
+  // Nur statische Dateien ohne persönliche Daten landen im Cache (siehe
+  // sw-cache-policy.ts). Seiten, RSC-Daten und API-Antworten gehen immer übers Netz.
   runtimeCaching: [
-    // Persönliche API-Daten (Belege, Profilbilder, Exporte, Backups, Bank-Sync)
-    // niemals im Service-Worker-Cache ablegen. Ausnahme: öffentliche Branding-Icons.
     {
-      matcher: ({ sameOrigin, url: { pathname } }) =>
-        sameOrigin &&
-        pathname.startsWith("/api/") &&
-        !pathname.startsWith("/api/branding/"),
-      handler: new NetworkOnly(),
+      matcher: ({ sameOrigin, url: { pathname } }) => swCachePolicy({ sameOrigin, pathname }) === "static",
+      handler: new CacheFirst({
+        cacheName: "next-static",
+        plugins: [new ExpirationPlugin({ maxEntries: 256, maxAgeSeconds: 30 * DAY, maxAgeFrom: "last-used" })],
+      }),
     },
-    ...defaultCache,
-  ],
-  fallbacks: {
-    entries: [
-      {
-        url: "/~offline",
-        matcher({ request }) {
-          return request.destination === "document";
-        },
+    {
+      matcher: ({ sameOrigin, url: { pathname } }) => swCachePolicy({ sameOrigin, pathname }) === "font",
+      handler: new CacheFirst({
+        cacheName: "static-font-assets",
+        plugins: [new ExpirationPlugin({ maxEntries: 16, maxAgeSeconds: 365 * DAY, maxAgeFrom: "last-used" })],
+      }),
+    },
+    {
+      matcher: ({ sameOrigin, url: { pathname } }) => {
+        const policy = swCachePolicy({ sameOrigin, pathname });
+        return policy === "image" || policy === "branding";
       },
-    ],
-  },
+      handler: new StaleWhileRevalidate({
+        cacheName: "static-image-assets",
+        plugins: [new ExpirationPlugin({ maxEntries: 64, maxAgeSeconds: 30 * DAY, maxAgeFrom: "last-used" })],
+      }),
+    },
+    {
+      matcher: () => true,
+      handler: new NetworkOnly({ plugins: [offlineFallback] }),
+    },
+  ],
+});
+
+self.addEventListener("install", (event) => {
+  // Fehlt die Offline-Seite, soll die Installation trotzdem gelingen
+  event.waitUntil(
+    caches
+      .open(OFFLINE_CACHE_NAME)
+      .then((cache) => cache.add(OFFLINE_URL))
+      .catch(() => undefined)
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  // Ältere Versionen haben Seiten und RSC-Daten gecacht: beim Wechsel entfernen
+  event.waitUntil(
+    Promise.all(LEGACY_PERSONAL_CACHE_NAMES.map((name) => caches.delete(name))).then(() => undefined)
+  );
 });
 
 self.addEventListener("message", (event) => {

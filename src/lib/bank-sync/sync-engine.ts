@@ -580,17 +580,22 @@ export async function syncBankAccountTransactions(
       balanceCents: fetched.balanceCents ?? null,
     };
   } catch (err: unknown) {
-    console.error("Fehler bei der Umsatz-Synchronisation:", err);
+    // Protokolliert den Fehler einmal. Rohe Antworten der Bank-API (Statuscode,
+    // Body) gelangen weder in die Oberfläche noch in lastSyncError
+    const message = publicErrorMessage(
+      err,
+      "Synchronisation fehlgeschlagen. Bitte später erneut versuchen.",
+      "bank-sync"
+    );
     if (syncAccountId) {
-      recordSyncFailure(syncAccountId, syncBankId, syncFailureCount, err);
+      recordSyncFailure(syncAccountId, syncBankId, syncFailureCount, err, message);
     }
     return {
       success: false,
       importedCount: 0,
       skippedCount: 0,
       balanceCents: null,
-      // Rohe Antworten der Bank-API (Statuscode, Body) nicht in die Oberfläche
-      error: publicErrorMessage(err, "Synchronisation fehlgeschlagen. Bitte später erneut versuchen.", "bank-sync"),
+      error: message,
     };
   }
 }
@@ -616,7 +621,8 @@ function recordSyncFailure(
   bankAccountId: string,
   connectedBankId: string | null,
   previousFailures: number,
-  err: unknown
+  err: unknown,
+  publicMessage: string
 ) {
   try {
     const now = new Date();
@@ -635,7 +641,7 @@ function recordSyncFailure(
       .set({
         syncFailureCount: failures,
         syncBackoffUntil: backoffUntil,
-        lastSyncError: ((err as Error)?.message || "Synchronisationsfehler.").slice(0, 500),
+        lastSyncError: publicMessage.slice(0, 500),
       })
       .where(eq(bankAccounts.id, bankAccountId))
       .run();

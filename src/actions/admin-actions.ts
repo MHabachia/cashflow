@@ -9,11 +9,12 @@ import {
   appSettings,
   PAYMENT_METHODS,
 } from "@/lib/db/schema";
-import { requireAdmin } from "@/lib/session";
+import { forgetDefaultsCheck, requireAdmin } from "@/lib/session";
 import { publicErrorMessage } from "@/lib/errors";
 import { runWithSignUpAllowed } from "@/lib/signup-guard";
 import { createCredentialUser } from "@/lib/credential-user";
 import { logAudit } from "@/lib/audit";
+import { removeAvatarFile } from "@/lib/avatar-files";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -175,7 +176,7 @@ export async function adminDeleteUserAction(targetUserId: string) {
   }
 
   const target = db
-    .select({ id: userTable.id, email: userTable.email })
+    .select({ id: userTable.id, email: userTable.email, image: userTable.image })
     .from(userTable)
     .where(eq(userTable.id, targetUserId))
     .get();
@@ -197,7 +198,11 @@ export async function adminDeleteUserAction(targetUserId: string) {
     // Ignorieren, falls Verzeichnis nicht existiert
   }
 
+  // Profilbild liegt gesammelt unter uploads/avatars/
+  removeAvatarFile(target.image);
+
   db.delete(userTable).where(eq(userTable.id, targetUserId)).run();
+  forgetDefaultsCheck(targetUserId);
   logAudit({
     action: "admin.user.delete",
     userId: targetUserId,
@@ -286,7 +291,7 @@ export async function saveGlobalAppSettingsAction(
 }
 
 export async function resetGlobalAppSettingsAction() {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   // Falls ein benutzerdefiniertes Logo hochgeladen wurde -> Datei vom Dateisystem entfernen
   try {
@@ -342,6 +347,12 @@ export async function resetGlobalAppSettingsAction() {
       },
     })
     .run();
+
+  logAudit({
+    action: "admin.settings.reset",
+    actorId: admin.id,
+    headers: await headers(),
+  });
 
   revalidatePath("/", "layout");
   revalidatePath("/admin");

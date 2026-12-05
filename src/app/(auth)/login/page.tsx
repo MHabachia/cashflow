@@ -29,6 +29,7 @@ export default function LoginPage() {
   const [useBackupCode, setUseBackupCode] = useState(false);
   const [totpCode, setTotpCode] = useState("");
   const [loading, setLoading] = useState(false);
+  const [banned, setBanned] = useState(false);
   const hydrated = useHydrated();
   const [branding, setBranding] = useState<{
     appName: string;
@@ -46,6 +47,8 @@ export default function LoginPage() {
   // abgelaufen oder gesperrt): zwischengespeicherte Finanzdaten entfernen
   useEffect(() => {
     clearCachedFinancialData();
+    // requireUser leitet gesperrte Konten mit ?banned=1 hierher
+    setBanned(new URLSearchParams(window.location.search).get("banned") === "1");
   }, []);
 
   useEffect(() => {
@@ -161,6 +164,15 @@ export default function LoginPage() {
           {branding.appSubtitle}
         </p>
       </div>
+
+      {banned && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+        >
+          Dieses Konto ist gesperrt.
+        </p>
+      )}
 
       {needsTwoFactor ? (
         <form

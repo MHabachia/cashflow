@@ -8,8 +8,12 @@ TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 mkdir -p "$BACKUP_DIR"
 
 if [ -f "$DATA_DIR/app.db" ]; then
-  sqlite3 "$DATA_DIR/app.db" ".backup '$BACKUP_DIR/app_${TIMESTAMP}.db'"
-  echo "SQLite-Backup erstellt: $BACKUP_DIR/app_${TIMESTAMP}.db"
+  DB_TARGET="$BACKUP_DIR/app_${TIMESTAMP}.db"
+  # Zielpfad als SQL-Zeichenkette: einfache Anführungszeichen verdoppeln, damit
+  # Pfade mit Leer- und Sonderzeichen funktionieren
+  DB_TARGET_SQL=$(printf '%s' "$DB_TARGET" | sed "s/'/''/g")
+  sqlite3 "$DATA_DIR/app.db" "VACUUM INTO '$DB_TARGET_SQL'"
+  echo "SQLite-Backup erstellt: $DB_TARGET"
 fi
 
 if [ -d "$DATA_DIR/uploads" ]; then

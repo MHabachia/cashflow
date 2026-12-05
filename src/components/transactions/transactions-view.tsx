@@ -1143,6 +1143,8 @@ export function TransactionsView({
                                   merchant: tx.merchant,
                                   paymentMethod: tx.paymentMethod,
                                   receiptPath: tx.receiptPath,
+                                  bankAccountId: tx.bankAccountId ?? null,
+                                  isBankSynced: tx.isBankSynced,
                                 })
                               }
                               className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800"
@@ -1328,6 +1330,8 @@ export function TransactionsView({
                                   merchant: tx.merchant,
                                   paymentMethod: tx.paymentMethod,
                                   receiptPath: tx.receiptPath,
+                                  bankAccountId: tx.bankAccountId ?? null,
+                                  isBankSynced: tx.isBankSynced,
                                 })
                               }
                               className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"

@@ -16,6 +16,20 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 - Wiederherstellungscodes werden asynchron geprüft; bei unbekannter E-Mail läuft eine Prüfung zum Schein.
 - Verschlüsselung: Bank-Tokens und Sicherungen verlangen vollständige GCM-Tags (16 Byte) und 12-Byte-IVs. Das State-Token der Bankanbindung wird zuerst auf seine Signatur geprüft.
 - Sicherungen: Prüfung mit `trusted_schema = OFF`, Entpacken automatischer Sicherungen ist auf 512 MB begrenzt.
+- Service Worker: Seiten und RSC-Daten angemeldeter Bereiche werden nicht mehr im Cache des Browsers abgelegt. Gecacht bleiben nur statische Dateien, Schriften, Icons und die Offline-Seite; Caches älterer Versionen mit Seiten und API-Antworten werden beim Update gelöscht. Offline gibt es die Offline-Seite und die Offline-Erfassung.
+- HSTS gilt über HTTPS jetzt auch für Antworten unter `/api/*`.
+- Server Actions: Buchungen, Fixkosten, Budgets und Vorlagen prüfen Beträge (ganze Cent, Obergrenze) und echte Kalenderdaten über die gemeinsamen Schemas. Belegpfade werden nur im Muster `<eigene Benutzer-ID>/<Name>.webp` angenommen.
+- Import: CSV-, CAMT- und PDF-Dateien sind auf 5 MB und 10.000 Zeilen begrenzt. Beim Import angelegte Kategorien haben höchstens 50 Zeichen, je Import entstehen höchstens 50 neue. Ungültige numerische Entitäten in CAMT-Dateien werden verworfen statt den Import abzubrechen.
+- Push-Benachrichtigungen: höchstens 10 Geräte je Benutzer, beim elften wird das älteste ersetzt.
+
+### Changed
+- Buchungen bearbeiten: Das Konto einer manuellen Buchung lässt sich ändern; der Saldo wird beim alten Konto zurückgenommen und beim neuen gebucht. Buchungen aus dem Bank-Abruf bleiben an ihr Konto gebunden.
+- Import: Datumsangaben im Format `JJJJ/MM/TT` werden erkannt. Zeilen mit ungültigem Datum werden übersprungen und in der Meldung gezählt, statt das heutige Datum zu erhalten. Die Duplikatprüfung lädt vorhandene Buchungen einmal je Import statt einer Abfrage je Zeile.
+- Automatische Sicherung: komprimiert und verschlüsselt per Stream, ohne die ganze Datenbank in den Speicher zu laden. Das Dateiformat bleibt gleich, ältere Sicherungen bleiben lesbar.
+- Sammel-Löschen von Buchungen läuft in einer Datenbank-Transaktion mit einer Saldo-Korrektur je Konto.
+- `requireUser` prüft die Standardkategorien je Benutzer nur noch einmal pro Prozess.
+- Docker: Der Start setzt die Rechte von Daten- und Upload-Verzeichnis nur noch rekursiv, wenn sie nicht schon `1001:1001` gehören.
+- CI: Docker-Smoke-Test läuft parallel zu den Tests und nutzt den Build-Cache des Releases (in Pull Requests nur lesend). Playwright-Browser werden je Version zwischengespeichert.
 
 ### Fixed
 - Umsatzliste: Summen rechnen wie Dashboard und Jahresbericht. Umbuchungen zählen nicht mehr als Einnahme oder variable Ausgabe, Erstattungen mindern die Ausgaben, und der Kategorie-Filter berücksichtigt Teilposten aufgeteilter Buchungen.
@@ -23,6 +37,12 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 - Kategorien, die nur in Fixkosten oder Teilposten verwendet werden, werden beim Löschen archiviert statt mit einem Fehler abzubrechen.
 - Bankanbindung: Lässt sich ein Konto bei mehreren Konten einer Verbindung nicht eindeutig zuordnen, bricht der Abruf mit einem Hinweis ab, statt die Umsätze dem ersten Konto zuzuordnen. Fehler der Bank-API erscheinen nicht mehr im Rohtext.
 - Release: `:latest` wird nur noch für Versions-Tags ohne Vorabversion gesetzt; laufende Releases werden nicht mehr abgebrochen.
+- Release: `:latest` erhält nur die höchste Version. Ein Patch für eine ältere Reihe überschreibt es nicht mehr.
+- Anmeldung: Nach einer Sperre zeigt die Anmeldeseite „Dieses Konto ist gesperrt.“
+- Admin: Beim Löschen eines Benutzers wird auch sein Profilbild gelöscht. Das Zurücksetzen der App-Einstellungen steht im Audit-Log.
+- Systemstatus: Standardpfad der Datenbank ist `./data/app.db` wie im Rest der App.
+- `scripts/backup.sh` funktioniert mit Pfaden mit Leer- und Sonderzeichen (Sicherung per `VACUUM INTO`).
+- Bankanbindung: `lastSyncError` enthält die bereinigte Meldung statt des Rohtexts der Bank-API; Sync-Fehler werden nur noch einmal protokolliert.
 
 ## [1.8.0] – 2026-11-30
 

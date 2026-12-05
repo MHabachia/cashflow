@@ -1,4 +1,5 @@
 import { get, set, del } from "idb-keyval";
+import { OFFLINE_CACHE_NAME } from "@/lib/sw-cache-policy";
 import type { TransactionInput } from "@/actions/transaction-actions";
 import {
   createClientTempId,
@@ -162,7 +163,8 @@ async function clearRuntimeCaches(): Promise<void> {
       const names = await caches.keys();
       await Promise.all(
         names
-          .filter((name) => !name.includes("precache"))
+          // Vorab-Cache und Offline-Seite enthalten keine persönlichen Daten
+          .filter((name) => !name.includes("precache") && name !== OFFLINE_CACHE_NAME)
           .map((name) => caches.delete(name))
       );
     }
