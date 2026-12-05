@@ -9,7 +9,7 @@ function buildCsp(nonce: string, isDev: boolean): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
-    // Recharts, sonner und dynamische Brand-Farben setzen Inline-Styles
+    // sonner und dynamische Brand-Farben setzen Inline-Styles
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",

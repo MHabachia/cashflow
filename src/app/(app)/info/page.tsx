@@ -65,9 +65,9 @@ const TECH_STACK = [
     badge: "PWA",
   },
   {
-    name: "Sharp & Recharts",
-    category: "Engine & Charts",
-    description: "WebP-Belegkomprimierung (EXIF/Magic-Bytes) & Finanz-Charts.",
+    name: "Sharp",
+    category: "Bildverarbeitung",
+    description: "WebP-Komprimierung für Belege, Profilbilder & Logo (EXIF/Magic-Bytes).",
     badge: "WebP",
   },
 ];
