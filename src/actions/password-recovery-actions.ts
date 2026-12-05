@@ -8,6 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { getAppBaseUrl } from "@/lib/url";
 import {
   consumeRecoveryCode,
+  dummyRecoveryCodeCheck,
   consumeResetToken,
   countRemainingRecoveryCodes,
   createPasswordResetToken,
@@ -121,7 +122,7 @@ export async function generateRecoveryCodesAction(input: { currentPassword: stri
       };
     }
   }
-  const codes = generateRecoveryCodes(user.id);
+  const codes = await generateRecoveryCodes(user.id);
   logAudit({ action: "auth.recovery_codes.generate", userId: user.id, headers: await headers() });
   return { success: true, codes };
 }
@@ -144,8 +145,11 @@ export async function recoverWithCodeAction(input: { email: string; code: string
     ? db.select({ id: userTable.id }).from(userTable).where(eq(userTable.email, email)).get()
     : undefined;
 
-  // Gleiche Antwort für unbekannte E-Mail und falschen Code (keine Konto-Erkennung)
-  if (!user || !consumeRecoveryCode(user.id, input.code)) {
+  // Gleiche Antwort für unbekannte E-Mail und falschen Code (keine Konto-Erkennung).
+  // Bei unbekannter E-Mail eine Ableitung zum Schein, damit die Antwort nicht
+  // sofort zurückkommt.
+  if (!user) await dummyRecoveryCodeCheck();
+  if (!user || !(await consumeRecoveryCode(user.id, input.code))) {
     if (email) recordLoginFailure(email);
     logAudit({
       action: "auth.password.reset_failed",

@@ -34,17 +34,21 @@ ENV TZ="Europe/Berlin"
 RUN apk add --no-cache sqlite su-exec
 
 RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nextjs && \
-    mkdir -p /data/uploads && \
-    chown -R nextjs:nodejs /data
+    adduser --system --uid 1001 nextjs
 
+# Anwendungscode gehört root und ist für nextjs nur lesbar. Sonst könnte der
+# Laufzeit-Benutzer entrypoint.sh ändern, das beim nächsten Start als root läuft.
 COPY --from=builder /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-COPY --from=builder --chown=nextjs:nodejs /app/scripts/entrypoint.sh ./entrypoint.sh
-COPY --from=builder --chown=nextjs:nodejs /app/scripts/reset-password.mjs ./reset-password.mjs
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/scripts/entrypoint.sh ./entrypoint.sh
+COPY --from=builder /app/scripts/reset-password.mjs ./reset-password.mjs
 
-RUN chmod +x ./entrypoint.sh
+# Beschreibbar für nextjs bleiben nur /data und der Next.js-Cache.
+RUN chmod 0755 ./entrypoint.sh && \
+    chmod 0644 ./reset-password.mjs && \
+    mkdir -p /data/uploads /app/.next/cache && \
+    chown -R nextjs:nodejs /data /app/.next/cache
 
 EXPOSE 3000
 

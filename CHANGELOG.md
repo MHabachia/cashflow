@@ -6,6 +6,24 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+### Security
+- Docker: Der Anwendungscode unter `/app` gehört `root` und ist für den Laufzeit-Benutzer `nextjs` nur lesbar; beschreibbar sind nur `/data` und der Next.js-Cache. Der Start setzt die Rechte für Daten- und Upload-Verzeichnis aus `DATABASE_PATH` und `UPLOADS_DIR`, ohne symbolischen Links zu folgen.
+- API: Zustandsändernde Routen (Sicherung, Logo, Profilbild, Belege) prüfen die Herkunft der Anfrage und weisen fremde Seiten derselben Site (Subdomain, anderer Port) mit 403 ab.
+- Logo-Upload nimmt nur noch Rasterbilder an (kein SVG), alte Logos werden gelöscht und Upload sowie Zurücksetzen im Audit-Log vermerkt.
+- Belege, Profilbilder und CSV-Exporte werden mit `Content-Security-Policy: default-src 'none'; sandbox` ausgeliefert; ein ungültiges `?year=` beim CSV-Export ergibt 400.
+- Anmeldung: Gesperrte Konten werden erst nach geprüftem Passwort abgewiesen, damit ein falsches Passwort nicht verrät, ob ein Konto existiert. Aktiv gesperrte Konten lassen sich nicht mehr durch viele Fehlversuche auf andere Adressen aus der Sperrliste verdrängen.
+- Audit-Log: Die IP-Adresse folgt denselben Regeln wie das Rate-Limit (`IP_ADDRESS_HEADERS`, `TRUSTED_PROXIES`).
+- Wiederherstellungscodes werden asynchron geprüft; bei unbekannter E-Mail läuft eine Prüfung zum Schein.
+- Verschlüsselung: Bank-Tokens und Sicherungen verlangen vollständige GCM-Tags (16 Byte) und 12-Byte-IVs. Das State-Token der Bankanbindung wird zuerst auf seine Signatur geprüft.
+- Sicherungen: Prüfung mit `trusted_schema = OFF`, Entpacken automatischer Sicherungen ist auf 512 MB begrenzt.
+
+### Fixed
+- Umsatzliste: Summen rechnen wie Dashboard und Jahresbericht. Umbuchungen zählen nicht mehr als Einnahme oder variable Ausgabe, Erstattungen mindern die Ausgaben, und der Kategorie-Filter berücksichtigt Teilposten aufgeteilter Buchungen.
+- CSV-Export: Aufgeteilte Buchungen erscheinen mit ihren Teilposten, Umbuchungen mit der Kostenart „Umbuchung“. Die Kategorie-Auswertung enthält Teilposten und Erstattungen.
+- Kategorien, die nur in Fixkosten oder Teilposten verwendet werden, werden beim Löschen archiviert statt mit einem Fehler abzubrechen.
+- Bankanbindung: Lässt sich ein Konto bei mehreren Konten einer Verbindung nicht eindeutig zuordnen, bricht der Abruf mit einem Hinweis ab, statt die Umsätze dem ersten Konto zuzuordnen. Fehler der Bank-API erscheinen nicht mehr im Rohtext.
+- Release: `:latest` wird nur noch für Versions-Tags ohne Vorabversion gesetzt; laufende Releases werden nicht mehr abgebrochen.
+
 ## [1.8.0] – 2026-11-30
 
 Neue, ruhigere Optik „Kompakt“ (ADR 0005) mit einheitlichen Panels, gestraffter Navigation, festem Dashboard, neuer Aufteilung von Sparzielen und Berichten sowie kürzeren Texten. Keine Datenbank-Migration.

@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { checkDeclaredUploadSize } from "@/lib/upload-limits";
+import { verifyApiOrigin } from "@/lib/trusted-origins";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,8 @@ const ALLOWED_IMAGE_FORMATS = new Set([
 ]);
 
 export async function POST(req: NextRequest) {
+  const originProblem = verifyApiOrigin(req);
+  if (originProblem) return originProblem;
   const session = await getCurrentSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
@@ -135,7 +138,9 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  const originProblem = verifyApiOrigin(req);
+  if (originProblem) return originProblem;
   const session = await getCurrentSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });

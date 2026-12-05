@@ -1,5 +1,6 @@
 import { sqlite } from "@/lib/db";
 import { UserFacingError } from "@/lib/errors";
+import { MAX_RESTORE_BYTES } from "@/lib/db/restore";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -57,9 +58,12 @@ function encryptionKey(): Buffer | null {
   return Buffer.from(crypto.hkdfSync("sha256", raw, "cashflow-backup", "backup-v1", 32));
 }
 
+const GCM_IV_BYTES = 12;
+const GCM_TAG_BYTES = 16;
+
 export function encryptBackup(data: Buffer, key: Buffer): Buffer {
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const iv = crypto.randomBytes(GCM_IV_BYTES);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv, { authTagLength: GCM_TAG_BYTES });
   const ct = Buffer.concat([cipher.update(data), cipher.final()]);
   return Buffer.concat([ENC_MAGIC, iv, cipher.getAuthTag(), ct]);
 }
@@ -69,11 +73,19 @@ export function decryptBackup(data: Buffer, key: Buffer): Buffer {
     throw new UserFacingError("Unbekanntes Format der verschlüsselten Sicherung.");
   }
   const offset = ENC_MAGIC.length;
-  const iv = data.subarray(offset, offset + 12);
-  const tag = data.subarray(offset + 12, offset + 28);
-  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+  const iv = data.subarray(offset, offset + GCM_IV_BYTES);
+  const tag = data.subarray(offset + GCM_IV_BYTES, offset + GCM_IV_BYTES + GCM_TAG_BYTES);
+  // Bei abgeschnittener Datei wären IV oder Tag kürzer; GCM würde einen
+  // gekürzten Tag sonst akzeptieren.
+  if (iv.length !== GCM_IV_BYTES || tag.length !== GCM_TAG_BYTES) {
+    throw new UserFacingError("Die verschlüsselte Sicherung ist beschädigt.");
+  }
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv, { authTagLength: GCM_TAG_BYTES });
   decipher.setAuthTag(tag);
-  return Buffer.concat([decipher.update(data.subarray(offset + 28)), decipher.final()]);
+  return Buffer.concat([
+    decipher.update(data.subarray(offset + GCM_IV_BYTES + GCM_TAG_BYTES)),
+    decipher.final(),
+  ]);
 }
 
 function timestamp(date: Date): string {
@@ -153,5 +165,14 @@ export function readAutoBackupAsSqlite(name: string, dir: string = getBackupDir(
     if (!key) throw new UserFacingError("BACKUP_ENCRYPTION_KEY fehlt zum Entschlüsseln.");
     data = decryptBackup(data, key);
   }
-  return zlib.gunzipSync(data);
+  // Obergrenze wie beim Hochladen: Eine kleine, stark komprimierte Datei
+  // könnte sonst den Speicher füllen (Dekomprimierungsbombe).
+  try {
+    return zlib.gunzipSync(data, { maxOutputLength: MAX_RESTORE_BYTES });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === "ERR_BUFFER_TOO_LARGE") {
+      throw new UserFacingError("Die Sicherung ist zu groß.");
+    }
+    throw err;
+  }
 }

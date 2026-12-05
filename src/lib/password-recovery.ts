@@ -9,6 +9,14 @@ import {
 } from "@/lib/db/schema";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import crypto from "node:crypto";
+import { promisify } from "node:util";
+
+const scryptAsync = promisify(crypto.scrypt) as (
+  password: crypto.BinaryLike,
+  salt: crypto.BinaryLike,
+  keylen: number,
+  options: crypto.ScryptOptions
+) => Promise<Buffer>;
 
 /**
  * Passwort-Wiederherstellung ohne E-Mail-Versand:
@@ -179,31 +187,44 @@ export function normalizeRecoveryCode(input: string): string {
   return (input || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
 }
 
-function hashCode(normalized: string, salt: Buffer = crypto.randomBytes(16)): string {
-  const derived = crypto.scryptSync(normalized, salt, 32, { N: 16384, r: 8, p: 1 });
+// scrypt läuft asynchron im Threadpool von libuv. Synchron würde jede Prüfung
+// den Event-Loop blockieren und mehrere Anfragen könnten die App lahmlegen.
+const SCRYPT_PARAMS: crypto.ScryptOptions = { N: 16384, r: 8, p: 1 };
+
+async function hashCode(normalized: string, salt: Buffer = crypto.randomBytes(16)): Promise<string> {
+  const derived = await scryptAsync(normalized, salt, 32, SCRYPT_PARAMS);
   return `${salt.toString("hex")}:${derived.toString("hex")}`;
 }
 
-function codeMatches(normalized: string, stored: string): boolean {
+async function codeMatches(normalized: string, stored: string): Promise<boolean> {
   const [saltHex, hashHex] = stored.split(":");
   if (!saltHex || !hashHex) return false;
-  const derived = crypto.scryptSync(normalized, Buffer.from(saltHex, "hex"), 32, { N: 16384, r: 8, p: 1 });
+  const derived = await scryptAsync(normalized, Buffer.from(saltHex, "hex"), 32, SCRYPT_PARAMS);
   const expected = Buffer.from(hashHex, "hex");
   return expected.length === derived.length && crypto.timingSafeEqual(expected, derived);
 }
 
+/**
+ * Eine Ableitung ohne Ergebnis. Für unbekannte E-Mail-Adressen, damit die
+ * Antwortzeit nicht sofort verrät, ob es das Konto gibt.
+ */
+export async function dummyRecoveryCodeCheck(): Promise<void> {
+  await scryptAsync("0000000000", crypto.randomBytes(16), 32, SCRYPT_PARAMS);
+}
+
 /** Erzeugt neue Codes (alte werden ungültig) und gibt sie einmalig im Klartext zurück. */
-export function generateRecoveryCodes(userId: string): string[] {
+export async function generateRecoveryCodes(userId: string): Promise<string[]> {
   const codes = Array.from({ length: RECOVERY_CODE_COUNT }, randomCode);
+  const hashes = await Promise.all(codes.map((code) => hashCode(normalizeRecoveryCode(code))));
   const now = new Date();
   db.transaction((tx) => {
     tx.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId)).run();
-    for (const code of codes) {
+    for (const codeHash of hashes) {
       tx.insert(recoveryCodes)
         .values({
           id: crypto.randomUUID(),
           userId,
-          codeHash: hashCode(normalizeRecoveryCode(code)),
+          codeHash,
           createdAt: now,
         })
         .run();
@@ -221,7 +242,7 @@ export function countRemainingRecoveryCodes(userId: string): number {
 }
 
 /** Prüft einen Code und markiert ihn bei Erfolg als verbraucht. */
-export function consumeRecoveryCode(userId: string, input: string): boolean {
+export async function consumeRecoveryCode(userId: string, input: string): Promise<boolean> {
   const normalized = normalizeRecoveryCode(input);
   if (normalized.length !== 10) return false;
   const open = db
@@ -229,7 +250,13 @@ export function consumeRecoveryCode(userId: string, input: string): boolean {
     .from(recoveryCodes)
     .where(and(eq(recoveryCodes.userId, userId), isNull(recoveryCodes.usedAt)))
     .all();
-  const match = open.find((c) => codeMatches(normalized, c.codeHash));
+  let match: (typeof open)[number] | undefined;
+  for (const c of open) {
+    if (await codeMatches(normalized, c.codeHash)) {
+      match = c;
+      break;
+    }
+  }
   if (!match) return false;
   const res = db
     .update(recoveryCodes)

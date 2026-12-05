@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { auditLog } from "@/lib/db/schema";
 import { desc, lt } from "drizzle-orm";
 import crypto from "node:crypto";
+import { trustedClientIp } from "@/lib/client-ip";
 
 /**
  * Protokoll sicherheitsrelevanter Aktionen (Anmeldungen, Admin-Aktionen,
@@ -27,6 +28,8 @@ export type AuditAction =
   | "admin.user.password_reset"
   | "admin.user.delete"
   | "admin.settings.update"
+  | "admin.branding.logo_upload"
+  | "admin.branding.logo_reset"
   | "admin.invite.create"
   | "admin.invite.delete"
   | "admin.backup.download"
@@ -51,13 +54,15 @@ export interface AuditEntryInput {
 
 export const AUDIT_RETENTION_DAYS = 365;
 
+/**
+ * Client-IP nach denselben Regeln wie das Rate-Limit (IP_ADDRESS_HEADERS,
+ * TRUSTED_PROXIES). Ungeprüfte Header wie `cf-connecting-ip` ließen sich vom
+ * Client frei setzen und würden das Protokoll verfälschen.
+ */
 function clientIp(headers?: Headers | null): string | null {
   if (!headers) return null;
-  const raw =
-    headers.get("cf-connecting-ip") ||
-    headers.get("x-real-ip") ||
-    headers.get("x-forwarded-for")?.split(",")[0];
-  return raw ? raw.trim().slice(0, 64) : null;
+  const ip = trustedClientIp(headers);
+  return ip ? ip.slice(0, 64) : null;
 }
 
 export function logAudit(entry: AuditEntryInput): void {

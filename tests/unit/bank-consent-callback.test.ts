@@ -15,6 +15,12 @@ import crypto from "node:crypto";
 
 process.env.AUTH_SECRET = "test_secret_for_consent_callback_unit_test_32_chars";
 
+/** Wie getStateHmacKey() in vault.ts (ohne TOKEN_ENCRYPTION_KEY: Auth-Secret). */
+function stateHmacKey(): Buffer {
+  const secret = process.env.TOKEN_ENCRYPTION_KEY?.trim() || process.env.AUTH_SECRET!;
+  return Buffer.from(crypto.hkdfSync("sha256", secret, "cashflow-oauth-state", "state-hmac", 32));
+}
+
 describe("Bank-Sync Consent, CSRF-State & Callback Flow", () => {
   const userIdA = "user-alice-123";
   const userIdB = "user-bob-456";
@@ -58,16 +64,30 @@ describe("Bank-Sync Consent, CSRF-State & Callback Flow", () => {
     const expiredTimestamp = (Date.now() - 20 * 60 * 1000).toString();
     const nonce = "testnonce1234567";
     const payload = `${nonce}.${userIdA}.TF_BANK_DE.${expiredTimestamp}`;
-    const crypto = require("node:crypto");
-    const sig = crypto
-      .createHmac("sha256", process.env.AUTH_SECRET!)
-      .update(payload)
-      .digest("hex");
+    const sig = crypto.createHmac("sha256", stateHmacKey()).update(payload).digest("hex");
     const expiredToken = Buffer.from(`${payload}.${sig}`).toString("base64url");
 
     const expiredResult = verifySignedStateToken(expiredToken, userIdA);
     assert.equal(expiredResult.valid, false);
     assert.ok(expiredResult.error?.includes("abgelaufen"));
+  });
+
+  it("prüft die Signatur vor dem Inhalt", () => {
+    // Abgelaufen und fremder Benutzer, aber falsch signiert: Die Antwort darf
+    // nichts über den Inhalt verraten, nur die ungültige Signatur melden
+    const payload = `abc.${userIdB}.X_DE.${Date.now() - 60 * 60 * 1000}`;
+    const forged = Buffer.from(`${payload}.${"0".repeat(64)}`).toString("base64url");
+    const result = verifySignedStateToken(forged, userIdA);
+    assert.equal(result.valid, false);
+    assert.ok(result.error?.includes("Signatur"));
+  });
+
+  it("akzeptiert Institut-IDs mit Punkt", () => {
+    const token = createSignedStateToken(userIdA, "Sparkasse.Berlin_DE");
+    const result = verifySignedStateToken(token, userIdA);
+    assert.equal(result.valid, true);
+    assert.equal(result.institutionId, "Sparkasse.Berlin_DE");
+    assert.equal(verifySignedStateToken(token, userIdB).valid, false);
   });
 
   it("erzeugt im PSD2-Provider korrekte Autorisierungs-URLs mit State-Weitergabe", async () => {

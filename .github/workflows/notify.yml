@@ -99,13 +99,13 @@ jobs:
           event="$GITHUB_EVENT_PATH"
 
           if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
-            workflow=$(jq -r '.workflow_run.name' "$event")
-            conclusion=$(jq -r '.workflow_run.conclusion' "$event")
-            trigger=$(jq -r '.workflow_run.event' "$event")
-            ref=$(jq -r '.workflow_run.head_branch' "$event")
-            actor=$(jq -r '.workflow_run.actor.login' "$event")
-            run_url=$(jq -r '.workflow_run.html_url' "$event")
-            run_id=$(jq -r '.workflow_run.id' "$event")
+            workflow=$(jq -r '.workflow_run.name // ""' "$event")
+            conclusion=$(jq -r '.workflow_run.conclusion // ""' "$event")
+            trigger=$(jq -r '.workflow_run.event // ""' "$event")
+            ref=$(jq -r '.workflow_run.head_branch // ""' "$event")
+            actor=$(jq -r '.workflow_run.actor.login // ""' "$event")
+            run_url=$(jq -r '.workflow_run.html_url // ""' "$event")
+            run_id=$(jq -r '.workflow_run.id // ""' "$event")
           else
             workflow="Probenachricht"
             conclusion=$(jq -r '.inputs.ergebnis // "success"' "$event")
@@ -237,6 +237,6 @@ jobs:
             echo "::error::Keine Nachricht gebaut für das Ereignis $GITHUB_EVENT_NAME."
             exit 1
           fi
-          curl --silent --show-error --fail-with-body --max-time 20 \
+          curl --silent --show-error --fail --max-time 20 \
             -X POST -H "Content-Type: application/json" -H "X-Gotify-Key: ${GOTIFY_TOKEN}" \
             --data-binary @"$payload" "${GOTIFY_URL%/}/message"
