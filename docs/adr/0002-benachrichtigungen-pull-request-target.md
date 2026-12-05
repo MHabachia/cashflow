@@ -1,6 +1,6 @@
 # ADR 0002: Benachrichtigungen über `pull_request_target`
 
-- Status: angenommen
+- Status: abgelöst durch [ADR 0006](0006-benachrichtigungen-push.md) (2026-12-05)
 - Datum: 2026-11-28
 
 ## Kontext

@@ -6,6 +6,9 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 
 ## [Unreleased]
 
+### Fixed
+- Benachrichtigungen: Gemergte Pull Requests werden über den Push auf `main` gemeldet statt über `pull_request_target`, das GitHub in öffentlichen Repositories inzwischen standardmäßig sperrt (ADR 0006).
+
 ## [1.9.0] – 2026-12-05
 
 Sicherheits- und Fehlerkorrekturen aus einem Audit: strengere Prüfung von Eingaben, Importen und API-Anfragen, Docker-Image mit schreibgeschütztem Anwendungscode, korrekte Summen in Umsatzliste und CSV-Export, Service Worker ohne Seiten-Cache und Kontowechsel beim Bearbeiten von Buchungen. Keine Datenbank-Migration.
