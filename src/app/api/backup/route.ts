@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { toLocalISODate } from "@/lib/format";
+import { verifyApiOrigin } from "@/lib/trusted-origins";
 
 const dbPath = path.resolve(process.env.DATABASE_PATH || "./data/app.db");
 
@@ -63,6 +64,8 @@ export async function GET() {
  * dabei nicht angefasst (siehe src/lib/db/restore.ts).
  */
 export async function POST(req: NextRequest) {
+  const originProblem = verifyApiOrigin(req);
+  if (originProblem) return originProblem;
   try {
     const admin = await requireAdmin();
     if (!admin) {

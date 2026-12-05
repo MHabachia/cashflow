@@ -68,8 +68,10 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const raw = (event.notification.data as { url?: string } | undefined)?.url || "/";
-  // Nur Pfade innerhalb der App öffnen
-  const target = new URL(raw.startsWith("/") ? raw : "/", self.location.origin).href;
+  // Nur Pfade innerhalb der App öffnen; „//host“ und „/\\host“ wären fremde Hosts
+  const isAppPath = raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\");
+  const url = new URL(isAppPath ? raw : "/", self.location.origin);
+  const target = url.origin === self.location.origin ? url.href : new URL("/", self.location.origin).href;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/session";
 import fs from "node:fs";
 import path from "node:path";
+import { FILE_RESPONSE_CSP } from "@/lib/response-headers";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export async function GET(
     headers: {
       "Content-Type": "image/webp",
       "Cache-Control": "private, max-age=86400",
+      "Content-Security-Policy": FILE_RESPONSE_CSP,
     },
   });
 }

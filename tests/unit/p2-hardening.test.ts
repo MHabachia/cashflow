@@ -85,12 +85,22 @@ describe("P2: Migrationen, Job-Lock, Login-Sperre, Audit-Log", async () => {
     const { db } = await import("../../src/lib/db/index");
     const { auditLog } = await import("../../src/lib/db/schema");
 
-    const headers = new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1", "user-agent": "Test" });
+    const headers = new Headers({ "x-forwarded-for": "203.0.113.7", "user-agent": "Test" });
     logAudit({ action: "auth.login.failure", target: "a@b.de", headers, details: { status: 401 } });
     const [latest] = getRecentAuditEntries(1);
     assert.equal(latest.action, "auth.login.failure");
     assert.equal(latest.ipAddress, "203.0.113.7");
     assert.equal(latest.userAgent, "Test");
+
+    // Gleiche Regeln wie das Rate-Limit: Eine vom Client vorangestellte Adresse
+    // und ungeprüfte Header wie cf-connecting-ip landen nicht im Protokoll
+    logAudit({
+      action: "auth.login.failure",
+      headers: new Headers({ "x-forwarded-for": "198.51.100.1, 203.0.113.7" }),
+    });
+    assert.notEqual(getRecentAuditEntries(1)[0].ipAddress, "198.51.100.1");
+    logAudit({ action: "auth.login.failure", headers: new Headers({ "cf-connecting-ip": "198.51.100.2" }) });
+    assert.notEqual(getRecentAuditEntries(1)[0].ipAddress, "198.51.100.2");
 
     db.insert(auditLog)
       .values({ id: "old-entry", createdAt: new Date(Date.now() - 400 * 86400000), action: "auth.register" })

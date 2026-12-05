@@ -46,7 +46,9 @@ export async function POST(req: NextRequest) {
   }
 
   // IP-basiertes Rate-Limiting übernimmt Better Auth (rate_limit-Tabelle).
-  // Hier zusätzlich: Sperre pro Konto und Prüfung gesperrter Benutzer.
+  // Hier zusätzlich: Sperre pro Konto. Gesperrte Benutzer weist der Hook
+  // session.create.before in auth.ts erst nach geprüftem Passwort ab. Eine
+  // Prüfung vorab würde bei falschem Passwort verraten, dass das Konto existiert.
   const email = await readEmail(req);
 
   if (email) {
@@ -64,24 +66,10 @@ export async function POST(req: NextRequest) {
     }
 
     const u = db
-      .select({ id: userTable.id, banned: userTable.banned })
+      .select({ id: userTable.id })
       .from(userTable)
       .where(eq(userTable.email, email))
       .get();
-
-    if (u?.banned) {
-      logAudit({
-        action: "auth.login.failure",
-        userId: u.id,
-        target: email,
-        details: { reason: "banned" },
-        headers: req.headers,
-      });
-      return NextResponse.json(
-        { message: "Dieses Benutzerkonto wurde vom Administrator gesperrt." },
-        { status: 403 }
-      );
-    }
 
     const response = await handlers.POST(req);
 

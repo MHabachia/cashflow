@@ -76,6 +76,17 @@ describe("Umsatzliste: Filter, Seiten und Summen auf dem Server", async () => {
       tx("transfer", "2026-03-05", { costType: "transfer", amountCents: 500 }),
       { ...tx("fremd", "2026-03-01"), userId: otherUserId, categoryId: "cat-other" },
     ]).run();
+    // Juni: Erstattung, aufgeteilte Buchung und Umbuchung als Einnahme
+    m.db.insert(s.transactions).values([
+      tx("refund", "2026-06-02", { type: "income", amountCents: 300, description: "Retoure" }),
+      tx("split", "2026-06-03", { amountCents: 1000, isSplit: true, description: "Großeinkauf" }),
+      tx("transfer-in", "2026-06-04", { type: "income", costType: "transfer", amountCents: 700 }),
+      tx("salary-jun", "2026-06-01", { categoryId: "cat-inc", type: "income", amountCents: 250000 }),
+    ]).run();
+    m.db.insert(s.transactionSplits).values([
+      { id: "split-food", transactionId: "split", categoryId: "cat-food", amountCents: 400, createdAt: now },
+      { id: "split-obst", transactionId: "split", categoryId: "cat-obst", amountCents: 600, createdAt: now },
+    ]).run();
     // Viele Buchungen am selben Tag mit identischer Anlagezeit: Reihenfolge nur über die ID
     m.db.insert(s.transactions).values(
       Array.from({ length: 25 }, (_, i) => tx(`same-${String(i).padStart(2, "0")}`, "2026-04-10"))
@@ -103,7 +114,7 @@ describe("Umsatzliste: Filter, Seiten und Summen auf dem Server", async () => {
   it("liefert nur eigene Buchungen", () => {
     const ids = loadAllPages(all(), 100);
     assert.equal(ids.includes("fremd"), false);
-    assert.equal(ids.length, 38);
+    assert.equal(ids.length, 42);
   });
 
   it("filtert nach Kategorie, Kostenart und Konto", () => {
@@ -113,6 +124,7 @@ describe("Umsatzliste: Filter, Seiten und Summen auf dem Server", async () => {
     assert.deepEqual(ids({ bankAccountId: "acc-giro" }), ["giro"]);
     assert.equal(ids({ bankAccountId: "manual" }).includes("giro"), false);
     assert.deepEqual(ids({ categoryId: "cat-other" }), [], "fremde Kategorie liefert nichts");
+    assert.deepEqual(ids({ categoryId: "cat-obst" }), ["apple", "split"], "aufgeteilte Buchung über ihren Teilposten");
   });
 
   it("sucht in Beschreibung, Kategoriename und Kontoname, ohne Groß/Klein auch bei Umlauten", () => {
@@ -137,19 +149,27 @@ describe("Umsatzliste: Filter, Seiten und Summen auf dem Server", async () => {
     }
   });
 
-  it("Summen entsprechen der bisherigen Berechnung im Browser", () => {
-    for (const filter of [all(), all({ month: "2026-03" }), all({ search: "a" })]) {
-      const rows = list.queryTransactions(userId, filter, null, 1000).rows;
-      let variableExpenses = 0, fixedExpenses = 0, income = 0;
-      for (const tx of rows) {
-        if (tx.type === "income") income += tx.amountCents;
-        else if (tx.costType === "fixed") fixedExpenses += tx.amountCents;
-        else variableExpenses += tx.amountCents;
-      }
-      assert.deepEqual(list.summarizeTransactions(userId, filter), {
-        count: rows.length, variableExpenses, fixedExpenses, totalExpenses: variableExpenses + fixedExpenses, income,
-      });
-    }
+  it("Summen ohne Umbuchungen und mit Erstattungen wie im Dashboard", () => {
+    assert.deepEqual(list.summarizeTransactions(userId, all({ month: "2026-03" })), {
+      // Umbuchung (500) zählt nicht als variable Ausgabe
+      count: 8, variableExpenses: 500, fixedExpenses: 90000, totalExpenses: 90500, income: 300000,
+    });
+    assert.deepEqual(list.summarizeTransactions(userId, all({ month: "2026-06" })), {
+      // Retoure (300) mindert die Ausgaben, eingehende Umbuchung (700) ist keine Einnahme
+      count: 4, variableExpenses: 700, fixedExpenses: 0, totalExpenses: 700, income: 250000,
+    });
+  });
+
+  it("Summen bei Kategorie-Filter berücksichtigen nur die Teilposten dieser Kategorie", () => {
+    assert.deepEqual(list.summarizeTransactions(userId, all({ month: "2026-06", categoryId: "cat-food" })), {
+      count: 3, variableExpenses: 100, fixedExpenses: 0, totalExpenses: 100, income: 0,
+    });
+    assert.deepEqual(list.summarizeTransactions(userId, all({ month: "2026-06", categoryId: "cat-obst" })), {
+      count: 1, variableExpenses: 600, fixedExpenses: 0, totalExpenses: 600, income: 0,
+    });
+    assert.deepEqual(list.summarizeTransactions(userId, all({ month: "2026-06", categoryId: "cat-inc" })), {
+      count: 1, variableExpenses: 0, fixedExpenses: 0, totalExpenses: 0, income: 250000,
+    });
   });
 
   it("liefert für „Alle auswählen“ die IDs aller Treffer", () => {
@@ -179,12 +199,12 @@ describe("Umsatzliste: Filter, Seiten und Summen auf dem Server", async () => {
   });
 
   it("listet Monate mit Buchungen und immer den aktuellen Monat", () => {
-    assert.deepEqual(list.listAvailableMonths(userId, "2026-11"), ["2026-11", "2026-04", "2026-03", "2026-02", "2026-01", "2025-12"]);
+    assert.deepEqual(list.listAvailableMonths(userId, "2026-11"), ["2026-11", "2026-06", "2026-04", "2026-03", "2026-02", "2026-01", "2025-12"]);
   });
 
   it("liefert die neuesten Buchungen unabhängig vom Monat", () => {
     const recent = list.loadRecentTransactions(userId, 2);
     assert.equal(recent.length, 2);
-    assert.equal(recent[0].date, "2026-04-10");
+    assert.equal(recent[0].date, "2026-06-04");
   });
 });

@@ -101,6 +101,10 @@ export function createAbsoluteUrl(
   request?: NextRequest | Request
 ): URL {
   const base = getAppBaseUrl(request);
-  const cleanPath = path.startsWith("/") ? path : `/${path}`;
-  return new URL(cleanPath, base);
+  // Führende Schrägstriche bzw. Backslashes zusammenfassen: „//evil.example“
+  // oder „/\\evil.example“ wären sonst protokoll-relative URLs auf fremde Hosts.
+  const cleanPath = "/" + path.replace(/^[\\/]+/, "");
+  const url = new URL(cleanPath, base);
+  if (url.origin !== new URL(base).origin) return new URL("/", base);
+  return url;
 }

@@ -24,6 +24,8 @@ export function verifySqliteBackup(sqlite: Buffer): BackupVerifyResult {
     fs.writeFileSync(file, sqlite, { mode: 0o600 });
     const check = new Database(file, { readonly: true, fileMustExist: true });
     try {
+      // Funktionen aus Views/Triggern der fremden Datei nicht ausführen
+      check.pragma("trusted_schema = OFF");
       const row = check.prepare("PRAGMA integrity_check").get() as { integrity_check: string } | undefined;
       const integrity = row?.integrity_check ?? "unbekannt";
       const tables: Record<string, number> = {};

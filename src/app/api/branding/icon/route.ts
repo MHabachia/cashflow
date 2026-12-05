@@ -9,10 +9,43 @@ import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
 import { checkDeclaredUploadSize } from "@/lib/upload-limits";
+import { verifyApiOrigin } from "@/lib/trusted-origins";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
 const MAX_ICON_BYTES = 10 * 1024 * 1024;
+
+/** Wie bei Belegen und Profilbildern: nur Rasterformate, kein SVG. */
+const ALLOWED_IMAGE_FORMATS = new Set([
+  "jpeg",
+  "jpg",
+  "png",
+  "webp",
+  "heif",
+  "avif",
+  "gif",
+]);
+
+const CUSTOM_LOGO_FILE = /^custom_logo_\d+\.png$/;
+
+function brandingDir(): string {
+  return path.join(path.resolve(process.env.UPLOADS_DIR || "./data/uploads"), "branding");
+}
+
+/** Entfernt hochgeladene Logos außer `keep`. */
+function removeOldLogos(keep?: string) {
+  const dir = brandingDir();
+  if (!fs.existsSync(dir)) return;
+  for (const name of fs.readdirSync(dir)) {
+    if (name === keep || !CUSTOM_LOGO_FILE.test(name)) continue;
+    try {
+      fs.unlinkSync(path.join(dir, name));
+    } catch {
+      // Eine nicht löschbare alte Datei darf den Upload nicht abbrechen
+    }
+  }
+}
 
 /**
  * Fertig gerenderte Icons. Der Endpunkt ist ohne Anmeldung erreichbar; ohne
@@ -117,8 +150,10 @@ export async function GET(req: NextRequest) {
  * Erlaubt dem Administrator das Hochladen eines eigenen App-Logos / Favicons.
  */
 export async function POST(req: NextRequest) {
+  const originProblem = verifyApiOrigin(req);
+  if (originProblem) return originProblem;
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const sizeProblem = checkDeclaredUploadSize(req.headers, MAX_ICON_BYTES);
     if (sizeProblem) {
       return NextResponse.json({ error: sizeProblem.error }, { status: sizeProblem.status });
@@ -141,23 +176,20 @@ export async function POST(req: NextRequest) {
 
     const image = sharp(buffer, { limitInputPixels: 6000 * 6000 });
     const meta = await image.metadata();
-    if (!meta.format) {
+    if (!meta.format || !ALLOWED_IMAGE_FORMATS.has(meta.format.toLowerCase())) {
       return NextResponse.json(
-        { error: "Ungültiges Bildformat." },
+        { error: "Nicht unterstütztes Bildformat." },
         { status: 400 }
       );
     }
 
-    const uploadsRoot = path.resolve(
-      process.env.UPLOADS_DIR || "./data/uploads"
-    );
-    const brandingDir = path.join(uploadsRoot, "branding");
-    if (!fs.existsSync(brandingDir)) {
-      fs.mkdirSync(brandingDir, { recursive: true });
+    const dir = brandingDir();
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
     }
 
     const filename = `custom_logo_${Date.now()}.png`;
-    const fullPath = path.join(brandingDir, filename);
+    const fullPath = path.join(dir, filename);
 
     await image
       .rotate()
@@ -173,6 +205,15 @@ export async function POST(req: NextRequest) {
       .where(eq(appSettings.id, "global"))
       .run();
 
+    removeOldLogos(filename);
+    iconCache.clear();
+    logAudit({
+      action: "admin.branding.logo_upload",
+      actorId: admin.id,
+      target: filename,
+      headers: req.headers,
+    });
+
     return NextResponse.json({
       success: true,
       customLogoPath: filename,
@@ -187,9 +228,11 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  const originProblem = verifyApiOrigin(req);
+  if (originProblem) return originProblem;
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     db.update(appSettings)
       .set({
         customLogoPath: null,
@@ -198,10 +241,18 @@ export async function DELETE() {
       .where(eq(appSettings.id, "global"))
       .run();
 
+    removeOldLogos();
+    iconCache.clear();
+    logAudit({
+      action: "admin.branding.logo_reset",
+      actorId: admin.id,
+      headers: req.headers,
+    });
+
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (err) {
     return NextResponse.json(
-      { error: "Zurücksetzen fehlgeschlagen." },
+      { error: publicErrorMessage(err, "Zurücksetzen fehlgeschlagen.", "api/branding/icon:delete") },
       { status: 500 }
     );
   }

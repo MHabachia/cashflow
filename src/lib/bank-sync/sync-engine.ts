@@ -22,6 +22,7 @@ import {
 import { logAudit } from "@/lib/audit";
 import { ensureDefaultCategoriesForUser } from "../db/defaults";
 import crypto from "node:crypto";
+import { publicErrorMessage } from "@/lib/errors";
 
 export interface SyncResult {
   success: boolean;
@@ -588,7 +589,8 @@ export async function syncBankAccountTransactions(
       importedCount: 0,
       skippedCount: 0,
       balanceCents: null,
-      error: (err as Error)?.message || "Synchronisationsfehler.",
+      // Rohe Antworten der Bank-API (Statuscode, Body) nicht in die Oberfläche
+      error: publicErrorMessage(err, "Synchronisation fehlgeschlagen. Bitte später erneut versuchen.", "bank-sync"),
     };
   }
 }

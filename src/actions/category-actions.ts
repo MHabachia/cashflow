@@ -5,6 +5,8 @@ import {
   categories,
   variablePresets,
   transactions,
+  recurringExpenses,
+  transactionSplits,
   PAYMENT_METHODS,
 } from "@/lib/db/schema";
 import { requireUser } from "@/lib/session";
@@ -113,9 +115,30 @@ export async function deleteOrArchiveCategoryAction(id: string) {
         and(eq(transactions.categoryId, id), eq(transactions.userId, user.id))
       )
       .get();
+    // Fixkosten und Teilposten verweisen mit ON DELETE RESTRICT auf die
+    // Kategorie. Ohne diese Prüfung bräche das Löschen mit
+    // „FOREIGN KEY constraint failed“ ab.
+    const recurringCount = db
+      .select({ value: count() })
+      .from(recurringExpenses)
+      .where(
+        and(eq(recurringExpenses.categoryId, id), eq(recurringExpenses.userId, user.id))
+      )
+      .get();
+    const splitCount = db
+      .select({ value: count() })
+      .from(transactionSplits)
+      .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
+      .where(
+        and(eq(transactionSplits.categoryId, id), eq(transactions.userId, user.id))
+      )
+      .get();
 
-    if ((txCount?.value ?? 0) > 0) {
-      // Kategorie hat bereits Buchungen -> archivieren statt hart löschen
+    const inUse =
+      (txCount?.value ?? 0) + (recurringCount?.value ?? 0) + (splitCount?.value ?? 0) > 0;
+
+    if (inUse) {
+      // Kategorie wird noch verwendet -> archivieren statt hart löschen
       db.update(categories)
         .set({ isArchived: true })
         .where(and(eq(categories.id, id), eq(categories.userId, user.id)))
@@ -130,7 +153,7 @@ export async function deleteOrArchiveCategoryAction(id: string) {
         success: true,
         archived: true,
         message:
-          "Kategorie wird bereits in Buchungen verwendet und wurde archiviert.",
+          "Kategorie wird noch in Buchungen oder Fixkosten verwendet und wurde archiviert.",
       };
     }
 

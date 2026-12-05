@@ -1,7 +1,8 @@
 import { db } from "@/lib/db";
-import { bankAccounts, transactions, type PaymentMethod } from "@/lib/db/schema";
+import { bankAccounts, categories, transactions, type PaymentMethod } from "@/lib/db/schema";
 import { and, desc, eq, gte, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { monthRange } from "@/lib/date-range";
+import { loadSplits, sumIncome, summarizeExpenses, toExpenseItems } from "@/lib/aggregation";
 
 /**
  * Daten für die Umsatzliste. Filter, Suche, Summen und Seiten werden auf dem
@@ -102,7 +103,15 @@ function filterConditions(userId: string, filter: TransactionListFilter): SQL[] 
     const range = monthRange(filter.month);
     conditions.push(gte(transactions.date, range.from), lt(transactions.date, range.to));
   }
-  if (filter.categoryId !== "all") conditions.push(eq(transactions.categoryId, filter.categoryId));
+  if (filter.categoryId !== "all") {
+    // Aufgeteilte Buchungen gehören auch zu den Kategorien ihrer Teilposten
+    conditions.push(
+      or(
+        eq(transactions.categoryId, filter.categoryId),
+        sql`(${transactions.isSplit} = 1 AND ${transactions.id} IN (SELECT transaction_id FROM transaction_splits WHERE category_id = ${filter.categoryId}))`
+      )!
+    );
+  }
   if (filter.costType !== "all") conditions.push(eq(transactions.costType, filter.costType));
   if (filter.bankAccountId === MANUAL_ACCOUNT) {
     conditions.push(isNull(transactions.bankAccountId));
@@ -213,26 +222,50 @@ export function queryTransactions(
   };
 }
 
-/** Anzahl und Summen nach denselben Regeln wie bisher im Browser. */
+/**
+ * Anzahl und Summen nach den Regeln aus aggregation.ts, damit die Umsatzliste
+ * dieselben Zahlen zeigt wie Dashboard und Jahresbericht:
+ * - Umbuchungen zählen weder als Einnahme noch als Ausgabe.
+ * - Erstattungen (Einnahme in einer Ausgaben-Kategorie) mindern die Ausgaben.
+ * - Bei einem Kategorie-Filter zählen von aufgeteilten Buchungen nur die
+ *   Teilposten dieser Kategorie.
+ */
 export function summarizeTransactions(userId: string, filter: TransactionListFilter): TransactionListSummary {
-  const row = db
+  const rows = db
     .select({
-      count: sql<number>`count(*)`,
-      income: sql<number>`coalesce(sum(case when ${transactions.type} = 'income' then ${transactions.amountCents} else 0 end), 0)`,
-      fixed: sql<number>`coalesce(sum(case when ${transactions.type} <> 'income' and ${transactions.costType} = 'fixed' then ${transactions.amountCents} else 0 end), 0)`,
-      variable: sql<number>`coalesce(sum(case when ${transactions.type} <> 'income' and ${transactions.costType} <> 'fixed' then ${transactions.amountCents} else 0 end), 0)`,
+      id: transactions.id,
+      type: transactions.type,
+      costType: transactions.costType,
+      amountCents: transactions.amountCents,
+      categoryId: transactions.categoryId,
+      isSplit: transactions.isSplit,
     })
     .from(transactions)
     .where(and(...filterConditions(userId, filter)))
-    .get();
-  const variableExpenses = Number(row?.variable ?? 0);
-  const fixedExpenses = Number(row?.fixed ?? 0);
+    .all();
+
+  const categoryTypes = new Map(
+    db
+      .select({ id: categories.id, type: categories.type })
+      .from(categories)
+      .where(eq(categories.userId, userId))
+      .all()
+      .map((c) => [c.id, c.type] as const)
+  );
+
+  let items = toExpenseItems(rows, categoryTypes, loadSplits(rows));
+  let incomeRows = rows;
+  if (filter.categoryId !== "all") {
+    items = items.filter((i) => i.categoryId === filter.categoryId);
+    incomeRows = rows.filter((r) => r.categoryId === filter.categoryId);
+  }
+  const { fixedCents, variableCents } = summarizeExpenses(items);
   return {
-    count: Number(row?.count ?? 0),
-    variableExpenses,
-    fixedExpenses,
-    totalExpenses: variableExpenses + fixedExpenses,
-    income: Number(row?.income ?? 0),
+    count: rows.length,
+    variableExpenses: variableCents,
+    fixedExpenses: fixedCents,
+    totalExpenses: variableCents + fixedCents,
+    income: sumIncome(incomeRows, categoryTypes),
   };
 }
 

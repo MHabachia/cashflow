@@ -20,6 +20,7 @@ import crypto from "node:crypto";
 
 const CIPHER_ALGO = "aes-256-gcm";
 const IV_BYTES = 12;
+const AUTH_TAG_BYTES = 16;
 const KEY_BYTES = 32;
 const V2_PREFIX = "v2.";
 const LEGACY_PBKDF2_ROUNDS = 100_000;
@@ -120,9 +121,16 @@ function decryptWithKey(
   ciphertext: string,
   aad?: string
 ): string {
-  const decipher = crypto.createDecipheriv(CIPHER_ALGO, key, Buffer.from(ivHex, "hex"));
+  const iv = Buffer.from(ivHex, "hex");
+  const tag = Buffer.from(tagHex, "hex");
+  // Ohne feste Länge akzeptiert GCM auch gekürzte Tags (bis 4 Byte), deren
+  // Prüfung sich mit wenigen Versuchen erraten ließe.
+  if (iv.length !== IV_BYTES || tag.length !== AUTH_TAG_BYTES) {
+    throw new Error("Ungültige IV- oder Tag-Länge.");
+  }
+  const decipher = crypto.createDecipheriv(CIPHER_ALGO, key, iv, { authTagLength: AUTH_TAG_BYTES });
   if (aad) decipher.setAAD(Buffer.from(aad, "utf8"));
-  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+  decipher.setAuthTag(tag);
   let decrypted = decipher.update(ciphertext, "hex", "utf8");
   decrypted += decipher.final("utf8");
   return decrypted;
@@ -143,7 +151,7 @@ export function encryptBankToken(plaintext: string, userId: string): string {
   const current = getCurrentKey();
   const key = deriveV2Key(current.secret, userId);
   const iv = crypto.randomBytes(IV_BYTES);
-  const cipher = crypto.createCipheriv(CIPHER_ALGO, key, iv);
+  const cipher = crypto.createCipheriv(CIPHER_ALGO, key, iv, { authTagLength: AUTH_TAG_BYTES });
   cipher.setAAD(Buffer.from(userId, "utf8"));
 
   let ciphertext = cipher.update(plaintext, "utf8", "hex");
@@ -257,22 +265,15 @@ export function verifySignedStateToken(
       return { valid: false, error: "Kein State-Token übergeben." };
     }
     const decoded = Buffer.from(token, "base64url").toString("utf8");
-    const parts = decoded.split(".");
-    if (parts.length !== 5) {
+
+    // 1. Signatur zuerst prüfen: Sie steht hinter dem letzten Punkt und deckt
+    // alles davor ab. Inhalte eines unsignierten Tokens werden nicht bewertet.
+    const sigSeparator = decoded.lastIndexOf(".");
+    if (sigSeparator <= 0) {
       return { valid: false, error: "Ungültiges State-Format." };
     }
-    const [nonce, tokenUserId, institutionId, timestampStr, signature] = parts;
-
-    if (tokenUserId !== expectedUserId) {
-      return { valid: false, error: "Token-Benutzer stimmt nicht überein (CSRF-Verdacht)." };
-    }
-
-    const timestamp = parseInt(timestampStr, 10);
-    if (isNaN(timestamp) || Date.now() - timestamp > 15 * 60 * 1000) {
-      return { valid: false, error: "Die Bank-Autorisierungssitzung ist abgelaufen. Bitte erneut starten." };
-    }
-
-    const payload = `${nonce}.${tokenUserId}.${institutionId}.${timestampStr}`;
+    const payload = decoded.slice(0, sigSeparator);
+    const signature = decoded.slice(sigSeparator + 1);
     const expectedSig = crypto
       .createHmac("sha256", getStateHmacKey())
       .update(payload)
@@ -281,8 +282,37 @@ export function verifySignedStateToken(
     const sigBuf = Buffer.from(signature, "hex");
     const expBuf = Buffer.from(expectedSig, "hex");
 
-    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    if (
+      !/^[0-9a-f]+$/i.test(signature) ||
+      sigBuf.length !== expBuf.length ||
+      !crypto.timingSafeEqual(sigBuf, expBuf)
+    ) {
       return { valid: false, error: "Ungültige Token-Signatur (Manipulationsversuch)." };
+    }
+
+    // 2. Inhalt: nonce.userId.institutionId.timestamp. Nonce (hex) und
+    // Zeitstempel (Ziffern) enthalten keinen Punkt, die Institut-ID darf einen
+    // enthalten. Der Benutzer wird über das erwartete Präfix geprüft.
+    const nonceEnd = payload.indexOf(".");
+    const timestampStart = payload.lastIndexOf(".");
+    if (nonceEnd <= 0 || timestampStart <= nonceEnd) {
+      return { valid: false, error: "Ungültiges State-Format." };
+    }
+    const nonce = payload.slice(0, nonceEnd);
+    const timestampStr = payload.slice(timestampStart + 1);
+    const userPrefix = `${nonce}.${expectedUserId}.`;
+
+    if (!payload.startsWith(userPrefix) || userPrefix.length > timestampStart) {
+      return { valid: false, error: "Token-Benutzer stimmt nicht überein (CSRF-Verdacht)." };
+    }
+    const institutionId = payload.slice(userPrefix.length, timestampStart);
+    if (!institutionId) {
+      return { valid: false, error: "Ungültiges State-Format." };
+    }
+
+    const timestamp = /^\d+$/.test(timestampStr) ? Number(timestampStr) : NaN;
+    if (!Number.isFinite(timestamp) || Date.now() - timestamp > 15 * 60 * 1000) {
+      return { valid: false, error: "Die Bank-Autorisierungssitzung ist abgelaufen. Bitte erneut starten." };
     }
 
     return { valid: true, institutionId };

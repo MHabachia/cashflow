@@ -30,16 +30,24 @@ if [ "$NODE_ENV" = "production" ]; then
   fi
 fi
 
+DB_PATH="${DATABASE_PATH:-/data/app.db}"
+DATA_DIR="$(dirname "$DB_PATH")"
+UPLOAD_DIR="${UPLOADS_DIR:-/data/uploads}"
+
 # Falls der Container als root startet (Standard bei Docker Bind-Mounts ./data:/data),
-# werden /data/uploads angelegt, die Rechte für den Benutzer nextjs (1001:1001)
-# gesetzt und die Root-Rechte mit su-exec dauerhaft abgegeben.
+# werden Daten- und Upload-Verzeichnis angelegt, die Rechte für den Benutzer
+# nextjs (1001:1001) gesetzt und die Root-Rechte mit su-exec dauerhaft abgegeben.
+# chown -RP folgt keinen symbolischen Links: Ein Link im Datenverzeichnis kann so
+# keine Dateien außerhalb (z. B. /app/entrypoint.sh) an nextjs übertragen.
 if [ "$(id -u)" = "0" ]; then
-  mkdir -p /data/uploads
-  chown -R nextjs:nodejs /data
-  echo "Prüfe SQLite-Datenbank unter ${DATABASE_PATH:-/data/app.db} (als Benutzer nextjs)..."
+  for dir in "$DATA_DIR" "$UPLOAD_DIR"; do
+    mkdir -p "$dir"
+    chown -RP nextjs:nodejs "$dir"
+  done
+  echo "Prüfe SQLite-Datenbank unter $DB_PATH (als Benutzer nextjs)..."
   exec su-exec nextjs:nodejs node server.js
 fi
 
-mkdir -p /data/uploads
-echo "Prüfe SQLite-Datenbank unter ${DATABASE_PATH:-/data/app.db}..."
+mkdir -p "$DATA_DIR" "$UPLOAD_DIR"
+echo "Prüfe SQLite-Datenbank unter $DB_PATH..."
 exec node server.js

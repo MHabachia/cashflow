@@ -697,11 +697,19 @@ export class EnableBankingLiveProvider implements BankSyncProvider {
           });
           if (matched?.uid) {
             accountUid = matched.uid;
-          } else if (accountsList.length > 0 && accountsList[0]?.uid) {
+          } else if (accountsList.length === 1 && accountsList[0]?.uid) {
+            // Nur ein Konto in der Sitzung: Die Zuordnung ist eindeutig
             accountUid = accountsList[0].uid;
+          } else if (accountsList.length > 1) {
+            // Bei mehreren Konten nie raten: Sonst landen z. B. Umsätze des
+            // Girokontos auf der Kreditkarte
+            throw new UserFacingError(
+              "Das Bankkonto ließ sich keinem Konto der Bankverbindung eindeutig zuordnen. Bitte die Bank neu verbinden."
+            );
           }
         }
       } catch (e) {
+        if (e instanceof UserFacingError) throw e;
         console.warn("Konnte Account-UID aus Enable Banking Session nicht auflösen:", e);
       }
     }

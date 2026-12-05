@@ -11,6 +11,7 @@ import {
   directorySizeBytes,
   receiptsQuotaBytes,
 } from "@/lib/upload-limits";
+import { verifyApiOrigin } from "@/lib/trusted-origins";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,8 @@ const ALLOWED_IMAGE_FORMATS = new Set([
 ]);
 
 export async function POST(req: NextRequest) {
+  const originProblem = verifyApiOrigin(req);
+  if (originProblem) return originProblem;
   const session = await getCurrentSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });

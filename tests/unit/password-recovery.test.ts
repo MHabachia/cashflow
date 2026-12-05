@@ -59,21 +59,21 @@ describe("Passwort-Wiederherstellung ohne E-Mail", async () => {
     assert.equal(pr.consumeResetToken(token), null);
   });
 
-  it("Wiederherstellungscodes: 8 Stück, gehasht, einmalig, tolerant bei Schreibweise", () => {
-    const codes = pr.generateRecoveryCodes(userId);
+  it("Wiederherstellungscodes: 8 Stück, gehasht, einmalig, tolerant bei Schreibweise", async () => {
+    const codes = await pr.generateRecoveryCodes(userId);
     assert.equal(codes.length, 8);
     for (const c of codes) assert.match(c, /^[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$/);
     const stored = db.select().from(s.recoveryCodes).where(eq(s.recoveryCodes.userId, userId)).all();
     assert.equal(stored.some((r) => r.codeHash.includes(pr.normalizeRecoveryCode(codes[0]))), false);
 
-    assert.equal(pr.consumeRecoveryCode(userId, "AAAAA-AAAAA"), false);
-    assert.equal(pr.consumeRecoveryCode(userId, ` ${codes[0].toLowerCase().replace("-", " ")} `), true);
-    assert.equal(pr.consumeRecoveryCode(userId, codes[0]), false, "nur einmal gültig");
+    assert.equal(await pr.consumeRecoveryCode(userId, "AAAAA-AAAAA"), false);
+    assert.equal(await pr.consumeRecoveryCode(userId, ` ${codes[0].toLowerCase().replace("-", " ")} `), true);
+    assert.equal(await pr.consumeRecoveryCode(userId, codes[0]), false, "nur einmal gültig");
     assert.equal(pr.countRemainingRecoveryCodes(userId), 7);
 
-    const fresh = pr.generateRecoveryCodes(userId);
-    assert.equal(pr.consumeRecoveryCode(userId, codes[1]), false, "alte Codes nach Neuerzeugung ungültig");
-    assert.equal(pr.consumeRecoveryCode(userId, fresh[0]), true);
+    const fresh = await pr.generateRecoveryCodes(userId);
+    assert.equal(await pr.consumeRecoveryCode(userId, codes[1]), false, "alte Codes nach Neuerzeugung ungültig");
+    assert.equal(await pr.consumeRecoveryCode(userId, fresh[0]), true);
   });
 
   it("Passwort-Regeln", () => {

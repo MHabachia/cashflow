@@ -15,6 +15,9 @@ import { isUserBanned } from "./user-status";
 import { logAudit } from "./audit";
 import { APIError } from "better-auth/api";
 import { BANNED_MESSAGE, USER_BANNED_CODE } from "./auth-error-messages";
+import { ipAddressOptions } from "./client-ip";
+
+export { resolveIpAddressHeaders } from "./client-ip";
 
 /**
  * Kontobezogene Sperre nach fehlgeschlagenen Anmeldungen.
@@ -48,11 +51,18 @@ export function checkAccountLoginLock(email: string): {
 export function recordLoginFailure(email: string) {
   const key = normalizeLoginKey(email);
   const now = Date.now();
-  if (loginFailures.size > MAX_TRACKED_ACCOUNTS) {
+  if (!loginFailures.has(key) && loginFailures.size >= MAX_TRACKED_ACCOUNTS) {
     for (const [k, v] of loginFailures) if (now > v.resetAt) loginFailures.delete(k);
-    if (loginFailures.size > MAX_TRACKED_ACCOUNTS) {
-      const oldest = loginFailures.keys().next().value;
-      if (oldest) loginFailures.delete(oldest);
+    if (loginFailures.size >= MAX_TRACKED_ACCOUNTS) {
+      // Aktiv gesperrte Konten nie verdrängen: Sonst könnte ein Angreifer die
+      // Sperre seines Ziels mit Fehlversuchen auf viele andere Adressen aufheben.
+      // Verdrängt wird der älteste noch nicht gesperrte Eintrag.
+      for (const [k, v] of loginFailures) {
+        if (v.count < LOGIN_FAILURE_MAX) {
+          loginFailures.delete(k);
+          break;
+        }
+      }
     }
   }
   const entry = loginFailures.get(key);
@@ -65,33 +75,6 @@ export function recordLoginFailure(email: string) {
 
 export function resetLoginFailures(email: string) {
   loginFailures.delete(normalizeLoginKey(email));
-}
-
-/**
- * IP-Erkennung für Rate-Limiting: Nur Header verwenden, die ein vorgeschalteter
- * Proxy zuverlässig setzt. Konfigurierbar über IP_ADDRESS_HEADERS (z. B.
- * "cf-connecting-ip") und TRUSTED_PROXIES (IPs/CIDR des Reverse-Proxys).
- */
-function parseList(value: string | undefined): string[] | undefined {
-  const list = (value || "")
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
-  return list.length > 0 ? list : undefined;
-}
-
-const DEFAULT_IP_ADDRESS_HEADERS = ["x-forwarded-for", "x-real-ip"];
-
-/**
- * Header für die Client-IP aus IP_ADDRESS_HEADERS.
- * Nicht gesetzt: Standard-Header eines Reverse Proxys.
- * Gesetzt, aber leer: keinem Header vertrauen (direkter Zugriff ohne Proxy,
- * sonst ließe sich über X-Forwarded-For jede IP vortäuschen). Das Rate-Limit
- * nutzt dann einen gemeinsamen Zähler je Endpunkt.
- */
-export function resolveIpAddressHeaders(value: string | undefined): string[] {
-  if (value === undefined) return [...DEFAULT_IP_ADDRESS_HEADERS];
-  return parseList(value) ?? [];
 }
 
 /**
@@ -190,10 +173,8 @@ export const auth = betterAuth({
     },
   },
   advanced: {
-    ipAddress: {
-      ipAddressHeaders: resolveIpAddressHeaders(process.env.IP_ADDRESS_HEADERS),
-      trustedProxies: parseList(process.env.TRUSTED_PROXIES),
-    },
+    // IP-Erkennung für Rate-Limit und Audit-Log, siehe client-ip.ts
+    ipAddress: ipAddressOptions(),
     useSecureCookies: process.env.NODE_ENV === "production" && (process.env.APP_URL?.startsWith("https://") ?? false),
     defaultCookieAttributes: {
       httpOnly: true,
