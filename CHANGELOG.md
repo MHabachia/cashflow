@@ -9,6 +9,10 @@ Die Versionen 0.0.1 bis 1.0.0 fassen die Entwicklung bis zum ersten veröffentli
 ### Fixed
 - Benachrichtigungen: Gemergte Pull Requests werden über den Push auf `main` gemeldet statt über `pull_request_target`, das GitHub in öffentlichen Repositories inzwischen standardmäßig sperrt (ADR 0006).
 
+## [1.9.0] – 2026-12-05
+
+Sicherheits- und Fehlerkorrekturen aus einem Audit: strengere Prüfung von Eingaben, Importen und API-Anfragen, Docker-Image mit schreibgeschütztem Anwendungscode, korrekte Summen in Umsatzliste und CSV-Export, Service Worker ohne Seiten-Cache und Kontowechsel beim Bearbeiten von Buchungen. Keine Datenbank-Migration.
+
 ### Security
 - Docker: Der Anwendungscode unter `/app` gehört `root` und ist für den Laufzeit-Benutzer `nextjs` nur lesbar; beschreibbar sind nur `/data` und der Next.js-Cache. Der Start setzt die Rechte für Daten- und Upload-Verzeichnis aus `DATABASE_PATH` und `UPLOADS_DIR`, ohne symbolischen Links zu folgen.
 - API: Zustandsändernde Routen (Sicherung, Logo, Profilbild, Belege) prüfen die Herkunft der Anfrage und weisen fremde Seiten derselben Site (Subdomain, anderer Port) mit 403 ab.
@@ -344,7 +348,8 @@ Einfachere Bedienung, neue Auswertungen, Werkzeuge für Admins.
 - Next.js, TypeScript, SQLite mit Drizzle, Anmeldung mit Better Auth.
 - Kategorien und manuell erfasste Buchungen.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/MHabachia/cashflow/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/MHabachia/cashflow/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/MHabachia/cashflow/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/MHabachia/cashflow/compare/v1.5.0...v1.6.0
