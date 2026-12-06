@@ -1,0 +1,174 @@
+"use client";
+
+import { useState, useId } from "react";
+import { Scale } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Field, Input } from "@/components/ui/field";
+import { parseSignedCents, formatCents } from "@/lib/format";
+import { reconcileAccountBalanceAction } from "@/actions/bank-actions";
+import { toast } from "sonner";
+import type { ConnectedAccountItem } from "./banking-hub-view";
+
+export function BalanceReconciliationModal({
+  open,
+  onClose,
+  account,
+}: {
+  open: boolean;
+  onClose: () => void;
+  account: ConnectedAccountItem | null;
+}) {
+  const formId = useId();
+  const [actualInput, setActualInput] = useState("");
+  const [mode, setMode] = useState<"adjustment_transaction" | "set_balance">(
+    "adjustment_transaction"
+  );
+  const [note, setNote] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (!open || !account) return null;
+
+  const currentBal = account.balanceCents ?? 0;
+  const parsedTarget = actualInput.trim() ? parseSignedCents(actualInput) : null;
+  const diffCents = parsedTarget !== null ? parsedTarget - currentBal : null;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (parsedTarget === null) {
+      toast.error("Bitte gib den tatsächlichen Kontostand in Euro ein.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await reconcileAccountBalanceAction({
+        accountId: account!.id,
+        actualBalanceCents: parsedTarget,
+        mode,
+        description: note.trim() || undefined,
+      });
+
+      if (res.success) {
+        toast.success(res.message || "Saldo abgeglichen.");
+        onClose();
+      } else {
+        toast.error(res.error || "Abgleich fehlgeschlagen.");
+      }
+    } catch {
+      toast.error("Fehler beim Abgleichen des Kontostands.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Kassensturz"
+      description={`${account.accountName} • Stand in der App: ${formatCents(currentBal)}`}
+      icon={
+        <ModalIcon>
+          <Scale className="w-5 h-5" />
+        </ModalIcon>
+      }
+      closeDisabled={isSubmitting}
+      onSubmit={handleSubmit}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
+            Abbrechen
+          </Button>
+          <Button type="submit" loading={isSubmitting} className="font-bold">
+            Saldo abgleichen
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4 text-xs">
+        <Field label="Tatsächlicher Stand lt. Bank-App / Geldbeutel (€) *">
+          <Input
+            type="text"
+            required
+            value={actualInput}
+            onChange={(e) => setActualInput(e.target.value)}
+            placeholder="z. B. 125,50 oder -450,00"
+            className="tabular-nums font-bold"
+            autoFocus
+          />
+        </Field>
+
+        {diffCents !== null && (
+          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+            <span className="text-zinc-500 font-medium">Berechnete Differenz:</span>
+            <span
+              className={`tabular-nums font-bold text-sm ${
+                diffCents > 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : diffCents < 0
+                    ? "text-red-600 dark:text-red-400"
+                    : "text-zinc-500"
+              }`}
+            >
+              {diffCents > 0 ? "+" : ""}
+              {formatCents(diffCents)}
+            </span>
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <p id={`${formId}-wie-soll-die`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            Wie soll die Differenz verbucht werden?
+          </p>
+          <div role="radiogroup" aria-labelledby={`${formId}-wie-soll-die`} className="space-y-2">
+            <label className="flex items-start gap-2.5 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer transition">
+              <input
+                type="radio"
+                name="reconcileMode"
+                checked={mode === "adjustment_transaction"}
+                onChange={() => setMode("adjustment_transaction")}
+                className="mt-0.5"
+              />
+              <div>
+                <span className="font-semibold text-zinc-900 dark:text-zinc-100 block">
+                  Automatische Ausgleichsbuchung anlegen (Empfohlen)
+                </span>
+                <span className="text-xs text-zinc-400">
+                  Erstellt eine neutrale Korrekturbuchung in deiner Historie, sodass dein Verlauf lückenlos bleibt.
+                </span>
+              </div>
+            </label>
+
+            <label className="flex items-start gap-2.5 p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer transition">
+              <input
+                type="radio"
+                name="reconcileMode"
+                checked={mode === "set_balance"}
+                onChange={() => setMode("set_balance")}
+                className="mt-0.5"
+              />
+              <div>
+                <span className="font-semibold text-zinc-900 dark:text-zinc-100 block">
+                  Nur Saldo direkt anpassen (ohne Buchung)
+                </span>
+                <span className="text-xs text-zinc-400">
+                  Setzt den Kontostand stillschweigend auf den Zielwert ohne zusätzliche Buchungszeile.
+                </span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <Field label="Notiz / Bemerkung (optional)">
+          <Input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="z. B. Bargeld-Kassensturz Monatsende"
+          />
+        </Field>
+      </div>
+    </Modal>
+  );
+}

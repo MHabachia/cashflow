@@ -1,0 +1,161 @@
+name: CI — Tests & Build
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  # Der Release-Workflow ruft die CI auf und baut nur, wenn sie grün ist.
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Typecheck, Unit Tests, E2E UI Tests & Next.js Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Security Audit (Laufzeit-Abhängigkeiten)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: TypeScript Strict Check
+        run: npx tsc --noEmit
+
+      - name: Run Unit & Functional Tests (Format, DB, Recurring Processor)
+        env:
+          DATABASE_PATH: ./data/test.db
+        run: npm run test:unit
+
+      - name: Initialize & Seed Database for E2E Tests
+        env:
+          DATABASE_PATH: ./data/app.db
+          UPLOADS_DIR: ./data/uploads
+          BETTER_AUTH_SECRET: ci-test-secret-key-at-least-32-characters-long
+          AUTH_SECRET: ci-test-secret-key-at-least-32-characters-long
+          BETTER_AUTH_URL: http://localhost:3123
+          APP_URL: http://localhost:3123
+          NEXT_PUBLIC_APP_URL: http://localhost:3123
+        run: |
+          rm -f ./data/app.db ./data/app.db-wal ./data/app.db-shm
+          npm run db:migrate
+          npm run db:seed
+
+      - name: Build Production Next.js App (Standalone + Serwist PWA)
+        env:
+          DATABASE_PATH: ./data/app.db
+          UPLOADS_DIR: ./data/uploads
+          BETTER_AUTH_SECRET: ci-test-secret-key-at-least-32-characters-long
+          AUTH_SECRET: ci-test-secret-key-at-least-32-characters-long
+          BETTER_AUTH_URL: http://localhost:3123
+          APP_URL: http://localhost:3123
+          NEXT_PUBLIC_APP_URL: http://localhost:3123
+        run: npm run build
+
+      # Browser je Playwright-Version zwischenspeichern; die Systempakete
+      # installiert --with-deps trotzdem bei jedem Lauf
+      - name: Read Playwright Version
+        id: playwright
+        run: echo "version=$(jq -r '.packages["node_modules/playwright"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Playwright Chromium Browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright UI & E2E Tests
+        env:
+          DATABASE_PATH: ./data/app.db
+          UPLOADS_DIR: ./data/uploads
+          BETTER_AUTH_SECRET: ci-test-secret-key-at-least-32-characters-long
+          AUTH_SECRET: ci-test-secret-key-at-least-32-characters-long
+          BETTER_AUTH_URL: http://localhost:3123
+          APP_URL: http://localhost:3123
+          NEXT_PUBLIC_APP_URL: http://localhost:3123
+        run: npm run test:e2e
+
+      # Fehlerprotokolle (error-context.md, Traces) aufbewahren, auch wenn ein
+      # instabiler Test bei der Wiederholung bestanden hat und der Job grün ist.
+      # Ohne Fehler gibt es nichts hochzuladen; .last-run.json allein zählt nicht.
+      - name: Upload Playwright Test Results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-test-results
+          path: |
+            test-results/
+            !test-results/.last-run.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Läuft parallel zu test-and-build. Nutzt den Build-Cache des Release-Workflows
+  # (Scope linux-amd64); in Pull Requests nur lesend.
+  docker-smoke-test:
+    name: Docker Build & Container Smoke Test (/api/health)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Keine Build-Berichte als Artefakt hochladen (füllten das Actions-Kontingent)
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+      DOCKER_BUILD_SUMMARY: "false"
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build Docker Image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          tags: cashflow:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=linux-amd64
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=linux-amd64' || '' }}
+
+      - name: Smoke Test Container with Host Bind-Mount (/data) & Healthcheck (/api/health)
+        run: |
+          mkdir -p /tmp/cashflow-bind-data
+          docker run -d --name cashflow-test -p 3000:3000 \
+            -v /tmp/cashflow-bind-data:/data \
+            -e AUTH_SECRET="ci-docker-secret-key-mindestens-32-zeichen" \
+            -e BETTER_AUTH_SECRET="ci-docker-secret-key-mindestens-32-zeichen" \
+            -e APP_URL="http://localhost:3000" \
+            cashflow:ci
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then
+              echo "Container Healthcheck mit Bind-Mount erfolgreich!"
+              docker exec cashflow-test ps aux
+              docker stop cashflow-test
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs cashflow-test
+          exit 1

@@ -1,0 +1,476 @@
+"use client";
+
+import { useState, useId } from "react";
+import { useConfirm } from "@/components/ui/use-confirm";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
+import { Panel } from "@/components/ui/panel";
+import { Field, Input } from "@/components/ui/field";
+import { formatCents, formatDateDE, parseEuroToCents } from "@/lib/format";
+import {
+  createSavingsGoalAction,
+  adjustSavingsGoalAmountAction,
+  updateSavingsGoalAction,
+  deleteSavingsGoalAction,
+} from "@/actions/savings-actions";
+import {
+  Pencil,
+  Trash2,
+  Check,
+} from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+export interface SavingsGoalItem {
+  id: string;
+  name: string;
+  targetAmountCents: number;
+  currentAmountCents: number;
+  targetDate: string | null;
+  icon: string | null;
+  color: string | null;
+  isArchived: boolean;
+  createdAt?: Date | string | null;
+}
+
+const COLOR_OPTIONS = [
+  "#10b981", // Emerald
+  "#2563eb", // Blue
+  "#8b5cf6", // Purple
+  "#f59e0b", // Amber
+  "#ec4899", // Pink
+  "#06b6d4", // Cyan
+  "#f97316", // Orange
+];
+
+export function SavingsGoalsSection({
+  goals = [],
+}: {
+  goals: SavingsGoalItem[];
+}) {
+  const formId = useId();
+  const { confirm, confirmDialog } = useConfirm();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<SavingsGoalItem | null>(null);
+  const [adjustModalOpen, setAdjustModalOpen] = useState(false);
+  const [selectedGoal, setSelectedGoal] = useState<SavingsGoalItem | null>(null);
+  const [adjustMode, setAdjustMode] = useState<"deposit" | "withdraw">("deposit");
+  const [adjustAmountStr, setAdjustAmountStr] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Form State für Erstellen / Bearbeiten
+  const [name, setName] = useState("");
+  const [targetAmountStr, setTargetAmountStr] = useState("");
+  const [currentAmountStr, setCurrentAmountStr] = useState("");
+  const [targetDate, setTargetDate] = useState("");
+  const [selectedIcon, setSelectedIcon] = useState("piggy-bank");
+  const [selectedColor, setSelectedColor] = useState("#10b981");
+
+  function openCreateModal() {
+    setEditingGoal(null);
+    setName("");
+    setTargetAmountStr("");
+    setCurrentAmountStr("");
+    setTargetDate("");
+    setSelectedIcon("piggy-bank");
+    setSelectedColor("#10b981");
+    setModalOpen(true);
+  }
+
+  function openEditModal(goal: SavingsGoalItem) {
+    setEditingGoal(goal);
+    setName(goal.name);
+    setTargetAmountStr((goal.targetAmountCents / 100).toFixed(2).replace(".", ","));
+    setCurrentAmountStr((goal.currentAmountCents / 100).toFixed(2).replace(".", ","));
+    setTargetDate(goal.targetDate || "");
+    setSelectedIcon(goal.icon || "piggy-bank");
+    setSelectedColor(goal.color || "#10b981");
+    setModalOpen(true);
+  }
+
+  function openAdjust(goal: SavingsGoalItem, mode: "deposit" | "withdraw") {
+    setSelectedGoal(goal);
+    setAdjustMode(mode);
+    setAdjustAmountStr("");
+    setAdjustModalOpen(true);
+  }
+
+  async function handleSaveGoal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast.error("Bitte einen Namen angeben.");
+      return;
+    }
+
+    const targetCents = parseEuroToCents(targetAmountStr);
+    if (!targetCents || targetCents <= 0) {
+      toast.error("Bitte einen gültigen Zielbetrag eingeben.");
+      return;
+    }
+
+    const currentCents = currentAmountStr ? parseEuroToCents(currentAmountStr) || 0 : 0;
+
+    setIsSubmitting(true);
+    try {
+      if (editingGoal) {
+        const res = await updateSavingsGoalAction({
+          id: editingGoal.id,
+          name: name.trim(),
+          targetAmountCents: targetCents,
+          currentAmountCents: currentCents,
+          targetDate: targetDate || null,
+          icon: selectedIcon,
+          color: selectedColor,
+        });
+        if (res.success) {
+          toast.success("Sparziel aktualisiert.");
+          setModalOpen(false);
+        } else {
+          toast.error(res.error || "Fehler beim Speichern.");
+        }
+      } else {
+        const res = await createSavingsGoalAction({
+          name: name.trim(),
+          targetAmountCents: targetCents,
+          currentAmountCents: currentCents,
+          targetDate: targetDate || null,
+          icon: selectedIcon,
+          color: selectedColor,
+        });
+        if (res.success) {
+          toast.success("Sparziel angelegt.");
+          setModalOpen(false);
+        } else {
+          toast.error(res.error || "Fehler beim Anlegen.");
+        }
+      }
+    } catch {
+      toast.error("Ein unerwarteter Fehler ist aufgetreten.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleAdjustSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedGoal) return;
+    const amountCents = parseEuroToCents(adjustAmountStr);
+    if (!amountCents || amountCents <= 0) {
+      toast.error("Bitte einen gültigen Betrag eingeben.");
+      return;
+    }
+
+    const deltaCents = adjustMode === "deposit" ? amountCents : -amountCents;
+    setIsSubmitting(true);
+    try {
+      const res = await adjustSavingsGoalAmountAction({
+        goalId: selectedGoal.id,
+        deltaCents,
+      });
+      if (res.success) {
+        toast.success(
+          adjustMode === "deposit"
+            ? `${formatCents(amountCents)} eingezahlt.`
+            : `${formatCents(amountCents)} entnommen.`
+        );
+        setAdjustModalOpen(false);
+      } else {
+        toast.error(res.error || "Fehler bei der Anpassung.");
+      }
+    } catch {
+      toast.error("Fehler beim Anpassen.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleDeleteGoal(goal: SavingsGoalItem) {
+    if (!(await confirm({ title: "Sparziel löschen?", confirmText: "Löschen", variant: "danger", message: `Sparziel „${goal.name}“ wirklich löschen?` }))) return;
+    try {
+      const res = await deleteSavingsGoalAction(goal.id);
+      if (res.success) {
+        toast.success("Sparziel gelöscht.");
+      } else {
+        toast.error(res.error || "Fehler beim Löschen.");
+      }
+    } catch {
+      toast.error("Fehler beim Löschen.");
+    }
+  }
+
+  const totalSavedCents = goals.reduce((sum, g) => sum + g.currentAmountCents, 0);
+  const totalTargetCents = goals.reduce((sum, g) => sum + g.targetAmountCents, 0);
+
+  return (
+    <>
+      <Panel
+        title="Sparziele"
+        action={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="text-xs font-medium text-brand hover:underline dark:text-brand-light shrink-0 cursor-pointer"
+          >
+            Ziel anlegen
+          </button>
+        }
+      >
+        {goals.length > 0 && (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-3 tabular-nums">
+            {formatCents(totalSavedCents)} von {formatCents(totalTargetCents)} gespart
+          </p>
+        )}
+
+        {/* Sparziele Liste */}
+        {goals.length === 0 ? (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            Noch keine Sparziele – z. B. für Notgroschen, Jahresrechnungen oder Urlaub.
+          </p>
+        ) : (
+          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {goals.map((goal) => {
+              const progress =
+                goal.targetAmountCents > 0
+                  ? Math.min(
+                      100,
+                      Math.round((goal.currentAmountCents / goal.targetAmountCents) * 100)
+                    )
+                  : 0;
+              const remainingCents = Math.max(0, goal.targetAmountCents - goal.currentAmountCents);
+
+              // Monatliche Sparrate berechnen
+              let monthlyRateStr: string | null = null;
+              if (goal.targetDate && remainingCents > 0) {
+                const targetD = new Date(goal.targetDate);
+                const now = new Date();
+                const monthsLeft =
+                  (targetD.getFullYear() - now.getFullYear()) * 12 +
+                  (targetD.getMonth() - now.getMonth());
+                if (monthsLeft > 0) {
+                  const monthlyCents = Math.round(remainingCents / monthsLeft);
+                  monthlyRateStr = `${formatCents(monthlyCents)} / Monat`;
+                }
+              }
+
+              // Plan-Status: Soll-Stand linear zwischen Anlage und Zieldatum
+              let planLabel: string | null = null;
+              if (goal.targetDate && goal.createdAt && remainingCents > 0) {
+                const start = new Date(goal.createdAt).getTime();
+                const end = new Date(goal.targetDate).getTime();
+                const now = Date.now();
+                if (end > start) {
+                  const share = Math.min(1, Math.max(0, (now - start) / (end - start)));
+                  const expectedCents = Math.round(goal.targetAmountCents * share);
+                  planLabel =
+                    now > end
+                      ? "Ziel überschritten"
+                      : goal.currentAmountCents >= expectedCents
+                        ? "Im Plan"
+                        : `${formatCents(expectedCents - goal.currentAmountCents)} hinter dem Plan`;
+                }
+              } else if (remainingCents === 0 && goal.targetAmountCents > 0) {
+                planLabel = "Ziel erreicht";
+              }
+
+              return (
+                <li key={goal.id} className="py-3 first:pt-0 last:pb-0 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                        {goal.name}
+                      </h3>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        {goal.targetDate ? `bis ${formatDateDE(goal.targetDate)}` : "ohne Enddatum"}
+                        {monthlyRateStr && ` · ${monthlyRateStr}`}
+                        {planLabel && ` · ${planLabel}`}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(goal)}
+                        className="p-1 rounded-md text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition"
+                        title="Bearbeiten"
+                        aria-label={`${goal.name} bearbeiten`}
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteGoal(goal)}
+                        className="p-1 rounded-md text-zinc-400 hover:text-red-500 transition"
+                        title="Löschen"
+                        aria-label={`${goal.name} löschen`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Beträge & Fortschrittsbalken */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-baseline justify-between text-sm tabular-nums">
+                      <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                        {formatCents(goal.currentAmountCents)}
+                      </span>
+                      <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                        von {formatCents(goal.targetAmountCents)} · {progress} %
+                      </span>
+                    </div>
+
+                    <div className="w-full h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-brand"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quick Einzahlen / Entnehmen Buttons */}
+                  <div className="flex items-center gap-4 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => openAdjust(goal, "deposit")}
+                      className="font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer"
+                    >
+                      Einzahlen
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAdjust(goal, "withdraw")}
+                      className="font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer"
+                    >
+                      Entnehmen
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
+
+      {/* Modal: Neues Sparziel / Sparziel bearbeiten */}
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingGoal ? "Sparziel bearbeiten" : "Neues Sparziel anlegen"}
+        size="sm"
+        onSubmit={handleSaveGoal}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setModalOpen(false)}>
+              Abbrechen
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              {editingGoal ? "Aktualisieren" : "Anlegen"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Field label="Name des Sparziels">
+            <Input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="z. B. Notgroschen, Sommerurlaub, Kfz-Steuer"
+              className="text-xs"
+            />
+          </Field>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Zielbetrag (€)">
+              <Input
+                type="text"
+                required
+                value={targetAmountStr}
+                onChange={(e) => setTargetAmountStr(e.target.value)}
+                placeholder="3.000,00"
+                className="text-xs tabular-nums"
+              />
+            </Field>
+            <Field label="Bereits gespart (€)">
+              <Input
+                type="text"
+                value={currentAmountStr}
+                onChange={(e) => setCurrentAmountStr(e.target.value)}
+                placeholder="0,00"
+                className="text-xs tabular-nums"
+              />
+            </Field>
+          </div>
+
+          <Field label="Zieldatum (Optional für monatliche Sparrate)">
+            <Input
+              type="date"
+              value={targetDate}
+              onChange={(e) => setTargetDate(e.target.value)}
+              className="text-xs"
+            />
+          </Field>
+
+          {/* Farbwahl */}
+          <div>
+            <p id={`${formId}-farbe`} className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
+              Farbe
+            </p>
+            <div role="group" aria-labelledby={`${formId}-farbe`} className="flex items-center gap-2">
+              {COLOR_OPTIONS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setSelectedColor(c)}
+                  className={cn(
+                    "w-6 h-6 rounded-full transition flex items-center justify-center",
+                    selectedColor === c && "ring-2 ring-offset-2 ring-zinc-400"
+                  )}
+                  style={{ backgroundColor: c }}
+                >
+                  {selectedColor === c && <Check className="w-3.5 h-3.5 text-white" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal: Einzahlen / Entnehmen */}
+      {selectedGoal && (
+        <Modal
+          open={adjustModalOpen}
+          onClose={() => setAdjustModalOpen(false)}
+          title={adjustMode === "deposit" ? "Geld einzahlen" : "Geld entnehmen"}
+          description={`${selectedGoal.name} • Aktuell: ${formatCents(selectedGoal.currentAmountCents)}`}
+          size="xs"
+          onSubmit={handleAdjustSubmit}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setAdjustModalOpen(false)}>
+                Abbrechen
+              </Button>
+              <Button type="submit" loading={isSubmitting}>
+                {adjustMode === "deposit" ? "Einzahlen" : "Entnehmen"}
+              </Button>
+            </>
+          }
+        >
+          <Field label="Betrag (€)">
+            <Input
+              type="text"
+              required
+              autoFocus
+              value={adjustAmountStr}
+              onChange={(e) => setAdjustAmountStr(e.target.value)}
+              placeholder="50,00"
+              className="tabular-nums"
+            />
+          </Field>
+        </Modal>
+      )}
+      {confirmDialog}
+    </>
+  );
+}

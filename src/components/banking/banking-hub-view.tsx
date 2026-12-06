@@ -1,0 +1,1226 @@
+"use client";
+
+import { useState, useMemo, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Modal, ModalIcon } from "@/components/ui/modal";
+import { Panel } from "@/components/ui/panel";
+import Link from "next/link";
+import {
+  disconnectBankAction,
+  deleteBankAccountAction,
+  toggleAccountAutoSyncAction,
+  syncBankAccountAction,
+  syncAllAccountsAction,
+} from "@/actions/bank-actions";
+import {
+  POPULAR_BANK_INSTITUTIONS,
+  type BankInstitution,
+} from "@/lib/bank-institutions";
+import { formatDateDE, formatCents } from "@/lib/format";
+import {
+  Plus,
+  Search,
+  AlertCircle,
+  Trash2,
+  RefreshCw,
+  Lock,
+  ArrowRight,
+  Loader2,
+  ExternalLink,
+  Check,
+  ChevronRight,
+  ChevronDown,
+  History,
+  Repeat,
+  Key,
+  Pencil,
+  ArrowRightLeft,
+  Scale,
+} from "lucide-react";
+import { toast } from "sonner";
+import { bankErrorMessage } from "@/lib/bank-error-codes";
+import { cn } from "@/lib/utils";
+import {
+  CreateRecurringModal,
+  type CreateRecurringCategoryOption,
+  type PrefillRecurringData,
+} from "@/components/recurring/create-recurring-modal";
+import { ManualAccountModal } from "./manual-account-modal";
+import { AccountTransferModal } from "./account-transfer-modal";
+import { BalanceReconciliationModal } from "./balance-reconciliation-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { Menu } from "@/components/ui/menu";
+
+export interface RecentBankTransactionItem {
+  id: string;
+  categoryId?: string;
+  amountCents: number;
+  type: "expense" | "income";
+  date: string;
+  description: string;
+  merchant: string | null;
+  categoryName?: string | null;
+}
+
+export interface ConnectedAccountItem {
+  id: string;
+  accountName: string;
+  accountType: "checking" | "credit_card" | "savings" | "cash" | "paypal";
+  ibanMasked: string | null;
+  currency: string;
+  balanceCents: number | null;
+  creditLimitCents?: number | null;
+  billingDayOfMonth?: number | null;
+  notes?: string | null;
+  /** Kartenausgleich: Konto, von dem der Ausgleich abgebucht wird */
+  settlementAccountId?: string | null;
+  settlementMatchPattern?: string | null;
+  autoSync: boolean;
+  /** Letzter Fehler beim automatischen Abruf (null = ok) */
+  lastSyncError?: string | null;
+  /** Automatischer Abruf pausiert bis (ISO-Zeitpunkt) */
+  syncBackoffUntil?: string | null;
+  recentTransactions?: RecentBankTransactionItem[];
+}
+
+export interface ConnectedBankItem {
+  id: string;
+  institutionId: string;
+  institutionName: string;
+  institutionLogo: string | null;
+  consentExpiresAt: string;
+  status: string;
+  lastSyncedAt: string | null;
+  isManual?: boolean;
+  accounts: ConnectedAccountItem[];
+}
+
+export function BankingHubView({
+  connectedBanks = [],
+  categories = [],
+  isLiveMode = false,
+  isDemoAvailable = true,
+  isAdmin = false,
+}: {
+  connectedBanks: ConnectedBankItem[];
+  categories?: CreateRecurringCategoryOption[];
+  isLiveMode?: boolean;
+  isDemoAvailable?: boolean;
+  isAdmin?: boolean;
+}) {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [liveInfoOpen, setLiveInfoOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<
+    "all" | "giro" | "credit_card"
+  >("all");
+  const [connectingId, setConnectingId] = useState<string | null>(null);
+  const [disconnectingId, setDisconnectingId] = useState<string | null>(null);
+  const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null);
+  const [syncingAccountId, setSyncingAccountId] = useState<string | null>(null);
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [expandedAccountIds, setExpandedAccountIds] = useState<Record<string, boolean>>({});
+  const [recurringModalPrefill, setRecurringModalPrefill] = useState<PrefillRecurringData | null>(null);
+  const [manualAccountModalOpen, setManualAccountModalOpen] = useState(false);
+  const [accountToEdit, setAccountToEdit] = useState<ConnectedAccountItem | null>(null);
+  const [transferModalOpen, setTransferModalOpen] = useState(false);
+  const [transferDefaultTargetId, setTransferDefaultTargetId] = useState<string | null>(null);
+  const [reconciliationModalOpen, setReconciliationModalOpen] = useState(false);
+  const [reconciliationAccount, setReconciliationAccount] = useState<ConnectedAccountItem | null>(null);
+
+  function toggleAccountHistory(accountId: string) {
+    setExpandedAccountIds((prev) => ({
+      ...prev,
+      [accountId]: !prev[accountId],
+    }));
+  }
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("bank_connected") === "1") {
+      toast.success("Bank verbunden.");
+      window.history.replaceState({}, "", window.location.pathname);
+    } else if (params.get("bank_error")) {
+      // Nur feste Codes aus der URL übersetzen, nie Freitext anzeigen
+      const code = params.get("bank_error") ?? "";
+      if (code === "redirect_uri_not_allowed") {
+        toast.error(bankErrorMessage(code), { duration: 8000 });
+        setLiveInfoOpen(true);
+      } else {
+        toast.error(bankErrorMessage(code), { duration: 6000 });
+      }
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+
+  // Filterung der unterstützten Banken
+  const filteredInstitutions = useMemo(() => {
+    return POPULAR_BANK_INSTITUTIONS.filter((inst) => {
+      const matchesSearch =
+        inst.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        inst.description.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesCategory =
+        categoryFilter === "all" ||
+        inst.category === categoryFilter ||
+        inst.category === "both";
+      return matchesSearch && matchesCategory;
+    });
+  }, [searchQuery, categoryFilter]);
+
+  // Berechnung aggregierter Salden & Kontotypen
+  const allAccounts = useMemo(
+    () => connectedBanks.flatMap((b) => b.accounts),
+    [connectedBanks]
+  );
+
+  const totalBalanceCents = useMemo(
+    () =>
+      allAccounts.reduce(
+        (sum, a) => sum + (a.balanceCents !== null ? a.balanceCents : 0),
+        0
+      ),
+    [allAccounts]
+  );
+
+  const checkingAccounts = useMemo(
+    () => allAccounts.filter((a) => a.accountType === "checking"),
+    [allAccounts]
+  );
+  const checkingBalanceCents = useMemo(
+    () =>
+      checkingAccounts.reduce((sum, a) => sum + (a.balanceCents || 0), 0),
+    [checkingAccounts]
+  );
+
+  const cardAccounts = useMemo(
+    () => allAccounts.filter((a) => a.accountType === "credit_card"),
+    [allAccounts]
+  );
+  const cardBalanceCents = useMemo(
+    () => cardAccounts.reduce((sum, a) => sum + (a.balanceCents || 0), 0),
+    [cardAccounts]
+  );
+
+
+  function handleConnect(institution: BankInstitution | string) {
+    const instId = typeof institution === "string" ? institution : institution.id;
+    setConnectingId(instId);
+    window.location.href = `/api/bank-sync/authorize?institutionId=${encodeURIComponent(
+      instId
+    )}`;
+  }
+
+  const [bankingConfirm, setBankingConfirm] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [bankingConfirmLoading, setBankingConfirmLoading] = useState(false);
+
+  function handleDisconnect(bank: ConnectedBankItem) {
+    setBankingConfirm({
+      title: "Bankverbindung trennen",
+      message: `Möchtest du die Bankverbindung zu „${bank.institutionName}“ und alle zugehörigen Konten wirklich trennen?`,
+      onConfirm: async () => {
+        setDisconnectingId(bank.id);
+        try {
+          const res = await disconnectBankAction(bank.id);
+          if (res.success && res.revocationFailed) {
+            // Lokal getrennt, aber die Session beim Anbieter läuft weiter
+            const until = res.consentExpiresAt ? ` spätestens am ${formatDateDE(res.consentExpiresAt.slice(0, 10))}` : "";
+            toast.warning(
+              `Verbindung zu „${bank.institutionName}“ getrennt. Die Freigabe bei der Bank konnte nicht beendet werden; sie läuft${until} ab. Du kannst sie auch im Online-Banking widerrufen.`,
+              { duration: 15000 }
+            );
+            setBankingConfirm(null);
+          } else if (res.success) {
+            toast.success(`Verbindung zu „${bank.institutionName}“ getrennt.`);
+            setBankingConfirm(null);
+          } else {
+            toast.error(res.error || "Fehler beim Trennen.");
+          }
+        } catch {
+          toast.error("Fehler beim Trennen der Verbindung.");
+        } finally {
+          setDisconnectingId(null);
+        }
+      },
+    });
+  }
+
+  function handleDeleteAccount(account: ConnectedAccountItem) {
+    const isCard = account.accountType === "credit_card";
+    const label = isCard ? "die Kreditkarte" : "das Konto";
+    setBankingConfirm({
+      title: `${isCard ? "Kreditkarte" : "Konto"} löschen`,
+      message: `Möchtest du ${label} „${account.accountName}“ wirklich löschen? Vorhandene Umsätze bleiben als manuelle Buchungen erhalten.`,
+      onConfirm: async () => {
+        setDeletingAccountId(account.id);
+        try {
+          const res = await deleteBankAccountAction(account.id);
+          if (res.success) {
+            toast.success(`${isCard ? "Kreditkarte" : "Konto"} erfolgreich gelöscht.`);
+            setBankingConfirm(null);
+          } else {
+            toast.error(res.error || "Löschen fehlgeschlagen.");
+          }
+        } catch {
+          toast.error("Fehler beim Löschen.");
+        } finally {
+          setDeletingAccountId(null);
+        }
+      },
+    });
+  }
+
+  async function handleToggleAutoSync(
+    account: ConnectedAccountItem,
+    nextVal: boolean
+  ) {
+    const res = await toggleAccountAutoSyncAction(account.id, nextVal);
+    if (res.success) {
+      toast.success(
+        nextVal
+          ? `Automatischer Abruf für „${account.accountName}“ aktiviert.`
+          : `Automatischer Abruf für „${account.accountName}“ pausiert.`
+      );
+    } else {
+      toast.error(res.error || "Status konnte nicht geändert werden.");
+    }
+  }
+
+  async function handleSyncAccount(accountId: string) {
+    setSyncingAccountId(accountId);
+    try {
+      const res = await syncBankAccountAction(accountId);
+      if (res.success) {
+        toast.success(
+          `Sync erfolgreich: ${res.importedCount} neue Umsätze importiert (${res.skippedCount} Duplikate übersprungen).`
+        );
+      } else {
+        toast.error(res.error || "Synchronisation fehlgeschlagen.");
+      }
+    } catch {
+      toast.error("Fehler beim Synchronisieren der Bankumsätze.");
+    } finally {
+      setSyncingAccountId(null);
+    }
+  }
+
+  async function handleSyncAll() {
+    setSyncingAll(true);
+    try {
+      const res = await syncAllAccountsAction();
+      if (res.success) {
+        toast.success(
+          `Alle aktiven Konten synchronisiert: ${res.totalImported} neue Umsätze (${res.totalSkipped} übersprungen).`
+        );
+      } else {
+        const errMsg =
+          res.errors && res.errors.length > 0
+            ? res.errors.join(", ")
+            : "Synchronisation fehlgeschlagen.";
+        toast.error(`Sync fehlgeschlagen: ${errMsg}`);
+      }
+    } catch {
+      toast.error("Fehler bei der Gesamtsynchronisation.");
+    } finally {
+      setSyncingAll(false);
+    }
+  }
+
+  function getConsentDaysRemaining(expiresAtStr: string): number {
+    try {
+      const exp = new Date(expiresAtStr).getTime();
+      const now = new Date().getTime();
+      return Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
+    } catch {
+      return 0;
+    }
+  }
+
+  return (
+    <div className="space-y-4 max-w-5xl mx-auto">
+      {/* 1. Kopf + Aktionen */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Konten</h1>
+          {!isLiveMode && (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
+              {isDemoAvailable
+                ? "Demo-Modus: Banken werden mit simulierten Konten und Buchungen verbunden."
+                : "Automatischer Bankabruf ist nicht eingerichtet."}
+              {isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => setLiveInfoOpen(true)}
+                  className="text-brand dark:text-brand-light hover:underline cursor-pointer"
+                >
+                  Einrichten
+                </button>
+              ) : (
+                !isDemoAvailable && <span>Wende dich an den Administrator.</span>
+              )}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setModalOpen(true)}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            Bank verbinden
+          </Button>
+
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setAccountToEdit(null);
+              setManualAccountModalOpen(true);
+            }}
+          >
+            Konto manuell anlegen
+          </Button>
+
+          {allAccounts.length >= 2 && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setTransferDefaultTargetId(null);
+                setTransferModalOpen(true);
+              }}
+            >
+              Umbuchung
+            </Button>
+          )}
+
+          {connectedBanks.some((b) => !b.isManual) && (
+            <Button
+              variant="secondary"
+              onClick={handleSyncAll}
+              loading={syncingAll}
+            >
+              {!syncingAll && <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+              {syncingAll ? "Synchronisiere..." : "Alle aktualisieren"}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* 2. Salden-Leiste */}
+      <dl
+        aria-label="Kontosalden"
+        className="grid grid-cols-3 rounded-md border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+      >
+        <div className="border-r border-zinc-100 px-3 py-2.5 dark:border-zinc-800 sm:px-4 sm:py-3">
+          <dt className="text-xs text-zinc-500 dark:text-zinc-400">
+            Gesamt · {allAccounts.length} {allAccounts.length === 1 ? "Konto" : "Konten"}
+          </dt>
+          <dd
+            className={cn(
+              "mt-0.5 text-sm font-semibold tabular-nums sm:text-xl",
+              totalBalanceCents < 0 ? "text-red-600 dark:text-red-400" : "text-zinc-900 dark:text-zinc-100"
+            )}
+          >
+            {formatCents(totalBalanceCents)}
+          </dd>
+        </div>
+        <div className="border-r border-zinc-100 px-3 py-2.5 dark:border-zinc-800 sm:px-4 sm:py-3">
+          <dt className="text-xs text-zinc-500 dark:text-zinc-400">Girokonten · {checkingAccounts.length}</dt>
+          <dd
+            className={cn(
+              "mt-0.5 text-sm font-semibold tabular-nums sm:text-xl",
+              checkingBalanceCents < 0 ? "text-red-600 dark:text-red-400" : "text-zinc-900 dark:text-zinc-100"
+            )}
+          >
+            {formatCents(checkingBalanceCents)}
+          </dd>
+        </div>
+        <div className="px-3 py-2.5 sm:px-4 sm:py-3">
+          <dt className="text-xs text-zinc-500 dark:text-zinc-400">Karten · {cardAccounts.length}</dt>
+          <dd
+            className={cn(
+              "mt-0.5 text-sm font-semibold tabular-nums sm:text-xl",
+              cardBalanceCents < 0 ? "text-red-600 dark:text-red-400" : "text-zinc-900 dark:text-zinc-100"
+            )}
+          >
+            {formatCents(cardBalanceCents)}
+          </dd>
+        </div>
+      </dl>
+
+      {/* 3. Liste der verbundenen Banken & Konten */}
+      {connectedBanks.length === 0 ? (
+        <Panel title="Noch keine Konten">
+          <div className="space-y-3">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              Verbinde ein Girokonto oder lege Karten und Bargeld manuell an.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={() => setModalOpen(true)}>
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                Bank verbinden
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setAccountToEdit(null);
+                  setManualAccountModalOpen(true);
+                }}
+              >
+                Konto manuell anlegen
+              </Button>
+            </div>
+          </div>
+        </Panel>
+      ) : (
+        <div className="space-y-4">
+          {connectedBanks.map((bank) => {
+            const daysLeft = getConsentDaysRemaining(bank.consentExpiresAt);
+            const isExpiringSoon = daysLeft <= 14;
+            const isExpired =
+              daysLeft <= 0 ||
+              bank.status === "expired" ||
+              bank.status === "revoked";
+            const hasSyncError =
+              bank.status === "error" || bank.accounts.some((a) => Boolean(a.lastSyncError));
+
+            const headerActions = !bank.isManual ? (
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    "hidden sm:inline text-xs",
+                    isExpired
+                      ? "text-red-600 dark:text-red-400"
+                      : isExpiringSoon
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-zinc-500 dark:text-zinc-400"
+                  )}
+                  title={`Bankzugriff gültig bis ${formatDateDE(bank.consentExpiresAt)}`}
+                >
+                  {isExpired ? "Zustimmung abgelaufen" : `Zustimmung: noch ${daysLeft} Tage`}
+                  {bank.lastSyncedAt ? ` · Sync ${formatDateDE(bank.lastSyncedAt.slice(0, 10))}` : ""}
+                </span>
+                {(isExpired || isExpiringSoon || hasSyncError) && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleConnect(bank.institutionId)}
+                    loading={connectingId === bank.institutionId}
+                    className="text-brand dark:text-brand-light bg-brand/12 dark:bg-brand/18 hover:bg-brand/20 dark:hover:bg-brand/18 border-brand/28 dark:border-brand/32"
+                    title="Bei der Bank erneut freigeben. Konten und Buchungen bleiben erhalten."
+                  >
+                    {connectingId !== bank.institutionId && <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+                    {isExpired || isExpiringSoon ? "Zustimmung erneuern" : "Neu verbinden"}
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDisconnect(bank)}
+                  loading={disconnectingId === bank.id}
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950/40"
+                  title="Bankverbindung trennen"
+                >
+                  {disconnectingId !== bank.id && <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                  Trennen
+                </Button>
+              </div>
+            ) : undefined;
+
+            return (
+              <Panel
+                key={bank.id}
+                title={bank.institutionName}
+                action={headerActions}
+                flush
+              >
+                <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                  {bank.accounts.length === 0 ? (
+                    <div className="p-4 text-xs text-zinc-400 text-center">
+                      Keine aktiven Konten für diese Bank hinterlegt.
+                    </div>
+                  ) : (
+                    bank.accounts.map((account) => {
+                      const isSyncing = syncingAccountId === account.id;
+                      const isCc = account.accountType === "credit_card";
+                      const balCents = account.balanceCents ?? 0;
+                      const limitCents = account.creditLimitCents ?? 0;
+                      const availCents = isCc && limitCents > 0 ? Math.max(0, limitCents + balCents) : null;
+
+                      return (
+                        <div key={account.id}>
+                          <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-medium text-sm text-zinc-900 dark:text-zinc-100 truncate">
+                                  {account.accountName}
+                                </span>
+                                <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                                  {account.accountType === "credit_card"
+                                    ? "Kreditkarte"
+                                    : account.accountType === "savings"
+                                      ? "Tagesgeld"
+                                      : account.accountType === "cash"
+                                        ? "Bargeld"
+                                        : account.accountType === "paypal"
+                                          ? "PayPal"
+                                          : "Girokonto"}
+                                </span>
+                                {account.ibanMasked && (
+                                  <span className="text-xs text-zinc-400 tabular-nums">
+                                    {account.ibanMasked}
+                                  </span>
+                                )}
+                              </div>
+
+                              {!bank.isManual && !account.autoSync && (
+                                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                  Automatischer Abruf pausiert
+                                </p>
+                              )}
+
+                              {!bank.isManual && account.lastSyncError && (
+                                <p
+                                  role="status"
+                                  className="mt-1 text-xs text-amber-700 dark:text-amber-400 flex items-start gap-1"
+                                >
+                                  <AlertCircle className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
+                                  <span>
+                                    Letzter Abruf fehlgeschlagen
+                                    {account.syncBackoffUntil &&
+                                    new Date(account.syncBackoffUntil) > new Date()
+                                      ? ` – automatischer Abruf pausiert bis ${new Date(
+                                          account.syncBackoffUntil
+                                        ).toLocaleString("de-DE", {
+                                          day: "2-digit",
+                                          month: "2-digit",
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })}`
+                                      : ""}
+                                    . Manuelles Aktualisieren ist jederzeit möglich.
+                                    <span className="block text-zinc-500 dark:text-zinc-400 truncate" title={account.lastSyncError}>
+                                      {account.lastSyncError}
+                                    </span>
+                                  </span>
+                                </p>
+                              )}
+
+                              {isCc && limitCents > 0 && (
+                                <div className="flex items-center gap-1.5 mt-1 text-xs text-zinc-500 dark:text-zinc-400 flex-wrap tabular-nums">
+                                  <span>Limit: {formatCents(limitCents)}</span>
+                                  {availCents !== null && (
+                                    <>
+                                      <span>·</span>
+                                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                                        Verfügbar: {formatCents(availCents)}
+                                      </span>
+                                    </>
+                                  )}
+                                  {balCents < 0 && (
+                                    <>
+                                      <span>·</span>
+                                      <span className="text-red-600 dark:text-red-400 font-medium">
+                                        Offen: {formatCents(Math.abs(balCents))}
+                                      </span>
+                                    </>
+                                  )}
+                                  {account.billingDayOfMonth && (
+                                    <>
+                                      <span>·</span>
+                                      <span>Abrechnung: {account.billingDayOfMonth}.</span>
+                                    </>
+                                  )}
+                                  {account.settlementAccountId && (
+                                    <>
+                                      <span>·</span>
+                                      <span>
+                                        Ausgleich über{" "}
+                                        {allAccounts.find((a) => a.id === account.settlementAccountId)?.accountName ?? "Girokonto"}
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 shrink-0 flex-wrap">
+                              {/* Saldo / Schulden */}
+                              <div className="text-right">
+                                <div
+                                  className={cn(
+                                    "font-semibold text-sm tabular-nums",
+                                    isCc
+                                      ? balCents < 0
+                                        ? "text-red-600 dark:text-red-400"
+                                        : "text-emerald-600 dark:text-emerald-400"
+                                      : account.balanceCents !== null && account.balanceCents < 0
+                                        ? "text-red-600 dark:text-red-400"
+                                        : "text-zinc-900 dark:text-zinc-100"
+                                  )}
+                                >
+                                  {isCc
+                                    ? formatCents(balCents)
+                                    : account.balanceCents !== null
+                                      ? formatCents(account.balanceCents)
+                                      : "–"}
+                                </div>
+                              </div>
+
+                              {/* Aktionen als Gruppe rechts: häufigste Aktion sichtbar, Rest im Menü */}
+                              <div className="flex items-center gap-2">
+                                {account.accountType === "credit_card" && (
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => {
+                                      setTransferDefaultTargetId(account.id);
+                                      setTransferModalOpen(true);
+                                    }}
+                                    className="min-h-11 bg-brand/12 hover:bg-brand/20 dark:bg-brand/18 dark:hover:bg-brand/18 text-brand dark:text-brand-light border-brand/28 dark:border-brand/32"
+                                  >
+                                    <ArrowRightLeft className="w-3 h-3" aria-hidden="true" />
+                                    Ausgleichen
+                                  </Button>
+                                )}
+
+                                {!bank.isManual && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSyncAccount(account.id)}
+                                    disabled={isSyncing}
+                                    aria-label={`Umsätze von ${account.accountName} jetzt abrufen`}
+                                    title="Jetzt Umsätze abrufen"
+                                    className="inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 transition cursor-pointer disabled:opacity-50"
+                                  >
+                                    <RefreshCw
+                                      aria-hidden="true"
+                                      className={cn("w-4 h-4", isSyncing && "animate-spin text-brand")}
+                                    />
+                                  </button>
+                                )}
+
+                                {/* Seltene Aktionen im Menü, Löschen zuletzt */}
+                                <Menu
+                                  label={`Weitere Aktionen für ${account.accountName}`}
+                                  items={[
+                                    {
+                                      label: "Bearbeiten",
+                                      icon: <Pencil className="w-4 h-4 text-zinc-400" aria-hidden="true" />,
+                                      onSelect: () => {
+                                        setAccountToEdit(account);
+                                        setManualAccountModalOpen(true);
+                                      },
+                                    },
+                                    ...(bank.isManual
+                                      ? [
+                                          {
+                                            label: "Kassensturz",
+                                            icon: <Scale className="w-4 h-4 text-zinc-400" aria-hidden="true" />,
+                                            onSelect: () => {
+                                              setReconciliationAccount(account);
+                                              setReconciliationModalOpen(true);
+                                            },
+                                          },
+                                        ]
+                                      : [
+                                          {
+                                            label: account.autoSync
+                                              ? "Automatischen Abruf pausieren"
+                                              : "Automatischen Abruf aktivieren",
+                                            icon: <RefreshCw className="w-4 h-4 text-zinc-400" aria-hidden="true" />,
+                                            onSelect: () => handleToggleAutoSync(account, !account.autoSync),
+                                          },
+                                        ]),
+                                    { separator: true as const },
+                                    {
+                                      label: account.accountType === "credit_card" ? "Kreditkarte löschen" : "Konto löschen",
+                                      icon: <Trash2 className="w-4 h-4" aria-hidden="true" />,
+                                      tone: "danger" as const,
+                                      disabled: deletingAccountId === account.id,
+                                      onSelect: () => handleDeleteAccount(account),
+                                    },
+                                  ]}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Historie / Letzte Umsätze Expander */}
+                          <div className="px-4 py-2 bg-zinc-50/60 dark:bg-zinc-800/40 border-t border-zinc-100 dark:border-zinc-800/60 flex items-center justify-between text-xs">
+                            <button
+                              type="button"
+                              onClick={() => toggleAccountHistory(account.id)}
+                              className="inline-flex items-center gap-1.5 font-medium text-zinc-600 dark:text-zinc-300 hover:text-brand dark:hover:text-brand-light transition cursor-pointer"
+                            >
+                              <History className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {expandedAccountIds[account.id]
+                                  ? "Letzte Umsätze ausblenden"
+                                  : `Letzte Umsätze (${account.recentTransactions?.length || 0})`}
+                              </span>
+                              {expandedAccountIds[account.id] ? (
+                                <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                              ) : (
+                                <ChevronRight className="w-3 h-3" aria-hidden="true" />
+                              )}
+                            </button>
+                            <Link
+                              href={`/transactions?bankAccountId=${account.id}`}
+                              className="text-brand dark:text-brand-light hover:underline inline-flex items-center gap-1"
+                            >
+                              <span>Alle Buchungen</span>
+                              <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                            </Link>
+                          </div>
+
+                          {/* Historie Liste wenn aufgeklappt */}
+                          {expandedAccountIds[account.id] && (
+                            <div className="px-4 py-3 bg-zinc-50/30 dark:bg-zinc-900/50 border-t border-zinc-100 dark:border-zinc-800/60 space-y-2">
+                              {(!account.recentTransactions || account.recentTransactions.length === 0) ? (
+                                <div className="py-3 text-center space-y-2">
+                                  <p className="text-xs text-zinc-500">
+                                    Noch keine Umsätze für dieses Konto vorhanden.
+                                  </p>
+                                  {!bank.isManual && (
+                                    <Button
+                                      size="sm"
+                                      onClick={() => handleSyncAccount(account.id)}
+                                      loading={isSyncing}
+                                    >
+                                      {!isSyncing && <RefreshCw className="w-3 h-3" aria-hidden="true" />}
+                                      Jetzt abrufen
+                                    </Button>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                                  {account.recentTransactions.map((tx) => {
+                                    const isIncome = tx.type === "income";
+                                    return (
+                                      <div
+                                        key={tx.id}
+                                        className="py-2 flex items-center justify-between gap-3 text-xs"
+                                      >
+                                        <div className="min-w-0">
+                                          <div className="font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                            {tx.merchant || tx.description}
+                                          </div>
+                                          <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                                            <span className="tabular-nums">{formatDateDE(tx.date)}</span>
+                                            {tx.categoryName && (
+                                              <>
+                                                <span>·</span>
+                                                <span className="truncate">{tx.categoryName}</span>
+                                              </>
+                                            )}
+                                          </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                          <div
+                                            className={cn(
+                                              "font-semibold text-xs shrink-0 text-right tabular-nums",
+                                              isIncome
+                                                ? "text-emerald-600 dark:text-emerald-400"
+                                                : "text-zinc-900 dark:text-zinc-100"
+                                            )}
+                                          >
+                                            {isIncome ? "+" : "−"}{formatCents(Math.abs(tx.amountCents))}
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setRecurringModalPrefill({
+                                                transactionId: tx.id,
+                                                name: tx.merchant || tx.description,
+                                                amountCents: Math.abs(tx.amountCents),
+                                                type: tx.type,
+                                                categoryId: tx.categoryId,
+                                                date: tx.date,
+                                              })
+                                            }
+                                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition cursor-pointer"
+                                            title="Als wiederkehrende Fixkosten anlegen"
+                                          >
+                                            <Repeat className="w-3 h-3" aria-hidden="true" />
+                                            <span className="hidden sm:inline">Als Fixkosten</span>
+                                          </button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </Panel>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+        <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        Nur Lesezugriff auf Salden und Umsätze. Anmeldung und TAN laufen direkt bei deiner Bank;
+        Zugangsdaten werden verschlüsselt gespeichert.
+      </p>
+
+      {/* MODAL: Bank auswählen & verbinden */}
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Bank oder Kreditkarte verbinden"
+        description="Wähle deine Bank aus."
+        size="lg"
+        footer={
+          <p className="w-full text-center text-xs text-zinc-500">
+            <span className="flex items-center justify-center gap-1">
+              <Lock className="w-3 h-3 text-emerald-600" />
+              <span>
+                {isLiveMode
+                  ? "Weiterleitung zur Anmeldeseite deiner Bank"
+                  : isDemoAvailable
+                    ? "Offline-Sandbox-Modus: Simuliert Testkonten & Buchungen"
+                    : "Bank-Synchronisation nicht eingerichtet (API-Keys fehlen)"}
+              </span>
+            </span>
+          </p>
+        }
+      >
+        {/* Suche & Filter-Pills bleiben beim Scrollen der Liste stehen. Sticky rechnet
+            ab dem Innenabstand des Scrollbereichs; -top-4/-mt-4/pt-4 deckt diesen mit ab,
+            sonst scheint die Liste darüber durch. */}
+        <div className="sticky -top-4 z-10 -mt-4 space-y-3 border-b border-zinc-100 bg-white pt-4 pb-3 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="relative">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Bankname suchen (z. B. ING, C24, Sparkasse, TF Bank)..."
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 focus:outline-hidden focus:ring-2 focus:ring-brand"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter("all")}
+              className={cn(
+                "px-3 py-1 text-xs font-semibold rounded-lg transition",
+                categoryFilter === "all"
+                  ? "bg-brand text-white"
+                  : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+              )}
+            >
+              Alle
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategoryFilter("giro")}
+              className={cn(
+                "px-3 py-1 text-xs font-semibold rounded-lg transition",
+                categoryFilter === "giro"
+                  ? "bg-brand text-white"
+                  : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+              )}
+            >
+              Girokonten
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategoryFilter("credit_card")}
+              className={cn(
+                "px-3 py-1 text-xs font-semibold rounded-lg transition",
+                categoryFilter === "credit_card"
+                  ? "bg-brand text-white"
+                  : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
+              )}
+            >
+              Kreditkarten
+            </button>
+          </div>
+        </div>
+
+        {/* Institutsliste */}
+        <div className="divide-y divide-zinc-100 py-2 dark:divide-zinc-800/80">
+          {filteredInstitutions.length === 0 ? (
+            <div className="p-8 text-center text-xs text-zinc-400">
+              Keine Bank gefunden, die „{searchQuery}“ entspricht.
+            </div>
+          ) : (
+            filteredInstitutions.map((inst) => {
+              const isConnecting = connectingId === inst.id;
+              const isAlreadyConnected = connectedBanks.some(
+                (b) => b.institutionId === inst.id
+              );
+
+              return (
+                <div
+                  key={inst.id}
+                  className="p-3 flex items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 rounded-xl transition"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-xs shrink-0"
+                      style={{ backgroundColor: inst.brandColor }}
+                    >
+                      {inst.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate">
+                          {inst.name}
+                        </span>
+                        {inst.category === "credit_card" && (
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 font-semibold">
+                            Kreditkarte
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-zinc-400 truncate">
+                        {inst.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleConnect(inst)}
+                    disabled={isConnecting || isAlreadyConnected}
+                    className={cn(
+                      "px-3 py-1.5 rounded-xl font-bold text-xs transition flex items-center gap-1.5 shrink-0 cursor-pointer",
+                      isAlreadyConnected
+                        ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-400 cursor-not-allowed"
+                        : "bg-brand text-white hover:opacity-90"
+                    )}
+                  >
+                    {isConnecting ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Verbinde...</span>
+                      </>
+                    ) : isAlreadyConnected ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Verbunden</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Verbinden</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </Modal>
+
+      {/* MODAL: Live-Modus aktivieren & API-Keys Anleitung */}
+      <Modal
+        open={liveInfoOpen}
+        onClose={() => setLiveInfoOpen(false)}
+        title="Bankanbindung aktivieren"
+        description="Echte Konten von ING, C24, Sparkasse & Co. anbinden"
+        icon={
+          <ModalIcon>
+            <Key className="w-5 h-5" />
+          </ModalIcon>
+        }
+        size="lg"
+        footer={<Button onClick={() => setLiveInfoOpen(false)}>Verstanden</Button>}
+      >
+        <div className="space-y-4 text-xs text-zinc-600 dark:text-zinc-300">
+          <div className="p-3 rounded-xl bg-brand/12 dark:bg-brand/18 border border-brand/28 dark:border-brand/32 text-brand dark:text-brand-light">
+            <p className="font-semibold mb-1">
+              Warum sehe ich bisher Demo-Konten?
+            </p>
+            <p className="text-xs leading-relaxed">
+              Damit Cashflow sofort ohne Registrierung lokal ausprobiert
+              werden kann, startet die App standardmäßig im sicheren
+              Sandbox-Modus. Klickst du auf eine Bank, werden simulierte
+              Beispieldaten erzeugt.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-xs">
+              In drei Schritten einrichten
+            </h4>
+
+            <div className="flex gap-3">
+              <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                1
+              </div>
+              <div>
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  Kostenlosen Enable Banking Account erstellen
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Registriere dich kostenlos auf{" "}
+                  <a
+                    href="https://enablebanking.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-brand underline font-semibold inline-flex items-center gap-0.5"
+                  >
+                    enablebanking.com
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </a>{" "}
+                  und erstelle eine neue Application für persönliche
+                  Finanzen.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                2
+              </div>
+              <div>
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  Application ID & Private Key kopieren
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Lade deinen RSA Private Key (<code>key.pem</code>) herunter
+                  und notiere deine <code>Application ID</code>.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                3
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  Redirect URL in Enable Banking hinterlegen
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Trage in deiner Enable Banking Application unter{" "}
+                  <strong>Redirect URLs</strong> exakt diese URL ein:
+                </p>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <code className="flex-1 p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-brand dark:text-brand-light tabular-nums text-xs break-all select-all border border-zinc-200 dark:border-zinc-700">
+                    {typeof window !== "undefined"
+                      ? `${window.location.origin}/api/bank-sync/callback`
+                      : "http://localhost:3000/api/bank-sync/callback"}
+                  </code>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const url = `${window.location.origin}/api/bank-sync/callback`;
+                      navigator.clipboard.writeText(url);
+                      toast.success("Callback-URL kopiert.");
+                    }}
+                    className="shrink-0"
+                  >
+                    Kopieren
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <div className="w-6 h-6 rounded-full bg-brand text-white font-bold flex items-center justify-center shrink-0 text-xs">
+                4
+              </div>
+              <div>
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  In Docker / .env eintragen & neu starten
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Füge die beiden Variablen in deine{" "}
+                  <code>docker-compose.yml</code> oder <code>.env</code> ein:
+                </p>
+                <pre className="mt-2 p-2.5 rounded-xl bg-zinc-900 text-zinc-200 text-xs tabular-nums overflow-x-auto">
+                  {`ENABLE_BANKING_APPLICATION_ID="deine-app-uuid"\nENABLE_BANKING_PRIVATE_KEY="/app/key.pem"`}
+                </pre>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200 text-xs leading-relaxed">
+            <strong>Nach dem Neustart:</strong> Klickst du auf eine Bank,
+            wirst du direkt zum offiziellen Login deiner Hausbank
+            weitergeleitet. Nach Bestätigung per Bank-App landen deine echten
+            Salden und Umsätze in Cashflow.
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal: Fixkosten direkt aus Buchung anlegen */}
+      <CreateRecurringModal
+        open={!!recurringModalPrefill}
+        onClose={() => setRecurringModalPrefill(null)}
+        categories={categories}
+        prefill={recurringModalPrefill}
+      />
+
+      {/* Modal: Manuelles Konto oder Karte anlegen / bearbeiten */}
+      <ManualAccountModal
+        open={manualAccountModalOpen}
+        onClose={() => {
+          setManualAccountModalOpen(false);
+          setAccountToEdit(null);
+        }}
+        accountToEdit={accountToEdit}
+        settlementAccountOptions={allAccounts
+          .filter((a) => a.accountType !== "credit_card")
+          .map((a) => ({ id: a.id, accountName: a.accountName }))}
+      />
+
+      {/* Modal: Kartenausgleich / Umbuchung zwischen Konten */}
+      <AccountTransferModal
+        open={transferModalOpen}
+        onClose={() => {
+          setTransferModalOpen(false);
+          setTransferDefaultTargetId(null);
+        }}
+        accounts={allAccounts}
+        defaultTargetAccountId={transferDefaultTargetId}
+      />
+
+      {/* Modal: Kassensturz & Saldenabgleich für manuelle Konten */}
+      <BalanceReconciliationModal
+        open={reconciliationModalOpen}
+        onClose={() => {
+          setReconciliationModalOpen(false);
+          setReconciliationAccount(null);
+        }}
+        account={reconciliationAccount}
+      />
+
+      {/* App-eigener Bestätigungsdialog für Banking-Aktionen */}
+      <ConfirmModal
+        open={Boolean(bankingConfirm)}
+        title={bankingConfirm?.title}
+        message={bankingConfirm?.message || ""}
+        confirmText="Bestätigen"
+        cancelText="Abbrechen"
+        variant="danger"
+        loading={bankingConfirmLoading}
+        onCancel={() => setBankingConfirm(null)}
+        onConfirm={async () => {
+          if (!bankingConfirm) return;
+          setBankingConfirmLoading(true);
+          try {
+            await bankingConfirm.onConfirm();
+          } finally {
+            setBankingConfirmLoading(false);
+          }
+        }}
+      />
+    </div>
+  );
+}
