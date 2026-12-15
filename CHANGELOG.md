@@ -4,6 +4,12 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.1.1] – 2026-12-15
+
+### Changed
+- Abhängigkeiten aktualisiert: Next.js 16.5.1, Better Auth 1.7.30 (mit Passkey), unpdf 3.0.0 und lucide-react 1.89.0.
+- Docker-Image auf Node.js 22.24.0.
+
 ## [1.1.0] – 2026-12-06
 
 Erste Version im neuen Repository: selbst gehostete Web-App (PWA) für Fixkosten, Einnahmen, Ausgaben und Konten, als Docker-Image für `linux/amd64` und `linux/arm64`. Bestehende Datenbanken werden beim Start ohne Zutun übernommen.
@@ -37,5 +43,6 @@ Erste Version im neuen Repository: selbst gehostete Web-App (PWA) für Fixkosten
 - Push-Benachrichtigungen, Hell- und Dunkelmodus, Suche mit Tastenkürzel (Strg/Cmd + K).
 - Docker-Image mit schreibgeschütztem Anwendungscode, Healthcheck und Update-Hinweis über GitHub-Releases.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/MHabachia/cashflow/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/MHabachia/cashflow/releases/tag/v1.1.0
