@@ -4,7 +4,9 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
-Mit Datenbank-Migration (15): neue Spalte für die beständige Konto-Kennung. Nach dem Update jede Bank einmal abrufen, bevor ihre Zustimmung abläuft.
+## [1.1.4] – 2026-12-25
+
+Fehlerkorrekturen für verbundene Bankkonten. Mit Datenbank-Migration (15), sie läuft beim Start automatisch und ergänzt eine Spalte für die beständige Konto-Kennung. Vor dem Update eine Sicherung anlegen und danach jede Bank einmal abrufen, bevor du ihre Zustimmung erneuerst.
 
 ### Changed
 - Neu verbundene Konten heißen wie das Produkt bei der Bank statt wie der Kontoinhaber. Vorhandene Namen bleiben.
@@ -83,7 +85,8 @@ Erste Version im neuen Repository: selbst gehostete Web-App (PWA) für Fixkosten
 - Push-Benachrichtigungen, Hell- und Dunkelmodus, Suche mit Tastenkürzel (Strg/Cmd + K).
 - Docker-Image mit schreibgeschütztem Anwendungscode, Healthcheck und Update-Hinweis über GitHub-Releases.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.1.4...HEAD
+[1.1.4]: https://github.com/MHabachia/cashflow/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/MHabachia/cashflow/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/MHabachia/cashflow/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/MHabachia/cashflow/compare/v1.1.0...v1.1.1
