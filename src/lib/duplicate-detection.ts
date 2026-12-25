@@ -9,12 +9,15 @@
  * und Reihenfolge der Gruppen bleiben gleich.
  */
 
+import { isBankBooking } from "@/lib/bank-booking";
+
 export interface DuplicateGroupItem {
   id: string;
   date: string;
   description: string;
   amountCents: number;
   type: "expense" | "income";
+  bankAccountId?: string | null;
   bankAccountName?: string | null;
   bankTransactionId?: string | null;
   categoryId?: string;
@@ -83,6 +86,7 @@ export function findDuplicateGroups(
     description: row.description,
     amountCents: row.amountCents,
     type: row.type,
+    bankAccountId: row.bankAccountId,
     bankAccountName: row.bankAccountId ? accountNames.get(row.bankAccountId) || "Konto" : "Manuell",
     bankTransactionId: row.bankTransactionId,
     categoryId: row.categoryId,
@@ -133,6 +137,8 @@ export function removeDuplicateItem(groups: DuplicateGroup[], groupId: string, t
 }
 
 /** Von der Bank übernommene Buchungen lassen sich nicht löschen (siehe deleteTransactionAction). */
-export function isDeletableDuplicate(item: Pick<DuplicateGroupItem, "bankTransactionId">): boolean {
-  return !item.bankTransactionId;
+export function isDeletableDuplicate(
+  item: Pick<DuplicateGroupItem, "bankTransactionId" | "bankAccountId">
+): boolean {
+  return !isBankBooking(item);
 }

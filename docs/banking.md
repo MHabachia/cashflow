@@ -26,6 +26,10 @@ Cashflow kann Bankbuchungen und Kreditkartenumsätze über PSD2 (Enable Banking)
 
 **Trennen** auf der Bankkarte entfernt die Bankverbindung und ihre Konten; die Buchungen bleiben als manuelle Buchungen erhalten. Vorher beendet die App die Session bei Enable Banking (`DELETE /sessions/{id}`). Laut Enable Banking wird damit auch die Zustimmung bei der Bank beendet, soweit die Bank das unterstützt.
 
+Verbindest du die Bank später neu, hängt der nächste Abruf die vorhandenen Buchungen wieder an das Konto, statt sie doppelt anzulegen. Kategorie, Beleg und Aufteilung bleiben erhalten. Voraussetzung ist, dass Datum, Betrag und Typ unverändert sind. Vergibt die Bank beim Verbinden neue Kennungen, muss auch der Händler übereinstimmen. Bis dahin lassen sich getrennte Buchungen bearbeiten, löschen und einem anderen Konto zuordnen. Buchungen, die du löschst oder einem anderen Konto zuordnest, kommen beim nächsten Abruf neu hinzu.
+
+Sind durch früheres Trennen und Verbinden doppelte Buchungen entstanden, findest du sie unter **Werkzeuge** mit der Duplikat-Suche und kannst die Buchung ohne Konto dort löschen.
+
 Ist Enable Banking nicht erreichbar, wird trotzdem getrennt. Die App weist dann darauf hin, dass die Freigabe bei der Bank bis zu ihrem Ablaufdatum weiterläuft; sie lässt sich auch im Online-Banking widerrufen.
 
 ## Umbuchungen und manuelle Zuordnung

@@ -13,7 +13,7 @@ import { BankApiError, getBankSyncProvider } from "./provider";
 import { findMatchingRule } from "@/lib/category-rules";
 import { detectOwnAccountTransfers } from "@/lib/transfer-detection";
 import { applyCardSettlements } from "@/lib/card-settlement";
-import { and, eq, sql, desc, gte, lte } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql, desc, gte, lte } from "drizzle-orm";
 import {
   findMatchingRecurring,
   matchWindowDays,
@@ -175,6 +175,64 @@ export function findMatchingCategory(
   return defaultCat.id;
 }
 
+type SyncTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Sucht nach „Bank trennen“ und erneutem Verbinden die Buchung ohne Konto, die
+ * zu einem abgerufenen Umsatz gehört, statt ihn doppelt anzulegen. Benutzer,
+ * Datum, Betrag und Typ müssen immer passen, dazu die Bank-ID.
+ *
+ * Bank-IDs können sich beim Verbinden ändern: In Ersatz-IDs steckt die
+ * Konto-Kennung, und die `transaction_id` von Enable Banking ist nicht
+ * beständig. Fehlt die ID, entscheidet deshalb der Händler. Ausgenommen sind
+ * Buchungen, deren ID der Abruf selbst enthält: Sie gehören zu jenem Umsatz.
+ */
+function findDetachedTransaction(
+  tx: SyncTx,
+  raw: {
+    userId: string;
+    bankTransactionId: string;
+    date: string;
+    amountCents: number;
+    type: "expense" | "income";
+    merchantName: string;
+  },
+  fetchedIds: ReadonlySet<string>
+): { id: string } | undefined {
+  const candidates = tx
+    .select({
+      id: transactions.id,
+      bankTransactionId: transactions.bankTransactionId,
+      merchant: transactions.merchant,
+      description: transactions.description,
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, raw.userId),
+        isNull(transactions.bankAccountId),
+        isNotNull(transactions.bankTransactionId),
+        eq(transactions.date, raw.date),
+        eq(transactions.amountCents, raw.amountCents),
+        eq(transactions.type, raw.type)
+      )
+    )
+    .orderBy(asc(transactions.createdAt), asc(transactions.id))
+    .all();
+
+  const sameId = candidates.find((c) => c.bankTransactionId === raw.bankTransactionId);
+  if (sameId) return sameId;
+
+  return candidates.find(
+    (c) =>
+      !fetchedIds.has(c.bankTransactionId!) &&
+      // Beim Bearbeiten geht der Händler verloren, die Beschreibung bleibt
+      (c.merchant === null
+        ? c.description === raw.merchantName
+        : c.merchant === raw.merchantName.slice(0, 50))
+  );
+}
+
 /**
  * Synchronisiert Umsätze für ein bestimmtes Bankkonto.
  * - Entschlüsselt das Token über den Krypto-Vault.
@@ -330,6 +388,7 @@ export async function syncBankAccountTransactions(
     let importedCount = 0;
     let skippedCount = 0;
     const now = new Date();
+    const fetchedIds = new Set(fetched.transactions.map((t) => t.bankTransactionId));
 
     // 5. Transaktions-Import mit atomarer Deduplizierung
     db.transaction((tx) => {
@@ -392,6 +451,33 @@ export async function syncBankAccountTransactions(
           rawTx.debtorName ||
           rawTx.remittanceInformation ||
           "Bankumsatz";
+
+        // Nach „Bank trennen“ und erneutem Verbinden: vorhandene Buchung wieder
+        // anhängen. Kategorie, Beleg und Prüfstatus bleiben unverändert.
+        const detached = findDetachedTransaction(
+          tx,
+          {
+            userId,
+            bankTransactionId: rawTx.bankTransactionId,
+            date: rawTx.bookingDate,
+            amountCents: absAmount,
+            type: txType,
+            merchantName,
+          },
+          fetchedIds
+        );
+        if (detached) {
+          tx.update(transactions)
+            .set({
+              bankAccountId: account.id,
+              bankTransactionId: rawTx.bankTransactionId,
+              updatedAt: now,
+            })
+            .where(eq(transactions.id, detached.id))
+            .run();
+          skippedCount++;
+          continue;
+        }
 
         // Prüfen, ob eine passende Fixkostenvorlage existiert
         const matchingRecurring = findMatchingRecurring(userRecurring, {

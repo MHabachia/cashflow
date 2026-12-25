@@ -12,6 +12,7 @@ import {
 import { requireUser } from "@/lib/session";
 import { publicErrorMessage } from "@/lib/errors";
 import { userOwnsAllCategories, userOwnsCategory } from "@/lib/ownership";
+import { isBankBooking } from "@/lib/bank-booking";
 import { BANK_TRANSACTION_DELETE_ERROR } from "@/lib/transaction-messages";
 import {
   firstIssueMessage,
@@ -284,7 +285,7 @@ export async function updateTransactionAction(input: TransactionInput) {
 
   if (accountChanged) {
     // Buchungen aus dem Bank-Abruf bleiben an ihr Konto gebunden
-    if (oldRow.bankTransactionId) {
+    if (isBankBooking(oldRow)) {
       return {
         success: false,
         error: "Das Konto einer Buchung aus dem Bank-Abruf lässt sich nicht ändern.",
@@ -335,7 +336,7 @@ export async function updateTransactionAction(input: TransactionInput) {
 
     // Kontostand korrigieren. Bank-synchronisierte Buchungen ausgenommen:
     // dort liefert die Bank den Saldo.
-    if (!oldRow.bankTransactionId) {
+    if (!isBankBooking(oldRow)) {
       const oldSigned = signed(oldRow.type, oldRow.amountCents);
       const newSigned = signed(data.type, data.amountCents);
       if (accountChanged) {
@@ -359,6 +360,9 @@ export async function updateTransactionAction(input: TransactionInput) {
       paymentMethod: data.paymentMethod,
       receiptPath: data.receiptPath ?? null,
       bankAccountId: newBankAccountId,
+      // Getrennte Bankbuchung einem Konto zugeordnet: Mit der alten Bank-ID
+      // gälte sie dort wieder als Bankbuchung und wäre gesperrt
+      ...(accountChanged ? { bankTransactionId: null } : {}),
       ...(classificationChanged ? { manuallyClassified: true } : {}),
       updatedAt: now,
     })
@@ -392,7 +396,7 @@ export async function deleteTransactionAction(
     .where(and(eq(transactions.id, id), eq(transactions.userId, user.id)))
     .get();
 
-  if (existing?.bankTransactionId) {
+  if (existing && isBankBooking(existing)) {
     return { success: false, error: BANK_TRANSACTION_DELETE_ERROR };
   }
 
@@ -543,7 +547,7 @@ export async function batchDeleteTransactionsAction(rawIds: string[]) {
       const balanceDeltas = new Map<string, number>();
       const deletableIds: string[] = [];
       for (const row of rows) {
-        if (row.bankTransactionId) {
+        if (isBankBooking(row)) {
           skippedBankCount++;
           continue;
         }

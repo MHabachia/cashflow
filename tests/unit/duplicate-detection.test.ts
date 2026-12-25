@@ -18,6 +18,7 @@ function referenceGroups(userTx: DuplicateCandidate[], accMap: Map<string, strin
     description: t.description,
     amountCents: t.amountCents,
     type: t.type,
+    bankAccountId: t.bankAccountId,
     bankAccountName: t.bankAccountId ? accMap.get(t.bankAccountId) || "Konto" : "Manuell",
     bankTransactionId: t.bankTransactionId,
     categoryId: t.categoryId,
@@ -134,12 +135,17 @@ describe("Duplikatsuche", () => {
 });
 
 describe("Duplikate bearbeiten", () => {
-  const item = (id: string, bankTransactionId: string | null = null): DuplicateGroupItem => ({
+  const item = (
+    id: string,
+    bankTransactionId: string | null = null,
+    bankAccountId: string | null = null
+  ): DuplicateGroupItem => ({
     id,
     date: "2026-11-29",
     description: "Duplikat-Test Shop",
     amountCents: 1234,
     type: "expense",
+    bankAccountId,
     bankAccountName: "Manuell",
     bankTransactionId,
   });
@@ -161,9 +167,10 @@ describe("Duplikate bearbeiten", () => {
     assert.deepEqual(removeDuplicateItem(groups, "g2", "e").map((g) => g.groupId), ["g1"]);
   });
 
-  it("nur manuelle Buchungen sind löschbar, Bankumsätze nicht", () => {
+  it("nur manuelle und getrennte Buchungen sind löschbar, Bankumsätze nicht", () => {
     assert.equal(isDeletableDuplicate(item("x")), true);
-    assert.equal(isDeletableDuplicate(item("y", "bank-tx-1")), false);
+    assert.equal(isDeletableDuplicate(item("y", "bank-tx-1", "acc-1")), false);
+    assert.equal(isDeletableDuplicate(item("z", "bank-tx-1")), true, "Bank wurde getrennt");
   });
 
   it("die Werkzeuge binden den Dialog pro Prüfung neu ein, damit er die aktuellen Gruppen zeigt", () => {
