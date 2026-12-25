@@ -26,6 +26,8 @@ Cashflow kann Bankbuchungen und Kreditkartenumsätze über PSD2 (Enable Banking)
 
 Enable Banking vergibt bei jeder Zustimmung neue Konto-Kennungen. Damit das Erneuern kein Konto doppelt anlegt, speichert die App zusätzlich eine beständige Kennung (`identification_hash`). Sie wird aus der Kontonummer gebildet. Zwei Karten ohne IBAN oder zwei Währungskonten mit gemeinsamer IBAN bleiben so getrennt. Name, Nummer und Notizen kannst du ändern, das Konto wird trotzdem wiedererkannt.
 
+Kontoart und Bezeichnung übernimmt die App von der Bank: Kreditkarte, Sparkonto oder Girokonto. Nennt die Bank keine Bezeichnung, steht dort der Kontoinhaber. Liefert sie statt einer IBAN eine Karten- oder Kontonummer, zeigt die App deren letzte vier Stellen. Sparkonten zählen zum Nettovermögen, aber nicht zum Startsaldo der Prognose.
+
 Konten, die vor Migration 15 verbunden wurden, bekommen die Kennung beim nächsten Abruf. Läuft die Zustimmung vorher ab, vergleicht die App die verkürzte IBAN und die Währung. Ist die Zuordnung nicht eindeutig, legt sie das Konto neu an. Den alten Eintrag kannst du dann löschen.
 
 Haben sich zwei Konten in einer früheren Version einen Eintrag geteilt, verbinde die Bank erneut. Das fehlende Konto kommt dann hinzu. Bereits vermischte Umsätze kann die App nicht trennen.

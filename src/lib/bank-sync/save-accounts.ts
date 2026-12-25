@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import type { db } from "../db";
 import { bankAccounts } from "../db/schema";
-import { hasKnownIban, matchBankAccounts } from "./account-matching";
+import { hasKnownNumber, matchBankAccounts } from "./account-matching";
 import type { DiscoveredAccount } from "./provider";
 
 type SaveTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -33,7 +33,9 @@ export function saveDiscoveredAccounts(
           identificationHash: acc.identificationHash ?? existing.identificationHash,
           // Selbst vergebenen Namen und selbst eingetragene Nummer behalten
           accountName: existing.accountName || acc.accountName,
-          ibanMasked: hasKnownIban(existing) ? existing.ibanMasked : acc.ibanMasked,
+          ibanMasked: hasKnownNumber(existing) ? existing.ibanMasked : acc.ibanMasked,
+          // Lässt sich bei verbundenen Konten nicht selbst ändern, die Bank gibt sie vor
+          accountType: acc.accountType,
           balanceCents: acc.balanceCents !== null ? acc.balanceCents : existing.balanceCents,
           // Neue Freigabe: alten Fehler und Abruf-Pause zurücksetzen
           lastSyncError: null,

@@ -7,7 +7,7 @@
  * können Währungskonten mit gemeinsamer IBAN denselben Hash haben.
  */
 
-/** Maske für Konten, zu denen die Bank keine IBAN liefert. Sagt nichts über das Konto aus. */
+/** Maske für Konten, zu denen die Bank keine Nummer liefert. Sagt nichts über das Konto aus. */
 export const UNKNOWN_IBAN_MASK = "**** **** **** ****";
 
 export interface AccountIdentity {
@@ -17,8 +17,11 @@ export interface AccountIdentity {
   currency: string;
 }
 
-export const hasKnownIban = (account: Pick<AccountIdentity, "ibanMasked">): boolean =>
+export const hasKnownNumber = (account: Pick<AccountIdentity, "ibanMasked">): boolean =>
   Boolean(account.ibanMasked) && account.ibanMasked !== UNKNOWN_IBAN_MASK;
+
+/** Eine IBAN beginnt mit dem Länderkürzel, die Maske einer Karte mit Sternen. */
+const hasIban = (account: Pick<AccountIdentity, "ibanMasked">): boolean => /^[A-Z]{2}/.test(account.ibanMasked ?? "");
 
 /**
  * Liefert je gefundenem Konto den gespeicherten Eintrag, null für ein neues.
@@ -59,14 +62,15 @@ export function matchBankAccounts<T extends AccountIdentity>(
   runStage((a, b) => sameHash(a, b) && a.currency === b.currency, { unique: false });
   // 3. Die Bank meldet die Währung anders, z. B. XXX
   runStage(sameHash, { unique: true });
-  // 4. Eintrag ohne Hash (bis 1.1.3): verkürzte IBAN
+  // 4. Eintrag ohne Hash (bis 1.1.3): verkürzte Nummer
   runStage(
-    (a, b) => isHashMissing(a, b) && hasKnownIban(a) && a.ibanMasked === b.ibanMasked && a.currency === b.currency,
+    (a, b) => isHashMissing(a, b) && hasKnownNumber(a) && a.ibanMasked === b.ibanMasked && a.currency === b.currency,
     { unique: true }
   );
-  // 5. Eintrag ohne Hash und ohne IBAN
+  // 5. Eintrag ohne Hash und ohne IBAN. Bis 1.1.3 blieb auch eine gelieferte
+  // Kartennummer unbekannt, das Konto kann deshalb jetzt eine haben
   runStage(
-    (a, b) => isHashMissing(a, b) && !hasKnownIban(a) && !hasKnownIban(b) && a.currency === b.currency,
+    (a, b) => isHashMissing(a, b) && !hasIban(a) && !hasKnownNumber(b) && a.currency === b.currency,
     { unique: true }
   );
 

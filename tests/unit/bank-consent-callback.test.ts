@@ -203,7 +203,7 @@ describe("Bank-Sync Consent, CSRF-State & Callback Flow", () => {
                 {
                   uid: testAccountUid,
                   account_id: { iban: testIban },
-                  account_type: "CACC",
+                  cash_account_type: "CACC",
                   currency: "EUR",
                   name: "ING Girokonto",
                 },
