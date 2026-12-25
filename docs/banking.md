@@ -20,7 +20,15 @@ Cashflow kann Bankbuchungen und Kreditkartenumsätze über PSD2 (Enable Banking)
 2. Gewünschte Bank oder Karte aus dem Katalog auswählen.
 3. Weiterleitung zur Anmeldeseite der Bank; dort Login und Freigabe (die Zustimmung gilt 90 Tage).
 4. Nach erfolgreicher Freigabe leitet die Bank zurück auf Cashflow (`/api/bank-sync/callback`). Die Konten und Karten werden angelegt.
-5. Über **„Alle synchronisieren“** oder den Sync-Button am jeweiligen Konto werden neue Umsätze abgerufen, idempotent dedupliziert und automatisch bestehenden Fixkosten-Verträgen (Miete, Strom, Abos) bzw. Kategorien zugeordnet.
+5. Über **„Alle synchronisieren“** oder den Sync-Button am jeweiligen Konto werden neue Umsätze abgerufen und automatisch bestehenden Fixkosten-Verträgen (Miete, Strom, Abos) bzw. Kategorien zugeordnet.
+
+## Wie die App Buchungen wiedererkennt
+
+Übernommen werden nur gebuchte Umsätze. Vorgemerkte, reservierte und geplante kommen erst hinzu, wenn die Bank sie gebucht hat, abgebrochene und abgelehnte gar nicht.
+
+Damit ein Abruf nichts doppelt anlegt, vergleicht er zuerst die Kennung der Bank (`entry_reference`). Manche Banken liefern sie nicht oder vergeben sie mehrfach. Dann bildet die App eine eigene Kennung und vergleicht Datum, Betrag, Typ und Händler. Das gilt auch, wenn du die Zustimmung erneuerst.
+
+Du kannst eine Bankbuchung umbenennen, neu zuordnen und ihr Datum oder ihren Betrag ändern. Änderst du Datum **und** Betrag, erkennt der Abruf sie unter Umständen nicht wieder und legt sie neu an.
 
 ## Bank trennen
 

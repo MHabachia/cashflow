@@ -9,11 +9,12 @@ import {
   type PaymentMethod,
 } from "../db/schema";
 import { decryptBankToken, encryptBankToken, needsReencryption } from "../crypto/vault";
-import { BankApiError, getBankSyncProvider } from "./provider";
+import { BankApiError, getBankSyncProvider, type RawBankTransaction } from "./provider";
+import { matchBankTransactions, type StoredTransaction } from "./transaction-matching";
 import { findMatchingRule } from "@/lib/category-rules";
 import { detectOwnAccountTransfers } from "@/lib/transfer-detection";
 import { applyCardSettlements } from "@/lib/card-settlement";
-import { and, asc, eq, isNotNull, isNull, sql, desc, gte, lte } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, or, sql, desc, gte, lte } from "drizzle-orm";
 import {
   findMatchingRecurring,
   matchWindowDays,
@@ -177,67 +178,45 @@ export function findMatchingCategory(
 
 type SyncTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/**
- * Sucht nach „Bank trennen“ und erneutem Verbinden die Buchung ohne Konto, die
- * zu einem abgerufenen Umsatz gehört, statt ihn doppelt anzulegen. Benutzer,
- * Datum, Betrag und Typ müssen immer passen, dazu die Bank-ID.
- *
- * Bank-IDs können sich beim Verbinden ändern: In Ersatz-IDs steckt die
- * Konto-Kennung, und die `transaction_id` von Enable Banking ist nicht
- * beständig. Fehlt die ID, entscheidet deshalb der Händler. Ausgenommen sind
- * Buchungen, deren ID der Abruf selbst enthält: Sie gehören zu jenem Umsatz.
- */
-function findDetachedTransaction(
-  tx: SyncTx,
-  raw: {
-    userId: string;
-    bankTransactionId: string;
-    date: string;
-    amountCents: number;
-    type: "expense" | "income";
-    merchantName: string;
-  },
-  fetchedIds: ReadonlySet<string>
-): { id: string } | undefined {
-  const candidates = tx
+/** Bankbuchungen des Kontos und Buchungen getrennter Banken, die der Abruf wiedererkennen soll. */
+function loadStoredTransactions(tx: SyncTx, userId: string, bankAccountId: string): StoredTransaction[] {
+  return tx
     .select({
       id: transactions.id,
+      bankAccountId: transactions.bankAccountId,
       bankTransactionId: transactions.bankTransactionId,
+      date: transactions.date,
+      amountCents: transactions.amountCents,
+      type: transactions.type,
       merchant: transactions.merchant,
       description: transactions.description,
     })
     .from(transactions)
     .where(
       and(
-        eq(transactions.userId, raw.userId),
-        isNull(transactions.bankAccountId),
+        eq(transactions.userId, userId),
         isNotNull(transactions.bankTransactionId),
-        eq(transactions.date, raw.date),
-        eq(transactions.amountCents, raw.amountCents),
-        eq(transactions.type, raw.type)
+        or(eq(transactions.bankAccountId, bankAccountId), isNull(transactions.bankAccountId))
       )
     )
     .orderBy(asc(transactions.createdAt), asc(transactions.id))
-    .all();
+    .all()
+    .map(({ bankAccountId: accountId, bankTransactionId, ...row }) => ({
+      ...row,
+      attached: accountId !== null,
+      bankTransactionId: bankTransactionId!,
+    }));
+}
 
-  const sameId = candidates.find((c) => c.bankTransactionId === raw.bankTransactionId);
-  if (sameId) return sameId;
-
-  return candidates.find(
-    (c) =>
-      !fetchedIds.has(c.bankTransactionId!) &&
-      // Bis 1.1.2 leerte das Bearbeiten den Händler, dann zählt die Beschreibung
-      (c.merchant === null
-        ? c.description === raw.merchantName
-        : c.merchant === raw.merchantName.slice(0, 50))
-  );
+function getMerchantName(raw: RawBankTransaction): string {
+  return raw.creditorName || raw.debtorName || raw.remittanceInformation || "Bankumsatz";
 }
 
 /**
  * Synchronisiert Umsätze für ein bestimmtes Bankkonto.
  * - Entschlüsselt das Token über den Krypto-Vault.
  * - Ruft Umsätze über die PSD2-Schnittstelle ab.
- * - Dedupliziert Transaktionen strikt und idempotent anhand der bankTransactionId.
+ * - Erkennt vorhandene Buchungen wieder (siehe transaction-matching.ts), statt sie doppelt anzulegen.
  * - Führt automatisches Kategorien- und Fixkosten-Matching durch.
  * - Aktualisiert Kontostand und Synchronisations-Zeitstempel.
  */
@@ -388,96 +367,49 @@ export async function syncBankAccountTransactions(
     let importedCount = 0;
     let skippedCount = 0;
     const now = new Date();
-    const fetchedIds = new Set(fetched.transactions.map((t) => t.bankTransactionId));
 
     // 5. Transaktions-Import mit atomarer Deduplizierung
     db.transaction((tx) => {
-      for (const rawTx of fetched.transactions) {
-        // Vorgemerkte Umsätze erst nach Buchung übernehmen (deren IDs ändern sich oft)
-        if (rawTx.status === "pending") {
+      // Nur Gebuchtes übernehmen: Vorgemerkte Umsätze ändern sich noch oder entfallen
+      const booked = fetched.transactions
+        .filter((raw) => raw.status === "booked")
+        .map((raw) => ({
+          raw,
+          bankTransactionId: raw.bankTransactionId,
+          previousIds: raw.previousIds,
+          fallbackId: raw.fallbackId,
+          date: raw.bookingDate,
+          amountCents: Math.abs(raw.amountCents),
+          type: raw.amountCents > 0 ? ("income" as const) : ("expense" as const),
+          merchantName: getMerchantName(raw),
+        }));
+      skippedCount += fetched.transactions.length - booked.length;
+      const matches = matchBankTransactions(booked, loadStoredTransactions(tx, userId, account.id));
+
+      for (const [index, item] of booked.entries()) {
+        const { raw: rawTx, type: txType, amountCents: absAmount, merchantName } = item;
+        const { stored, bankTransactionId } = matches[index];
+
+        // Ohne freie Kennung ist der Umsatz schon erfasst
+        if (!bankTransactionId) {
           skippedCount++;
           continue;
         }
 
-        // Prüfen, ob diese Transaktion für dieses Konto bereits existiert
-        const existing = tx
-          .select({ id: transactions.id })
-          .from(transactions)
-          .where(
-            and(
-              eq(transactions.bankAccountId, account.id),
-              eq(transactions.bankTransactionId, rawTx.bankTransactionId)
-            )
-          )
-          .get();
-
-        if (existing) {
-          skippedCount++;
-          continue;
-        }
-
-        const isIncome = rawTx.amountCents > 0;
-        const txType: "expense" | "income" = isIncome ? "income" : "expense";
-        const absAmount = Math.abs(rawTx.amountCents);
-
-        // Migration: Buchungen mit alter, positionsabhängiger Ersatz-ID (tx_gen_<datum>_<index>)
-        // auf die neue stabile ID umschlüsseln statt Dubletten anzulegen.
-        if (rawTx.bankTransactionId.startsWith("gen_")) {
-          const legacy = tx
-            .select({ id: transactions.id })
-            .from(transactions)
-            .where(
-              and(
-                eq(transactions.bankAccountId, account.id),
-                eq(transactions.date, rawTx.bookingDate),
-                eq(transactions.amountCents, absAmount),
-                eq(transactions.type, txType),
-                sql`${transactions.bankTransactionId} LIKE 'tx_gen_%'`
-              )
-            )
-            .get();
-          if (legacy) {
+        if (stored) {
+          // Vorhandene Buchung: höchstens Konto und Kennung nachziehen. Kategorie,
+          // Beleg und Prüfstatus bleiben unverändert.
+          if (!stored.attached || stored.bankTransactionId !== bankTransactionId) {
             tx.update(transactions)
-              .set({ bankTransactionId: rawTx.bankTransactionId, updatedAt: now })
-              .where(eq(transactions.id, legacy.id))
+              .set({ bankAccountId: account.id, bankTransactionId, updatedAt: now })
+              .where(eq(transactions.id, stored.id))
               .run();
-            skippedCount++;
-            continue;
           }
-        }
-
-        const merchantName =
-          rawTx.creditorName ||
-          rawTx.debtorName ||
-          rawTx.remittanceInformation ||
-          "Bankumsatz";
-
-        // Nach „Bank trennen“ und erneutem Verbinden: vorhandene Buchung wieder
-        // anhängen. Kategorie, Beleg und Prüfstatus bleiben unverändert.
-        const detached = findDetachedTransaction(
-          tx,
-          {
-            userId,
-            bankTransactionId: rawTx.bankTransactionId,
-            date: rawTx.bookingDate,
-            amountCents: absAmount,
-            type: txType,
-            merchantName,
-          },
-          fetchedIds
-        );
-        if (detached) {
-          tx.update(transactions)
-            .set({
-              bankAccountId: account.id,
-              bankTransactionId: rawTx.bankTransactionId,
-              updatedAt: now,
-            })
-            .where(eq(transactions.id, detached.id))
-            .run();
           skippedCount++;
           continue;
         }
+
+        const isIncome = txType === "income";
 
         // Prüfen, ob eine passende Fixkostenvorlage existiert
         const matchingRecurring = findMatchingRecurring(userRecurring, {
@@ -547,7 +479,7 @@ export async function syncBankAccountTransactions(
             tx.update(transactions)
               .set({
                 bankAccountId: account.id,
-                bankTransactionId: rawTx.bankTransactionId,
+                bankTransactionId,
                 date: rawTx.bookingDate,
                 // Tatsächlich abgebuchten Betrag übernehmen (z. B. nach Preisänderung)
                 amountCents: absAmount,
@@ -594,7 +526,7 @@ export async function syncBankAccountTransactions(
               recurringId: recurringSlotTaken ? null : matchingRecurring?.id || null,
               presetId: null,
               bankAccountId: account.id,
-              bankTransactionId: rawTx.bankTransactionId,
+              bankTransactionId,
               reviewStatus: "pending",
               createdAt: now,
               updatedAt: now,

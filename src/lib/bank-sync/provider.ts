@@ -28,12 +28,17 @@ export interface BankSyncExchangeResult {
 
 export interface RawBankTransaction {
   bankTransactionId: string;
+  /** Weitere Kennungen des Umsatzes, um früher gespeicherte Buchungen wiederzufinden */
+  previousIds?: string[];
+  /** Aus dem Inhalt gebildete Ersatz-ID, falls die Bank eine Kennung wiederverwendet */
+  fallbackId?: string;
   bookingDate: string; // YYYY-MM-DD
   amountCents: number; // Negativ für Belastungen/Ausgaben, positiv für Gutschriften/Einnahmen
   currency: string;
   remittanceInformation?: string;
   creditorName?: string;
   debtorName?: string;
+  /** "pending" steht für alles, was die Bank (noch) nicht gebucht hat */
   status: "booked" | "pending";
 }
 
@@ -92,8 +97,7 @@ function fetchBank(url: string, init: RequestInit = {}): Promise<Response> {
 }
 
 /**
- * Erzeugt eine stabile ID für Buchungen ohne Bank-ID (transaction_id /
- * entry_reference). Basis sind die fachlichen Merkmale; identische Buchungen
+ * Erzeugt eine Ersatz-ID für Buchungen ohne eindeutige entry_reference. Basis sind die fachlichen Merkmale; identische Buchungen
  * am selben Tag werden über einen Laufindex unterschieden.
  */
 export function buildFallbackTransactionId(
@@ -116,6 +120,79 @@ export function buildFallbackTransactionId(
   const hash = crypto.createHash("sha256").update(fingerprint).digest("hex").slice(0, 24);
   return `gen_${hash}_${occurrence}`;
 }
+
+/** Kennungen kommen je nach Bank als Text oder Zahl. */
+function toId(value: unknown): string | undefined {
+  return value === null || value === undefined || value === "" ? undefined : String(value);
+}
+
+interface BankProvidedIds {
+  entryReference?: string;
+  /** transaction_id: Laut Enable Banking kann sie sich bei jedem Abruf ändern */
+  transactionId?: string;
+  otherId?: string;
+}
+
+type IdentifiedTransaction = Omit<RawBankTransaction, "bankTransactionId" | "previousIds" | "fallbackId"> & {
+  ids: BankProvidedIds;
+};
+
+/**
+ * Vergibt die Kennungen eines Abrufs: `entry_reference`, wenn sie eindeutig ist,
+ * sonst eine Ersatz-ID. Manche Banken liefern `entry_reference` gar nicht oder
+ * doppelt. Mehrdeutige Kennungen taugen auch nicht zum Wiederfinden.
+ */
+function assignTransactionIds(accountUid: string, items: IdentifiedTransaction[]): RawBankTransaction[] {
+  const contentId = (tx: IdentifiedTransaction, occurrence: number) =>
+    buildFallbackTransactionId(
+      accountUid,
+      {
+        bookingDate: tx.bookingDate,
+        amountCents: tx.amountCents,
+        counterparty: tx.creditorName || tx.debtorName,
+        remittance: tx.remittanceInformation,
+      },
+      occurrence
+    );
+
+  // Derselbe Umsatz auf zwei Seiten der Antwort zählt nur einmal
+  const seen = new Set<string>();
+  const unique = items.filter((item) => {
+    const ownId = item.ids.entryReference || item.ids.transactionId || item.ids.otherId;
+    if (!ownId) return true;
+    const key = JSON.stringify([ownId, contentId(item, 0)]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  const nativeIds = ({ ids }: IdentifiedTransaction) => [
+    ...new Set([ids.entryReference, ids.transactionId, ids.otherId].filter((id): id is string => Boolean(id))),
+  ];
+  const idCounts = new Map<string, number>();
+  for (const id of unique.flatMap(nativeIds)) idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
+  const isUnique = (id: string) => idCounts.get(id) === 1;
+
+  const occurrences = new Map<string, number>();
+  return unique.map((item) => {
+    const { ids, ...tx } = item;
+    const content = contentId(item, 0);
+    const occurrence = occurrences.get(content) ?? 0;
+    occurrences.set(content, occurrence + 1);
+    const fallbackId = contentId(item, occurrence);
+    const bankTransactionId =
+      ids.entryReference && isUnique(ids.entryReference) ? ids.entryReference : fallbackId;
+    return {
+      ...tx,
+      bankTransactionId,
+      previousIds: [...nativeIds(item).filter(isUnique), fallbackId].filter((id) => id !== bankTransactionId),
+      fallbackId,
+    };
+  });
+}
+
+/** Nicht gebucht laut Enable Banking: vorgemerkt, geplant, reserviert, abgebrochen, abgelehnt. */
+const UNBOOKED_STATUS = /^(PDNG|PEND.*|SCHD|HOLD|CNCL|RJCT)$/i;
 
 /**
  * Erzeugt eine mock/sandbox PSD2-Session für lokale Entwicklung & Tests,
@@ -787,9 +864,8 @@ export class EnableBankingLiveProvider implements BankSyncProvider {
       );
     }
 
-    const fallbackOccurrences = new Map<string, number>();
-    const transactions: RawBankTransaction[] = rawList.map(
-      (tx: any) => {
+    const items = rawList.map(
+      (tx: any): IdentifiedTransaction => {
         // Betrag tolerant extrahieren: tx.transaction_amount?.amount, tx.amount?.value, etc.
         const valRaw =
           tx.transaction_amount?.amount ??
@@ -833,7 +909,6 @@ export class EnableBankingLiveProvider implements BankSyncProvider {
           tx.transaction_date ||
           tx.value_date ||
           new Date().toISOString().slice(0, 10);
-        const bankProvidedId = tx.transaction_id || tx.entry_reference || tx.id;
 
         // Verwendungszweck tolerant zusammenbauen (Array, String oder Object)
         let remittanceInfo = "";
@@ -864,44 +939,27 @@ export class EnableBankingLiveProvider implements BankSyncProvider {
           tx.amount?.currency ||
           "EUR";
 
-        let txId: string;
-        if (bankProvidedId) {
-          txId = String(bankProvidedId);
-        } else {
-          const baseKey = [
-            bookingDate,
-            cents,
-            creditorName || debtorName || "",
-            remittanceInfo,
-          ].join("|");
-          const occurrence = fallbackOccurrences.get(baseKey) ?? 0;
-          fallbackOccurrences.set(baseKey, occurrence + 1);
-          txId = buildFallbackTransactionId(
-            accountUid,
-            {
-              bookingDate,
-              amountCents: cents,
-              counterparty: creditorName || debtorName,
-              remittance: remittanceInfo,
-            },
-            occurrence
-          );
-        }
-
         return {
-          bankTransactionId: txId,
+          ids: {
+            entryReference: toId(tx.entry_reference),
+            transactionId: toId(tx.transaction_id),
+            otherId: toId(tx.id),
+          },
           bookingDate,
           amountCents: cents,
           currency,
           remittanceInformation: remittanceInfo.trim(),
           creditorName,
           debtorName,
-          status: (/pdng|pend/i.test(String(tx.status || "")) ? "pending" : "booked") as
-            | "booked"
-            | "pending",
+          status: UNBOOKED_STATUS.test(String(tx.status || "").trim()) ? "pending" : "booked",
         };
       }
     );
+    // Getrennt, damit ein vorgemerkter Umsatz die Kennung des gebuchten nicht mehrdeutig macht
+    const transactions = [
+      ...assignTransactionIds(accountUid, items.filter((tx) => tx.status === "booked")),
+      ...assignTransactionIds(accountUid, items.filter((tx) => tx.status === "pending")),
+    ];
 
     let balanceCents: number | null = null;
     if (Array.isArray(data.balances) && data.balances.length > 0) {
