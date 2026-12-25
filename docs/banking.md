@@ -36,7 +36,7 @@ Du kannst eine Bankbuchung umbenennen, neu zuordnen und ihr Datum oder ihren Bet
 
 Verbindest du die Bank später neu, hängt der nächste Abruf die vorhandenen Buchungen wieder an das Konto, statt sie doppelt anzulegen. Kategorie, Beleg und Aufteilung bleiben erhalten. Voraussetzung ist, dass Datum, Betrag und Typ unverändert sind. Vergibt die Bank beim Verbinden neue Kennungen, muss auch der Händler übereinstimmen. Bis dahin lassen sich getrennte Buchungen bearbeiten, löschen und einem anderen Konto zuordnen. Buchungen, die du löschst oder einem anderen Konto zuordnest, kommen beim nächsten Abruf neu hinzu.
 
-Sind durch früheres Trennen und Verbinden doppelte Buchungen entstanden, findest du sie unter **Werkzeuge** mit der Duplikat-Suche und kannst die Buchung ohne Konto dort löschen.
+Doppelte Buchungen aus früheren Abrufen findest du unter **Werkzeuge** mit der Duplikat-Suche. Buchungen ohne Konto kannst du dort immer löschen. Eine Bankbuchung lässt sich löschen, solange am selben Konto eine gleiche bleibt (Datum, Betrag, Typ und Händler). Zwei gleiche Umsätze am selben Tag können echt sein, vergleiche deshalb vorher mit dem Kontoauszug.
 
 Ist Enable Banking nicht erreichbar, wird trotzdem getrennt. Die App weist dann darauf hin, dass die Freigabe bei der Bank bis zu ihrem Ablaufdatum weiterläuft; sie lässt sich auch im Online-Banking widerrufen.
 

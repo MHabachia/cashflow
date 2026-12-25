@@ -9,6 +9,7 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 - Bank-Abrufe legen Buchungen nicht mehr doppelt an, wenn Enable Banking neue Kennungen vergibt, auch nach dem Erneuern der Zustimmung. Vorhandene Buchungen bekommen beim nächsten Abruf eine beständige Kennung.
 - Umsätze, für die eine Bank dieselbe Kennung mehrfach vergibt, werden nicht mehr übersprungen.
 - Reservierte, geplante, abgebrochene und abgelehnte Umsätze werden nicht mehr als Buchung übernommen.
+- Doppelte Bankbuchungen lassen sich in der Duplikat-Suche löschen, solange eine gleiche Buchung am Konto bleibt.
 
 ## [1.1.2] – 2026-12-25
 

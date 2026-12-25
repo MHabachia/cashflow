@@ -13,7 +13,7 @@ import { requireUser } from "@/lib/session";
 import { publicErrorMessage } from "@/lib/errors";
 import { userOwnsAllCategories, userOwnsCategory } from "@/lib/ownership";
 import { isBankBooking } from "@/lib/bank-booking";
-import { BANK_TRANSACTION_DELETE_ERROR } from "@/lib/transaction-messages";
+import { BANK_DUPLICATE_DELETE_ERROR, BANK_TRANSACTION_DELETE_ERROR } from "@/lib/transaction-messages";
 import {
   firstIssueMessage,
   idListSchema,
@@ -21,7 +21,7 @@ import {
   isoDateSchema,
   positiveCentsSchema,
 } from "@/lib/validation";
-import { findDuplicateGroups } from "@/lib/duplicate-detection";
+import { findDuplicateGroups, isSameBankBooking } from "@/lib/duplicate-detection";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -605,6 +605,70 @@ export async function batchDeleteTransactionsAction(rawIds: string[]) {
 export type { DuplicateGroup, DuplicateGroupItem } from "@/lib/duplicate-detection";
 
 /**
+ * Löscht eine Buchung aus der Duplikat-Suche. Eine Bankbuchung nur, solange eine
+ * gleiche am selben Konto bleibt: Sonst legte der nächste Abruf sie neu an.
+ */
+export async function deleteDuplicateTransactionAction(
+  id: string
+): Promise<{ success: true } | { success: false; error: string }> {
+  const user = await requireUser();
+
+  const columns = {
+    id: transactions.id,
+    date: transactions.date,
+    description: transactions.description,
+    merchant: transactions.merchant,
+    amountCents: transactions.amountCents,
+    type: transactions.type,
+    bankAccountId: transactions.bankAccountId,
+    bankTransactionId: transactions.bankTransactionId,
+    receiptPath: transactions.receiptPath,
+  };
+  const existing = db
+    .select(columns)
+    .from(transactions)
+    .where(and(eq(transactions.id, id), eq(transactions.userId, user.id)))
+    .get();
+
+  if (!existing || !existing.bankAccountId || !isBankBooking(existing)) {
+    return deleteTransactionAction(id);
+  }
+
+  const { bankAccountId } = existing;
+  // Prüfen und Löschen zusammen, damit zwei Anfragen nicht beide Buchungen entfernen
+  const deleted = db.transaction((tx) => {
+    const sameDay = tx
+      .select(columns)
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, user.id),
+          eq(transactions.bankAccountId, bankAccountId),
+          eq(transactions.date, existing.date),
+          eq(transactions.amountCents, existing.amountCents)
+        )
+      )
+      .all();
+    if (!sameDay.some((other) => isSameBankBooking(existing, other))) return false;
+
+    // Den Saldo liefert die Bank, er bleibt unverändert
+    tx.delete(transactions)
+      .where(and(eq(transactions.id, id), eq(transactions.userId, user.id)))
+      .run();
+    return true;
+  });
+  if (!deleted) return { success: false, error: BANK_DUPLICATE_DELETE_ERROR };
+
+  if (existing.receiptPath) removeReceiptFileFromDisk(user.id, existing.receiptPath);
+
+  safeRevalidatePath("/");
+  safeRevalidatePath("/transactions");
+  safeRevalidatePath("/banking");
+
+  return { success: true };
+}
+
+/**
  * Findet potenzielle Duplikate (gleicher Betrag, gleicher Typ, Datum höchstens 3 Tage auseinander und ähnlicher Text).
  */
 export async function findDuplicateTransactionsAction() {
@@ -616,6 +680,7 @@ export async function findDuplicateTransactionsAction() {
         id: transactions.id,
         date: transactions.date,
         description: transactions.description,
+        merchant: transactions.merchant,
         amountCents: transactions.amountCents,
         type: transactions.type,
         bankAccountId: transactions.bankAccountId,
