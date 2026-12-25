@@ -4,6 +4,12 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+Mit Datenbank-Migration (15): neue Spalte für die beständige Konto-Kennung. Nach dem Update jede Bank einmal abrufen, bevor ihre Zustimmung abläuft.
+
+### Fixed
+- Zwei Konten ohne IBAN bei derselben Bank, etwa Kreditkarten, teilen sich beim Verbinden nicht mehr einen Eintrag. Das gilt auch für Währungskonten mit gemeinsamer IBAN. Fehlt dir ein solches Konto, verbinde die Bank erneut.
+- Hast du die Nummer eines verbundenen Kontos geändert, legt das Erneuern der Zustimmung es nicht mehr ein zweites Mal an, und deine Nummer bleibt erhalten.
+
 ## [1.1.3] – 2026-12-25
 
 Fehlerkorrekturen für Bank-Abrufe, Duplikat-Suche und das Bearbeiten von Buchungen. Keine Datenbank-Migration. Vor dem Update eine Sicherung anlegen: Der nächste Abruf gibt vorhandenen Bankbuchungen neue Kennungen, die 1.1.2 nicht kennt.

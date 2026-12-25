@@ -176,6 +176,25 @@ export function findMatchingCategory(
   return defaultCat.id;
 }
 
+/**
+ * Konten aus 1.1.3 und älter haben noch keine beständige Kennung. Sie wird
+ * nachgetragen, solange die Zustimmung gilt, damit das nächste Erneuern das
+ * Konto sicher wiederfindet. Ein Fehler hält den Abruf nicht auf, der nächste
+ * versucht es erneut.
+ */
+async function fetchMissingIdentificationHash(
+  bankAccountId: string,
+  accountExternalId: string,
+  accessToken: string
+): Promise<string | null> {
+  try {
+    return await getBankSyncProvider().fetchIdentificationHash({ accountExternalId, accessToken });
+  } catch (err) {
+    console.warn(`[BankSync] Beständige Kennung für Konto ${bankAccountId} nicht abrufbar:`, err);
+    return null;
+  }
+}
+
 type SyncTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Bankbuchungen des Kontos und Buchungen getrennter Banken, die der Abruf wiedererkennen soll. */
@@ -327,6 +346,10 @@ export async function syncBankAccountTransactions(
       accessToken,
       dateFrom: computeDateFrom(account.id, startedAt),
     });
+
+    const accountExternalId = fetched.resolvedAccountExternalId || account.accountExternalId;
+    const identificationHash =
+      account.identificationHash ?? (await fetchMissingIdentificationHash(account.id, accountExternalId, accessToken));
 
     // 4. Hilfsdaten für Auto-Matching laden (Kategorien & Fixkosten).
     // Jede Buchung braucht eine Kategorie: Standardkategorien sicherstellen
@@ -544,15 +567,11 @@ export async function syncBankAccountTransactions(
           ? fetched.balanceCents
           : account.balanceCents;
 
-      const nextAccountExternalId =
-        fetched.resolvedAccountExternalId && fetched.resolvedAccountExternalId !== account.accountExternalId
-          ? fetched.resolvedAccountExternalId
-          : account.accountExternalId;
-
       tx.update(bankAccounts)
         .set({
           balanceCents: nextBalance,
-          accountExternalId: nextAccountExternalId,
+          accountExternalId,
+          identificationHash,
           syncFailureCount: 0,
           syncBackoffUntil: null,
           lastSyncError: null,

@@ -2,11 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentSession } from "@/lib/session";
 import { verifySignedStateToken, encryptBankToken } from "@/lib/crypto/vault";
 import { getBankSyncProvider } from "@/lib/bank-sync/provider";
+import { saveDiscoveredAccounts } from "@/lib/bank-sync/save-accounts";
 import { syncBankAccountTransactions } from "@/lib/bank-sync/sync-engine";
 import { POPULAR_BANK_INSTITUTIONS } from "@/lib/bank-institutions";
 import { db } from "@/lib/db";
 import { connectedBanks, bankAccounts } from "@/lib/db/schema";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { bankErrorCodeFor } from "@/lib/bank-error-codes";
@@ -135,56 +136,12 @@ export async function GET(request: NextRequest) {
           .run();
       }
 
-      // Konten aktualisieren oder anlegen
-      for (const acc of exchange.accounts) {
-        const existingAccount = tx
-          .select()
-          .from(bankAccounts)
-          .where(
-            and(
-              eq(bankAccounts.connectedBankId, targetBankId),
-              or(
-                eq(bankAccounts.accountExternalId, acc.accountExternalId),
-                eq(bankAccounts.ibanMasked, acc.ibanMasked)
-              )
-            )
-          )
-          .get();
-
-        if (existingAccount) {
-          tx.update(bankAccounts)
-            .set({
-              accountExternalId: acc.accountExternalId,
-              // Selbst vergebenen Namen behalten
-              accountName: existingAccount.accountName || acc.accountName,
-              ibanMasked: acc.ibanMasked,
-              balanceCents: acc.balanceCents !== null ? acc.balanceCents : existingAccount.balanceCents,
-              // Neue Freigabe: alten Fehler und Abruf-Pause zurücksetzen
-              lastSyncError: null,
-              syncBackoffUntil: null,
-              updatedAt: now,
-            })
-            .where(eq(bankAccounts.id, existingAccount.id))
-            .run();
-        } else {
-          tx.insert(bankAccounts)
-            .values({
-              id: crypto.randomUUID(),
-              connectedBankId: targetBankId,
-              userId: session.user.id,
-              accountExternalId: acc.accountExternalId,
-              ibanMasked: acc.ibanMasked,
-              accountName: acc.accountName,
-              accountType: acc.accountType,
-              currency: acc.currency,
-              balanceCents: acc.balanceCents,
-              autoSync: true,
-              createdAt: now,
-              updatedAt: now,
-            })
-            .run();
-        }
-      }
+      saveDiscoveredAccounts(tx, {
+        userId: session.user.id,
+        connectedBankId: targetBankId,
+        accounts: exchange.accounts,
+        now,
+      });
     });
 
     logAudit({

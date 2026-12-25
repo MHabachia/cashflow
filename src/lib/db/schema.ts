@@ -341,6 +341,8 @@ export const bankAccounts = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     accountExternalId: text("account_external_id").notNull(),
+    // Beständige Kennung von Enable Banking, account_external_id gilt nur je Zustimmung
+    identificationHash: text("identification_hash"),
     ibanMasked: text("iban_masked"), // z. B. "DE89 **** **** **** 1234" oder "**** 4321"
     accountName: text("account_name").notNull(),
     accountType: text("account_type", { enum: BANK_ACCOUNT_TYPES })
