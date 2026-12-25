@@ -4,6 +4,13 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.1.2] – 2026-12-25
+
+Fehlerkorrekturen für Bankanbindung, Import, Sicherung und Hintergrundaufgaben. Keine Datenbank-Migration.
+
+### Changed
+- Abhängigkeiten aktualisiert: Next.js 16.5.2, unpdf 3.1.0 und lucide-react 1.93.0.
+
 ### Fixed
 - Fixkosten: Ein Fehler bei einem Benutzer hält die automatischen Buchungen der übrigen nicht mehr auf und steht im Server-Log.
 - Push-Meldungen, die kein Gerät erreichen, werden nach 15 Minuten erneut verschickt statt verworfen.
@@ -54,6 +61,7 @@ Erste Version im neuen Repository: selbst gehostete Web-App (PWA) für Fixkosten
 - Push-Benachrichtigungen, Hell- und Dunkelmodus, Suche mit Tastenkürzel (Strg/Cmd + K).
 - Docker-Image mit schreibgeschütztem Anwendungscode, Healthcheck und Update-Hinweis über GitHub-Releases.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/MHabachia/cashflow/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/MHabachia/cashflow/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/MHabachia/cashflow/releases/tag/v1.1.0
