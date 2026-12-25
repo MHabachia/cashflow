@@ -158,6 +158,7 @@ export function processDueRecurringExpenses(userId: string): number {
 /**
  * Prüft und bucht fällige Fixkosten für ALLE Benutzer im System
  * (wird vom Hintergrund-Scheduler beim Serverstart & periodisch aufgerufen).
+ * Ein Fehler bei einem Benutzer wird protokolliert und hält die übrigen nicht auf.
  */
 export function processAllUsersDueRecurringExpenses(): number {
   const allActiveUsers = db
@@ -172,7 +173,11 @@ export function processAllUsersDueRecurringExpenses(): number {
 
   let totalBooked = 0;
   for (const uid of uniqueUserIds) {
-    totalBooked += processDueRecurringExpenses(uid);
+    try {
+      totalBooked += processDueRecurringExpenses(uid);
+    } catch (err) {
+      console.error(`[Wartung] Fixkosten für Benutzer ${uid} nicht gebucht:`, err);
+    }
   }
   return totalBooked;
 }

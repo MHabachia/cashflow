@@ -332,15 +332,20 @@ export function snapshotBalances(userId: string, date: string = isoDate(new Date
   return b;
 }
 
+/** Ein Fehler bei einem Benutzer wird protokolliert und hält die übrigen nicht auf. */
 export function snapshotAllUsers(): number {
   const users = db.select({ id: userTable.id }).from(userTable).all();
   for (const u of users) {
-    const hasAccounts = db
-      .select({ id: bankAccounts.id })
-      .from(bankAccounts)
-      .where(eq(bankAccounts.userId, u.id))
-      .get();
-    if (hasAccounts) snapshotBalances(u.id);
+    try {
+      const hasAccounts = db
+        .select({ id: bankAccounts.id })
+        .from(bankAccounts)
+        .where(eq(bankAccounts.userId, u.id))
+        .get();
+      if (hasAccounts) snapshotBalances(u.id);
+    } catch (err) {
+      console.error(`[Wartung] Saldenverlauf für Benutzer ${u.id} nicht gespeichert:`, err);
+    }
   }
   return users.length;
 }

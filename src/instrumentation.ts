@@ -11,15 +11,26 @@ export async function register() {
 
     // Fällige Fixkosten buchen und alte Audit-Einträge aufräumen.
     // Die DB-Sperre verhindert parallele Läufe mehrerer Prozesse.
+    // Jeder Schritt ist einzeln abgesichert, damit ein Fehler die anderen nicht aufhält.
+    const maintenanceSteps: Array<[name: string, run: () => unknown]> = [
+      ["Fixkosten buchen", processAllUsersDueRecurringExpenses],
+      ["Audit-Log bereinigen", () => pruneAuditLog()],
+      ["Saldenverlauf speichern", snapshotAllUsers],
+    ];
     const runMaintenance = async () => {
       try {
         await withJobLock("recurring-and-maintenance", 10 * 60 * 1000, () => {
-          processAllUsersDueRecurringExpenses();
-          pruneAuditLog();
-          snapshotAllUsers();
+          for (const [name, run] of maintenanceSteps) {
+            try {
+              run();
+            } catch (err) {
+              console.error(`[Wartung] ${name} fehlgeschlagen:`, err);
+            }
+          }
         });
-      } catch {
-        // Ignorieren bei temporärem DB-Lock oder während der Build-Phase
+      } catch (err) {
+        // Sperre nicht verfügbar, z. B. bei gesperrter Datenbank: nächster Lauf in 15 Minuten
+        console.warn("[Wartung] Lauf ausgelassen:", err);
       }
       try {
         await withJobLock("notifications", 10 * 60 * 1000, () => runNotificationChecks());

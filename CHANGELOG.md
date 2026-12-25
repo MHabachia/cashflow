@@ -5,6 +5,8 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 ## [Unreleased]
 
 ### Fixed
+- Fixkosten: Ein Fehler bei einem Benutzer hält die automatischen Buchungen der übrigen nicht mehr auf und steht im Server-Log.
+- Push-Meldungen, die kein Gerät erreichen, werden nach 15 Minuten erneut verschickt statt verworfen.
 - Sicherungen über 10 MB lassen sich wieder über die App einspielen.
 - Kontoauszüge zwischen 1 und 5 MB lassen sich importieren. Bei größeren Dateien nennt der Dialog die Grenze.
 
