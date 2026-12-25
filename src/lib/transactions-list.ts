@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { bankAccounts, categories, transactions, type PaymentMethod } from "@/lib/db/schema";
 import { and, desc, eq, gte, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { isBankBooking } from "@/lib/bank-booking";
 import { monthRange } from "@/lib/date-range";
 import { loadSplits, sumIncome, summarizeExpenses, toExpenseItems } from "@/lib/aggregation";
 
@@ -212,7 +213,7 @@ export function queryTransactions(
       receiptPath: tx.receiptPath,
       isSplit: tx.isSplit,
       bankAccountId: tx.bankAccountId,
-      isBankSynced: Boolean(tx.bankTransactionId),
+      isBankSynced: isBankBooking(tx),
       bankAccountName: tx.bankAccountId ? accountName || "Bankkonto" : null,
     })),
     nextCursor:

@@ -7,6 +7,8 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 ### Fixed
 - Sicherungen über 10 MB lassen sich wieder über die App einspielen.
 - Kontoauszüge zwischen 1 und 5 MB lassen sich importieren. Bei größeren Dateien nennt der Dialog die Grenze.
+- Bank trennen und neu verbinden legt Buchungen nicht mehr doppelt an. Der Abruf hängt die vorhandenen Buchungen wieder an das Konto, Kategorie und Beleg bleiben erhalten.
+- Buchungen einer getrennten Bank lassen sich löschen und einem anderen Konto zuordnen.
 
 ### Security
 - Eine präparierte CAMT-Datei (XML) konnte die App für alle Benutzer blockieren. Dafür war eine Anmeldung nötig.

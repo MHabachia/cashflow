@@ -129,7 +129,7 @@ export function DuplicateFinderModal({
                           </div>
                           <span className="text-xs text-zinc-400 block mt-0.5">
                             {item.bankAccountName || "Manuell"}
-                            {item.bankTransactionId ? " • Bankumsatz" : " • Manueller Eintrag"}
+                            {isDeletableDuplicate(item) ? " • Manueller Eintrag" : " • Bankumsatz"}
                           </span>
                         </div>
 
