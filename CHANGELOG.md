@@ -4,6 +4,10 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [1.1.3] – 2026-12-25
+
+Fehlerkorrekturen für Bank-Abrufe, Duplikat-Suche und das Bearbeiten von Buchungen. Keine Datenbank-Migration. Vor dem Update eine Sicherung anlegen: Der nächste Abruf gibt vorhandenen Bankbuchungen neue Kennungen, die 1.1.2 nicht kennt.
+
 ### Fixed
 - Beim Bearbeiten einer Buchung bleibt der Händler erhalten. Bisher ging er verloren, und Regeln für den Händler sowie die Abo-Erkennung stützten sich nur noch auf die Beschreibung.
 - Bank-Abrufe legen Buchungen nicht mehr doppelt an, wenn Enable Banking neue Kennungen vergibt, auch nach dem Erneuern der Zustimmung. Vorhandene Buchungen bekommen beim nächsten Abruf eine beständige Kennung.
@@ -68,7 +72,8 @@ Erste Version im neuen Repository: selbst gehostete Web-App (PWA) für Fixkosten
 - Push-Benachrichtigungen, Hell- und Dunkelmodus, Suche mit Tastenkürzel (Strg/Cmd + K).
 - Docker-Image mit schreibgeschütztem Anwendungscode, Healthcheck und Update-Hinweis über GitHub-Releases.
 
-[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/MHabachia/cashflow/compare/v1.1.3...HEAD
+[1.1.3]: https://github.com/MHabachia/cashflow/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/MHabachia/cashflow/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/MHabachia/cashflow/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/MHabachia/cashflow/releases/tag/v1.1.0
