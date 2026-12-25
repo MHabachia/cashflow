@@ -16,6 +16,7 @@ function referenceGroups(userTx: DuplicateCandidate[], accMap: Map<string, strin
     id: t.id,
     date: t.date,
     description: t.description,
+    merchant: t.merchant ?? null,
     amountCents: t.amountCents,
     type: t.type,
     bankAccountId: t.bankAccountId,
@@ -167,10 +168,21 @@ describe("Duplikate bearbeiten", () => {
     assert.deepEqual(removeDuplicateItem(groups, "g2", "e").map((g) => g.groupId), ["g1"]);
   });
 
-  it("nur manuelle und getrennte Buchungen sind löschbar, Bankumsätze nicht", () => {
-    assert.equal(isDeletableDuplicate(item("x")), true);
-    assert.equal(isDeletableDuplicate(item("y", "bank-tx-1", "acc-1")), false);
-    assert.equal(isDeletableDuplicate(item("z", "bank-tx-1")), true, "Bank wurde getrennt");
+  it("manuelle und getrennte Buchungen sind löschbar, Bankumsätze nur neben einem gleichen", () => {
+    const deletable = (tx: DuplicateGroupItem, ...others: DuplicateGroupItem[]) => isDeletableDuplicate(tx, [tx, ...others]);
+    const bank = item("y", "bank-tx-1", "acc-1");
+    const twin = item("w", "bank-tx-2", "acc-1");
+
+    assert.equal(deletable(item("x")), true);
+    assert.equal(deletable(item("z", "bank-tx-1")), true, "Bank wurde getrennt");
+    assert.equal(deletable(bank), false);
+    assert.equal(deletable(bank, twin), true);
+
+    assert.equal(deletable(bank, item("x")), false, "manuelle Buchung ersetzt den Bankumsatz nicht");
+    assert.equal(deletable(bank, item("w", "bank-tx-2", "acc-2")), false, "anderes Konto");
+    assert.equal(deletable(bank, { ...twin, date: "2026-11-30" }), false, "anderes Datum");
+    assert.equal(deletable(bank, { ...twin, merchant: "Kiosk" }), false, "anderer Händler");
+    assert.equal(deletable(bank, { ...twin, type: "income" }), false, "anderer Typ");
   });
 
   it("die Werkzeuge binden den Dialog pro Prüfung neu ein, damit er die aktuellen Gruppen zeigt", () => {
@@ -181,7 +193,7 @@ describe("Duplikate bearbeiten", () => {
   it("der Dialog fragt vor dem Löschen nach und bietet Löschen für jede löschbare Buchung", () => {
     const modal = fs.readFileSync("src/components/tools/duplicate-finder-modal.tsx", "utf8");
     assert.match(modal, /await confirm\(/);
-    assert.match(modal, /isDeletableDuplicate\(item\) \?/);
+    assert.match(modal, /isDeletableDuplicate\(item, group\.items\) \?/);
     assert.doesNotMatch(modal, /idx === 0/, "nicht mehr fest den ersten Eintrag behalten");
   });
 });

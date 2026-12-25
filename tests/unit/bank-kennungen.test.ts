@@ -220,6 +220,48 @@ describe("Bankbuchungen wiedererkennen", async () => {
     assert.deepEqual(rowsOf(userId).map((r) => [r.id, r.bankTransactionId, r.description]), [["name-1", "U-1", "Wocheneinkauf"]]);
   });
 
+  it("löscht vorhandene Doppelungen, ohne dass der nächste Abruf sie neu anlegt", async (t) => {
+    const actions = await import("../../src/actions/transaction-actions");
+    // Beide Fälle: die Buchung mit der neuen und die mit der alten Kennung löschen
+    for (const deleteNew of [true, false]) {
+      const userId = `id-loeschen-${deleteNew}`;
+      const accountId = createAccount(userId);
+      process.env.TEST_USER_ID = userId;
+      insertStored(userId, `${userId}-1`, "alt-1");
+      insertStored(userId, `${userId}-2`, "alt-2");
+      const fetched = [api({ transaction_id: "neu", entry_reference: "L-1" })];
+      await sync(t, userId, fetched);
+      assert.equal(rowsOf(userId).length, 2);
+      const balance = () => db.select().from(s.bankAccounts).where(orm.eq(s.bankAccounts.id, accountId)).get()?.balanceCents;
+      const before = balance();
+
+      const target = rowsOf(userId).find((r) => (r.bankTransactionId === "L-1") === deleteNew)!;
+      assert.deepEqual(await actions.deleteDuplicateTransactionAction(target.id), { success: true });
+      assert.equal(balance(), before, "Saldo kommt von der Bank");
+
+      const res = await sync(t, userId, fetched);
+      assert.equal(res.importedCount, 0);
+      const [last, ...rest] = rowsOf(userId);
+      assert.deepEqual([last.bankTransactionId, rest.length], ["L-1", 0]);
+
+      // Die letzte Bankbuchung bleibt geschützt
+      assert.equal((await actions.deleteDuplicateTransactionAction(last.id)).success, false);
+      assert.equal(rowsOf(userId).length, 1);
+    }
+  });
+
+  it("löscht über die Duplikat-Suche keine Buchungen anderer Benutzer", async () => {
+    const actions = await import("../../src/actions/transaction-actions");
+    const owner = "id-besitzer";
+    createAccount(owner);
+    createAccount("id-angreifer");
+    insertStored(owner, "besitz-1", "B-1");
+    insertStored(owner, "besitz-2", "B-2");
+    process.env.TEST_USER_ID = "id-angreifer";
+    await actions.deleteDuplicateTransactionAction("besitz-1");
+    assert.equal(rowsOf(owner).length, 2);
+  });
+
   it("lässt Buchungen anderer Benutzer und Konten unberührt", async (t) => {
     const other = "id-fremd";
     const userId = "id-eigen";

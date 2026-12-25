@@ -15,6 +15,7 @@ export interface DuplicateGroupItem {
   id: string;
   date: string;
   description: string;
+  merchant?: string | null;
   amountCents: number;
   type: "expense" | "income";
   bankAccountId?: string | null;
@@ -33,6 +34,7 @@ export interface DuplicateCandidate {
   id: string;
   date: string;
   description: string;
+  merchant?: string | null;
   amountCents: number;
   type: "expense" | "income";
   bankAccountId: string | null;
@@ -84,6 +86,7 @@ export function findDuplicateGroups(
     id: row.id,
     date: row.date,
     description: row.description,
+    merchant: row.merchant ?? null,
     amountCents: row.amountCents,
     type: row.type,
     bankAccountId: row.bankAccountId,
@@ -136,9 +139,34 @@ export function removeDuplicateItem(groups: DuplicateGroup[], groupId: string, t
     .filter((g) => g.items.length > 1);
 }
 
-/** Von der Bank übernommene Buchungen lassen sich nicht löschen (siehe deleteTransactionAction). */
-export function isDeletableDuplicate(
-  item: Pick<DuplicateGroupItem, "bankTransactionId" | "bankAccountId">
-): boolean {
-  return !isBankBooking(item);
+type ComparableBooking = Pick<
+  DuplicateGroupItem,
+  "id" | "date" | "description" | "merchant" | "amountCents" | "type" | "bankAccountId" | "bankTransactionId"
+>;
+
+/**
+ * Zwei Bankbuchungen, die der nächste Abruf für denselben Umsatz hielte (siehe
+ * transaction-matching.ts). Nur dann bleibt das Löschen der einen folgenlos: Der
+ * Abruf findet die andere wieder und legt nichts neu an.
+ */
+export function isSameBankBooking(a: ComparableBooking, b: ComparableBooking): boolean {
+  const merchantOf = (tx: ComparableBooking) => (tx.merchant ?? tx.description).slice(0, 50);
+  return (
+    a.id !== b.id &&
+    isBankBooking(a) &&
+    isBankBooking(b) &&
+    a.bankAccountId === b.bankAccountId &&
+    a.date === b.date &&
+    a.amountCents === b.amountCents &&
+    a.type === b.type &&
+    merchantOf(a) === merchantOf(b)
+  );
+}
+
+/**
+ * Von der Bank übernommene Buchungen lassen sich nur löschen, solange eine
+ * gleiche am selben Konto bleibt (siehe deleteDuplicateTransactionAction).
+ */
+export function isDeletableDuplicate(item: ComparableBooking, group: readonly ComparableBooking[]): boolean {
+  return !isBankBooking(item) || group.some((other) => isSameBankBooking(item, other));
 }

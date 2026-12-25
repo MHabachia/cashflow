@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { Copy, Trash2, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import { formatCents, formatDateDE } from "@/lib/format";
-import { deleteTransactionAction } from "@/actions/transaction-actions";
+import { deleteDuplicateTransactionAction } from "@/actions/transaction-actions";
 import { toast } from "sonner";
 import type { DuplicateGroup } from "@/actions/transaction-actions";
 import { isDeletableDuplicate, removeDuplicateItem } from "@/lib/duplicate-detection";
+import { isBankBooking } from "@/lib/bank-booking";
 import { useConfirm } from "@/components/ui/use-confirm";
 import { Button } from "@/components/ui/button";
 import { Modal, ModalIcon } from "@/components/ui/modal";
@@ -33,9 +34,12 @@ export function DuplicateFinderModal({
    * eingebunden (siehe tools-hub-view), sonst bliebe der Anfangswert leer.
    */
   async function handleDeleteSingle(groupId: string, item: DuplicateGroup["items"][number]) {
+    const bankHint = isBankBooking(item)
+      ? " Zwei gleiche Umsätze am selben Tag können echt sein. Vergleiche vorher mit dem Kontoauszug."
+      : "";
     const ok = await confirm({
       title: "Buchung löschen?",
-      message: `„${item.description}“ vom ${formatDateDE(item.date)} über ${formatCents(item.amountCents)} wird gelöscht. Die andere Buchung der Gruppe bleibt erhalten.`,
+      message: `„${item.description}“ vom ${formatDateDE(item.date)} über ${formatCents(item.amountCents)} wird gelöscht. Die andere Buchung der Gruppe bleibt erhalten.${bankHint}`,
       confirmText: "Löschen",
       variant: "danger",
     });
@@ -43,7 +47,7 @@ export function DuplicateFinderModal({
 
     setDeletingId(item.id);
     try {
-      const res = await deleteTransactionAction(item.id);
+      const res = await deleteDuplicateTransactionAction(item.id);
       if (res.success) {
         toast.success("Doppelte Buchung gelöscht.");
         setDuplicateList((prev) => removeDuplicateItem(prev, groupId, item.id));
@@ -104,10 +108,11 @@ export function DuplicateFinderModal({
                   </span>
                 </div>
 
-                {!group.items.some(isDeletableDuplicate) && (
+                {!group.items.some((item) => isDeletableDuplicate(item, group.items)) && (
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                    Alle Buchungen dieser Gruppe stammen von der Bank und lassen sich nicht löschen. Prüfe sie im
-                    Konto oder ändere bei einer die Kostenart (z. B. „Umbuchung“).
+                    Alle Buchungen dieser Gruppe stammen von der Bank und unterscheiden sich in Datum, Händler oder
+                    Konto. Sie lassen sich deshalb nicht löschen. Prüfe sie im Konto oder ändere bei einer die
+                    Kostenart (z. B. „Umbuchung“).
                   </p>
                 )}
                 <div className="space-y-1.5">
@@ -129,12 +134,12 @@ export function DuplicateFinderModal({
                           </div>
                           <span className="text-xs text-zinc-400 block mt-0.5">
                             {item.bankAccountName || "Manuell"}
-                            {isDeletableDuplicate(item) ? " • Manueller Eintrag" : " • Bankumsatz"}
+                            {isBankBooking(item) ? " • Bankumsatz" : " • Manueller Eintrag"}
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          {isDeletableDuplicate(item) ? (
+                          {isDeletableDuplicate(item, group.items) ? (
                             <button
                               type="button"
                               onClick={() => handleDeleteSingle(group.groupId, item)}
