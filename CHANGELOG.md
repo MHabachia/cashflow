@@ -4,6 +4,13 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Fixed
+- Sicherungen über 10 MB lassen sich wieder über die App einspielen.
+- Kontoauszüge zwischen 1 und 5 MB lassen sich importieren. Bei größeren Dateien nennt der Dialog die Grenze.
+
+### Security
+- Eine präparierte CAMT-Datei (XML) konnte die App für alle Benutzer blockieren. Dafür war eine Anmeldung nötig.
+
 ## [1.1.1] – 2026-12-15
 
 ### Changed

@@ -3,6 +3,8 @@ import { isoDateSchema } from "@/lib/validation";
 /** Höchstgröße einer importierten Datei (CSV, CAMT, PDF). */
 export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
 
+export const IMPORT_TOO_LARGE_ERROR = `Die Datei ist zu groß (höchstens ${MAX_IMPORT_FILE_BYTES / 1024 / 1024} MB).`;
+
 /** Höchstzahl an Datenzeilen je Import. */
 export const MAX_IMPORT_ROWS = 10_000;
 

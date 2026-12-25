@@ -10,7 +10,11 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { invalidDateNotice } from "@/lib/csv-import";
+import {
+  IMPORT_TOO_LARGE_ERROR,
+  MAX_IMPORT_FILE_BYTES,
+  invalidDateNotice,
+} from "@/lib/csv-import";
 import { importStatementFileAction } from "@/actions/csv-actions";
 import { formatCents } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -64,6 +68,11 @@ export function StatementImportModal({
     e.preventDefault();
     if (!selectedFile) {
       toast.error("Bitte wähle eine Datei zum Importieren aus.");
+      return;
+    }
+    // Vorab prüfen: Noch größere Dateien weist schon Next.js ab, ohne diese Meldung
+    if (selectedFile.size > MAX_IMPORT_FILE_BYTES) {
+      toast.error(IMPORT_TOO_LARGE_ERROR);
       return;
     }
 

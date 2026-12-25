@@ -17,6 +17,7 @@ import { detectOwnAccountTransfers } from "@/lib/transfer-detection";
 import { applyCardSettlements, isCoveredByCardSettlement } from "@/lib/card-settlement";
 import { getOrCreateImportBankAccount } from "@/lib/import-bank-account";
 import {
+  IMPORT_TOO_LARGE_ERROR,
   MAX_IMPORT_CATEGORY_NAME,
   MAX_IMPORT_FILE_BYTES,
   MAX_IMPORT_ROWS,
@@ -36,8 +37,6 @@ function safeRevalidatePath(path: string) {
     // In Unit Tests ist revalidatePath ein No-Op
   }
 }
-
-const IMPORT_TOO_LARGE_ERROR = `Die Datei ist zu groß (höchstens ${MAX_IMPORT_FILE_BYTES / 1024 / 1024} MB).`;
 
 function splitCsvLine(line: string, delimiter: string): string[] {
   const result: string[] = [];

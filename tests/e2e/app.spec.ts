@@ -294,6 +294,41 @@ test.describe("Cashflow PWA – UI & End-to-End Tests", () => {
     await expect(sheet).toBeHidden();
   });
 
+  // Die Größenlimits setzt erst der Next.js-Server. Beide Dateien sind absichtlich
+  // ungültig: Kommt die Datei vollständig an, lehnt die App sie mit der fachlichen
+  // Meldung ab, und der Datenbestand bleibt unverändert.
+  test("10. Sicherungen über 10 MB kommen vollständig an", async ({ page }) => {
+    const res = await page.request.post("/api/backup", {
+      multipart: {
+        file: {
+          name: "gross.sqlite",
+          mimeType: "application/octet-stream",
+          buffer: Buffer.alloc(12 * 1024 * 1024, 1),
+        },
+      },
+    });
+    expect((await res.json()).error).toContain("Ungültiges Dateiformat");
+    expect(res.status()).toBe(400);
+  });
+
+  test("11. Import: Dateien über 1 MB kommen an, über 5 MB meldet der Dialog die Grenze", async ({ page }) => {
+    await gotoReady(page, "/transactions?import=1");
+    const dialog = page.getByRole("dialog", { name: "Kontoauszug importieren" });
+    const upload = async (sizeMb: number) => {
+      await dialog.locator('input[type="file"]').setInputFiles({
+        name: "auszug.xml",
+        mimeType: "application/xml",
+        buffer: Buffer.alloc(sizeMb * 1024 * 1024, " "),
+      });
+      await dialog.getByRole("button", { name: "Jetzt importieren" }).click();
+    };
+
+    await upload(3);
+    await expect(page.getByText("Die XML-Datei ist kein CAMT-Kontoauszug")).toBeVisible({ timeout: 15000 });
+    await upload(6);
+    await expect(page.getByText("Die Datei ist zu groß (höchstens 5 MB).")).toBeVisible();
+  });
+
   test.describe("ohne Service Worker", () => {
     test.use({ serviceWorkers: "block" });
 

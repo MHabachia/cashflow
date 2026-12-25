@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isHttpsRequest, withHsts } from "@/lib/response-headers";
 
 /**
  * Setzt pro Anfrage eine Content-Security-Policy mit Nonce.
@@ -26,29 +27,17 @@ function buildCsp(nonce: string, isDev: boolean): string {
   return directives.join("; ");
 }
 
-function isHttps(request: NextRequest): boolean {
-  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  return forwarded ? forwarded === "https" : request.nextUrl.protocol === "https:";
-}
-
-const HSTS_VALUE = "max-age=31536000";
-
 export function proxy(request: NextRequest) {
-  const isDev = process.env.NODE_ENV === "development";
-  const https = isHttps(request);
-
   // API-Antworten brauchen keine CSP, tragen aber wie alle Antworten HSTS
   if (request.nextUrl.pathname.startsWith("/api/")) {
-    const response = NextResponse.next();
-    if (https && !isDev) response.headers.set("Strict-Transport-Security", HSTS_VALUE);
-    return response;
+    return withHsts(request, NextResponse.next());
   }
 
   const nonce = btoa(crypto.randomUUID());
 
-  let csp = buildCsp(nonce, isDev);
+  let csp = buildCsp(nonce, process.env.NODE_ENV === "development");
   // Über HTTP (z. B. LAN ohne TLS) würde upgrade-insecure-requests Ressourcen brechen
-  if (!https) csp = csp.replace("; upgrade-insecure-requests", "");
+  if (!isHttpsRequest(request)) csp = csp.replace("; upgrade-insecure-requests", "");
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
@@ -57,12 +46,7 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
 
-  // HSTS nur über HTTPS (Browser ignorieren es über HTTP ohnehin)
-  if (https && !isDev) {
-    response.headers.set("Strict-Transport-Security", HSTS_VALUE);
-  }
-
-  return response;
+  return withHsts(request, response);
 }
 
 export const config = {
@@ -74,7 +58,9 @@ export const config = {
         { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
-    // Nur für HSTS (siehe oben)
-    "/api/:path*",
+    // Nur für HSTS (siehe oben). Ohne /api/backup: Läuft der Proxy, kürzt Next.js
+    // Uploads auf 10 MB, und größere Sicherungen ließen sich nicht einspielen.
+    // Die Route setzt HSTS deshalb selbst.
+    "/api/((?!backup$).*)",
   ],
 };
