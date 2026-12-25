@@ -43,9 +43,30 @@ function codePointToString(codePoint: number): string {
   return String.fromCodePoint(codePoint);
 }
 
+/**
+ * Entfernt Abschnitte von `open` bis `close`, mit `keepContent` nur die Begrenzer.
+ * Fehlt das Ende, bricht die Suche ab: Ein Ausdruck wie `/<!--[\s\S]*?-->/g` liefe
+ * bei jedem offenen Anfang bis zum Dateiende und blockierte den Server minutenlang.
+ */
+function stripSections(text: string, open: RegExp, close: string, keepContent = false): string {
+  const opener = new RegExp(open.source, `g${open.flags.replace("g", "")}`);
+  const parts: string[] = [];
+  let position = 0;
+  for (let match = opener.exec(text); match; match = opener.exec(text)) {
+    const contentStart = match.index + match[0].length;
+    const contentEnd = text.indexOf(close, contentStart);
+    if (contentEnd === -1) break;
+    parts.push(text.slice(position, match.index));
+    if (keepContent) parts.push(text.slice(contentStart, contentEnd));
+    position = contentEnd + close.length;
+    opener.lastIndex = position;
+  }
+  parts.push(text.slice(position));
+  return parts.join("");
+}
+
 function decode(value: string): string {
-  return value
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+  return stripSections(value, /<!\[CDATA\[/, "]]>", true)
     // In einem Durchlauf, damit „&amp;#65;“ nicht doppelt entschlüsselt wird
     .replace(/&(?:(amp|lt|gt|quot|apos)|#(\d{1,8})|#x([0-9a-f]{1,8}));/gi, (m, named, dec, hex) => {
       if (named) return ENTITIES[m] ?? m;
@@ -57,15 +78,31 @@ function decode(value: string): string {
 
 /** Entfernt Namensraum-Präfixe (`<ns2:Ntry>` → `<Ntry>`), Kommentare und DTDs. */
 function normalizeXml(xml: string): string {
-  return xml
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
+  const withoutComments = stripSections(xml, /<!--/, "-->");
+  return stripSections(withoutComments, /<!DOCTYPE/i, ">")
     .replace(/<(\/?)[A-Za-z0-9_.-]+:/g, "<$1");
 }
 
+/** Inhalte aller `<tag>…</tag>`. Endet beim ersten Tag ohne Abschluss (siehe stripSections). */
 function blocks(xml: string, tag: string): string[] {
-  const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "g");
-  return Array.from(xml.matchAll(re), (m) => m[1]);
+  const open = `<${tag}`;
+  const close = `</${tag}>`;
+  const contents: string[] = [];
+  let start = xml.indexOf(open);
+  while (start !== -1) {
+    const afterName = start + open.length;
+    let next = afterName;
+    // `<Ntry` ist auch der Anfang von `<NtryDtls>`
+    if (/[\s>]/.test(xml.charAt(afterName))) {
+      const tagEnd = xml.indexOf(">", afterName);
+      const contentEnd = tagEnd === -1 ? -1 : xml.indexOf(close, tagEnd + 1);
+      if (contentEnd === -1) break;
+      contents.push(xml.slice(tagEnd + 1, contentEnd));
+      next = contentEnd + close.length;
+    }
+    start = xml.indexOf(open, next);
+  }
+  return contents;
 }
 
 function first(xml: string, path: string[]): string | undefined {
@@ -78,9 +115,19 @@ function first(xml: string, path: string[]): string | undefined {
 }
 
 function amountWithCurrency(xml: string): { value: number; currency?: string } | null {
-  const m = xml.match(/<Amt(?:\s+Ccy="([A-Z]{3})")?[^>]*>\s*([0-9]+(?:\.[0-9]+)?)\s*<\/Amt>/);
-  if (!m) return null;
-  return { value: Number(m[2]), currency: m[1] };
+  let start = xml.indexOf("<Amt");
+  while (start !== -1) {
+    const tagEnd = xml.indexOf(">", start);
+    const contentEnd = tagEnd === -1 ? -1 : xml.indexOf("<", tagEnd + 1);
+    if (contentEnd === -1) return null;
+    const content = xml.slice(tagEnd + 1, contentEnd).trim();
+    if (xml.startsWith("</Amt>", contentEnd) && /^[0-9]+(?:\.[0-9]+)?$/.test(content)) {
+      const attributes = xml.slice(start + "<Amt".length, tagEnd);
+      return { value: Number(content), currency: attributes.match(/^\s+Ccy="([A-Z]{3})"/)?.[1] };
+    }
+    start = xml.indexOf("<Amt", tagEnd + 1);
+  }
+  return null;
 }
 
 export function isCamtXml(text: string): boolean {

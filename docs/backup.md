@@ -22,7 +22,7 @@ Erzeugt in `./backups`:
 
 ## Wiederherstellen
 
-**Datenbank über die App** (Werkzeuge → Backup): Die hochgeladene Datei wird geprüft (Integrität, Schema) und als `app.db.restore-pending` vorgemerkt. Eingespielt wird sie beim nächsten Neustart; der bisherige Stand bleibt als `app.db.bak-<Zeitstempel>` erhalten (die letzten drei).
+**Datenbank über die App** (Werkzeuge → Backup): Die hochgeladene Datei wird geprüft (Integrität, Schema) und als `app.db.restore-pending` vorgemerkt. Eingespielt wird sie beim nächsten Neustart; der bisherige Stand bleibt als `app.db.bak-<Zeitstempel>` erhalten (die letzten drei). Die Datei darf bis zu 512 MB groß sein; ein Reverse Proxy davor braucht ein ebenso hohes Upload-Limit.
 
 **Datenbank von Hand:** Container stoppen, Datei ersetzen, starten:
 

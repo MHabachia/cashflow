@@ -9,13 +9,24 @@ import path from "node:path";
 import os from "node:os";
 import { toLocalISODate } from "@/lib/format";
 import { verifyApiOrigin } from "@/lib/trusted-origins";
+import { withHsts } from "@/lib/response-headers";
 
 const dbPath = path.resolve(process.env.DATABASE_PATH || "./data/app.db");
+
+// Diese Route läuft nicht durch den Proxy (siehe matcher in src/proxy.ts) und
+// setzt HSTS daher selbst
+export async function GET(req: NextRequest) {
+  return withHsts(req, await downloadBackup());
+}
+
+export async function POST(req: NextRequest) {
+  return withHsts(req, await uploadBackup(req));
+}
 
 /**
  * GET /api/backup - Lädt einen ACID-konsistenten Snapshot der SQLite-Datenbank herunter (nur für Administratoren)
  */
-export async function GET() {
+async function downloadBackup(): Promise<NextResponse> {
   try {
     const admin = await requireAdmin();
     if (!admin) {
@@ -63,7 +74,7 @@ export async function GET() {
  * Wiederherstellung beim nächsten Neustart vor. Die laufende Datenbank wird
  * dabei nicht angefasst (siehe src/lib/db/restore.ts).
  */
-export async function POST(req: NextRequest) {
+async function uploadBackup(req: NextRequest): Promise<NextResponse> {
   const originProblem = verifyApiOrigin(req);
   if (originProblem) return originProblem;
   try {

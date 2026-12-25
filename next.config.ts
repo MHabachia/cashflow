@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    serverActions: {
+      // Standard ist 1 MB. Importdateien dürfen 5 MB groß sein (MAX_IMPORT_FILE_BYTES),
+      // dazu kommt der Overhead des Formulars.
+      bodySizeLimit: "6mb",
+    },
+  },
   async headers() {
     return [
       {

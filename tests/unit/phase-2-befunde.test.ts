@@ -547,6 +547,7 @@ describe("Paket E: Service Worker und HSTS", () => {
     const http = proxy(new NextRequest("http://cashflow.local/api/health"));
     assert.equal(http.headers.get("Strict-Transport-Security"), null);
 
-    assert.ok(config.matcher.includes("/api/:path*"));
+    const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
+    assert.equal(unstable_doesMiddlewareMatch({ config, url: "/api/health" }), true);
   });
 });
