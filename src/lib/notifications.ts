@@ -9,7 +9,7 @@ import {
   recurringExpenses,
   transactions,
 } from "@/lib/db/schema";
-import { sendWebPush } from "@/lib/push/web-push";
+import { sendWebPush, type PushSendResult } from "@/lib/push/web-push";
 import { formatCents, toLocalISODate, shiftedLocalISODate } from "@/lib/format";
 import { and, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { upcomingDeadlines } from "@/lib/contract-deadline";
@@ -19,7 +19,7 @@ import { budgetAvailability, budgetSpentCents, expenseTotalsForMonth, previousMo
  * Push-Benachrichtigungen: Versand an alle Geräte eines Benutzers und
  * periodische Prüfungen (Budgets, Bank-Zustimmungen, hohe Abbuchungen,
  * offene Umsätze zur Prüfung, Kündigungsfristen). Jede Meldung wird über einen dedupe-Schlüssel
- * höchstens einmal verschickt.
+ * höchstens einmal zugestellt; erreicht sie kein Gerät, versucht es der nächste Lauf erneut.
  */
 
 export interface NotificationPayload {
@@ -71,11 +71,20 @@ function claimDedupeKey(userId: string, key: string): boolean {
   return res.changes === 1;
 }
 
+/** Gibt einen Schlüssel wieder frei, damit der nächste Lauf die Meldung erneut versucht. */
+function releaseDedupeKey(userId: string, key: string): void {
+  db.delete(notificationLog)
+    .where(and(eq(notificationLog.userId, userId), eq(notificationLog.dedupeKey, key.slice(0, 200))))
+    .run();
+}
+
 export type Sender = typeof sendWebPush;
 
 /**
  * Sendet eine Benachrichtigung an alle Geräte des Benutzers.
- * Mit `dedupeKey` wird dieselbe Meldung nur einmal verschickt.
+ * Mit `dedupeKey` wird dieselbe Meldung nur einmal zugestellt. Der Schlüssel
+ * wird vor dem Senden belegt, damit parallele Läufe nichts doppelt schicken,
+ * und wieder freigegeben, wenn kein Gerät erreicht wurde.
  * Gibt die Anzahl erfolgreich zugestellter Geräte zurück.
  */
 export async function notifyUser(
@@ -94,16 +103,24 @@ export async function notifyUser(
   const send = options.sender ?? sendWebPush;
   let delivered = 0;
   for (const sub of subs) {
-    const result = await send(
-      { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
-      { ...payload, url: payload.url ?? "/" },
-      { topic: payload.tag }
-    );
+    let result: PushSendResult;
+    try {
+      result = await send(
+        { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
+        { ...payload, url: payload.url ?? "/" },
+        { topic: payload.tag }
+      );
+    } catch (err) {
+      // z. B. unbrauchbare Schlüssel eines Geräts: Die übrigen Geräte trotzdem beliefern
+      console.warn("[Push] Versand fehlgeschlagen:", err);
+      result = "failed";
+    }
     if (result === "sent") delivered++;
     if (result === "gone") {
       db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, sub.id)).run();
     }
   }
+  if (delivered === 0 && options.dedupeKey) releaseDedupeKey(userId, options.dedupeKey);
   return delivered;
 }
 
