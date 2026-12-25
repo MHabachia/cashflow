@@ -6,6 +6,9 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 
 ### Fixed
 - Beim Bearbeiten einer Buchung bleibt der Händler erhalten. Bisher ging er verloren, und Regeln für den Händler sowie die Abo-Erkennung stützten sich nur noch auf die Beschreibung.
+- Bank-Abrufe legen Buchungen nicht mehr doppelt an, wenn Enable Banking neue Kennungen vergibt, auch nach dem Erneuern der Zustimmung. Vorhandene Buchungen bekommen beim nächsten Abruf eine beständige Kennung.
+- Umsätze, für die eine Bank dieselbe Kennung mehrfach vergibt, werden nicht mehr übersprungen.
+- Reservierte, geplante, abgebrochene und abgelehnte Umsätze werden nicht mehr als Buchung übernommen.
 
 ## [1.1.2] – 2026-12-25
 

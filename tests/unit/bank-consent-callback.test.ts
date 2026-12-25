@@ -393,7 +393,9 @@ describe("Bank-Sync Consent, CSRF-State & Callback Flow", () => {
       assert.equal(result.transactions.length, 2);
 
       // Transaktion 1 (Gehalt)
-      assert.equal(result.transactions[0].bankTransactionId, "tx-101");
+      // Nur transaction_id: nicht beständig, deshalb Ersatz-ID; sie dient noch zum Wiederfinden
+      assert.match(result.transactions[0].bankTransactionId, /^gen_[0-9a-f]{24}_0$/);
+      assert.deepEqual(result.transactions[0].previousIds, ["tx-101"]);
       assert.equal(result.transactions[0].amountCents, 125050);
       assert.equal(result.transactions[0].remittanceInformation, "Gehaltsabrechnung November 2026");
 
