@@ -2,10 +2,14 @@ import { POPULAR_BANK_INSTITUTIONS } from "../bank-institutions";
 import type { BankAccountType, BankProvider } from "../db/schema";
 import crypto from "node:crypto";
 import { UserFacingError } from "../errors";
+import { UNKNOWN_IBAN_MASK } from "./account-matching";
 import fs from "node:fs";
 
 export interface DiscoveredAccount {
+  /** Nur für diese Zustimmung gültig */
   accountExternalId: string;
+  /** Über alle Zustimmungen gleich, siehe account-matching.ts */
+  identificationHash?: string | null;
   ibanMasked: string;
   accountName: string;
   accountType: BankAccountType;
@@ -67,6 +71,12 @@ export interface BankSyncProvider {
     balanceCents?: number | null;
     resolvedAccountExternalId?: string;
   }>;
+
+  /** Beständige Kennung eines Kontos, null wenn der Anbieter keine kennt. */
+  fetchIdentificationHash(params: {
+    accountExternalId: string;
+    accessToken: string;
+  }): Promise<string | null>;
 
   /**
    * Beendet die Session beim Anbieter, damit die Zustimmung nicht bis zu ihrem
@@ -200,6 +210,11 @@ const UNBOOKED_STATUS = /^(PDNG|PEND.*|SCHD|HOLD|CNCL|RJCT)$/i;
  */
 class MockBankSyncProvider implements BankSyncProvider {
   name: BankProvider = "enable_banking";
+
+  /** Demo-Konten haben keine beständige Kennung. */
+  async fetchIdentificationHash(): Promise<string | null> {
+    return null;
+  }
 
   // Sandbox ohne echte Session beim Anbieter: nichts zu beenden
   async revokeSession(_accessToken: string): Promise<void> {}
@@ -686,6 +701,7 @@ export class EnableBankingLiveProvider implements BankSyncProvider {
       (acc: {
         uid?: string;
         id?: string;
+        identification_hash?: string;
         account_id?: { iban?: string; bban?: string };
         account_type?: string;
         currency?: string;
@@ -694,11 +710,12 @@ export class EnableBankingLiveProvider implements BankSyncProvider {
         const rawIban = acc.account_id?.iban || "";
         const masked = rawIban.length > 8
           ? `${rawIban.slice(0, 2)}** **** **** **** ${rawIban.slice(-4)}`
-          : "**** **** **** ****";
+          : UNKNOWN_IBAN_MASK;
         const isCard = acc.account_type?.toLowerCase().includes("card");
         const accountUid = acc.uid || acc.id || "";
 
         return {
+          identificationHash: acc.identification_hash || null,
           accountExternalId: accountUid || rawIban || `acc_${crypto.randomBytes(8).toString("hex")}`,
           ibanMasked: masked,
           accountName: acc.name || (isCard ? "Kreditkarte" : "Girokonto"),
@@ -716,6 +733,22 @@ export class EnableBankingLiveProvider implements BankSyncProvider {
       consentExpiresAt: expiresDate.toISOString().slice(0, 10),
       accounts,
     };
+  }
+
+  /** GET /sessions/{session_id} liefert zu jeder Konto-Kennung der Zustimmung den Hash. */
+  async fetchIdentificationHash(params: {
+    accountExternalId: string;
+    accessToken: string;
+  }): Promise<string | null> {
+    const response = await fetchBank(
+      `https://api.enablebanking.com/sessions/${encodeURIComponent(params.accessToken)}`,
+      { method: "GET", headers: { Authorization: `Bearer ${this.generateJwt()}` } }
+    );
+    if (!response.ok) {
+      throw new BankApiError(`Enable Banking Session konnte nicht gelesen werden (${response.status})`, response.status);
+    }
+    const data: { accounts_data?: { uid?: string; identification_hash?: string }[] } = await response.json();
+    return data.accounts_data?.find((a) => a.uid === params.accountExternalId)?.identification_hash || null;
   }
 
   /**

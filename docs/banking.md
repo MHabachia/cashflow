@@ -22,6 +22,14 @@ Cashflow kann Bankbuchungen und Kreditkartenumsätze über PSD2 (Enable Banking)
 4. Nach erfolgreicher Freigabe leitet die Bank zurück auf Cashflow (`/api/bank-sync/callback`). Die Konten und Karten werden angelegt.
 5. Über **„Alle synchronisieren“** oder den Sync-Button am jeweiligen Konto werden neue Umsätze abgerufen und automatisch bestehenden Fixkosten-Verträgen (Miete, Strom, Abos) bzw. Kategorien zugeordnet.
 
+## Wie die App Konten wiedererkennt
+
+Enable Banking vergibt bei jeder Zustimmung neue Konto-Kennungen. Damit das Erneuern kein Konto doppelt anlegt, speichert die App zusätzlich eine beständige Kennung (`identification_hash`). Sie wird aus der Kontonummer gebildet. Zwei Karten ohne IBAN oder zwei Währungskonten mit gemeinsamer IBAN bleiben so getrennt. Name, Nummer und Notizen kannst du ändern, das Konto wird trotzdem wiedererkannt.
+
+Konten, die vor Migration 15 verbunden wurden, bekommen die Kennung beim nächsten Abruf. Läuft die Zustimmung vorher ab, vergleicht die App die verkürzte IBAN und die Währung. Ist die Zuordnung nicht eindeutig, legt sie das Konto neu an. Den alten Eintrag kannst du dann löschen.
+
+Haben sich zwei Konten in einer früheren Version einen Eintrag geteilt, verbinde die Bank erneut. Das fehlende Konto kommt dann hinzu. Bereits vermischte Umsätze kann die App nicht trennen.
+
 ## Wie die App Buchungen wiedererkennt
 
 Übernommen werden nur gebuchte Umsätze. Vorgemerkte, reservierte und geplante kommen erst hinzu, wenn die Bank sie gebucht hat, abgebrochene und abgelehnte gar nicht.

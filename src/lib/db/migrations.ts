@@ -765,6 +765,17 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    id: 15,
+    name: "bank_accounts_identification_hash",
+    up: (sqlite) => {
+      // Beständige Konto-Kennung; bei bestehenden Konten trägt sie der nächste Abruf nach
+      const cols = sqlite.prepare("PRAGMA table_info(bank_accounts)").all() as { name: string }[];
+      if (!cols.some((c) => c.name === "identification_hash")) {
+        sqlite.exec("ALTER TABLE bank_accounts ADD COLUMN identification_hash TEXT;");
+      }
+    },
+  },
 ];
 
 /**
