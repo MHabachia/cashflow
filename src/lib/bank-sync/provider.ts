@@ -459,6 +459,32 @@ export function normalizePrivateKey(rawKey: string): crypto.KeyObject {
   }
 }
 
+interface ApiAccountNumber {
+  identification?: string;
+  scheme_name?: string;
+}
+
+/** Kontoarten von Enable Banking (`cash_account_type`), alle übrigen gelten als Girokonto. */
+const ACCOUNT_KINDS: Record<string, { type: BankAccountType; label: string } | undefined> = {
+  CARD: { type: "credit_card", label: "Kreditkarte" },
+  SVGS: { type: "savings", label: "Sparkonto" },
+};
+const DEFAULT_ACCOUNT_KIND = { type: "checking" as BankAccountType, label: "Girokonto" };
+
+/** Kartennummer vor Kontonummer. Andere Kennungen, etwa Kundennummern, bezeichnen kein Konto. */
+const ACCOUNT_NUMBER_SCHEMES = ["CPAN", "BBAN"];
+
+/** Letzte vier Stellen der Karten- oder Kontonummer, falls die Bank sie unverdeckt liefert. */
+function maskAccountNumber(numbers: (ApiAccountNumber | undefined)[]): string {
+  for (const scheme of ACCOUNT_NUMBER_SCHEMES) {
+    for (const number of numbers) {
+      const lastDigits = number?.scheme_name === scheme ? number.identification?.trim().match(/\d{4}$/)?.[0] : undefined;
+      if (lastDigits) return `**** **** **** ${lastDigits}`;
+    }
+  }
+  return UNKNOWN_IBAN_MASK;
+}
+
 /**
  * Enable Banking Live-Provider für echte PSD2 Open Banking Verbindungen
  * (erfordert ENABLE_BANKING_APPLICATION_ID und ENABLE_BANKING_PRIVATE_KEY).
@@ -702,24 +728,28 @@ export class EnableBankingLiveProvider implements BankSyncProvider {
         uid?: string;
         id?: string;
         identification_hash?: string;
-        account_id?: { iban?: string; bban?: string };
-        account_type?: string;
+        account_id?: { iban?: string; other?: ApiAccountNumber };
+        all_account_ids?: ApiAccountNumber[];
+        cash_account_type?: string;
         currency?: string;
+        /** Kontoinhaber, nicht die Bezeichnung des Kontos */
         name?: string;
+        product?: string;
+        details?: string;
       }) => {
         const rawIban = acc.account_id?.iban || "";
         const masked = rawIban.length > 8
           ? `${rawIban.slice(0, 2)}** **** **** **** ${rawIban.slice(-4)}`
-          : UNKNOWN_IBAN_MASK;
-        const isCard = acc.account_type?.toLowerCase().includes("card");
+          : maskAccountNumber([acc.account_id?.other, ...(acc.all_account_ids ?? [])]);
+        const kind = ACCOUNT_KINDS[acc.cash_account_type ?? ""] ?? DEFAULT_ACCOUNT_KIND;
         const accountUid = acc.uid || acc.id || "";
 
         return {
           identificationHash: acc.identification_hash || null,
           accountExternalId: accountUid || rawIban || `acc_${crypto.randomBytes(8).toString("hex")}`,
           ibanMasked: masked,
-          accountName: acc.name || (isCard ? "Kreditkarte" : "Girokonto"),
-          accountType: (isCard ? "credit_card" : "checking") as BankAccountType,
+          accountName: acc.product?.trim() || acc.details?.trim() || acc.name?.trim() || kind.label,
+          accountType: kind.type,
           currency: acc.currency || "EUR",
           balanceCents: null,
         };

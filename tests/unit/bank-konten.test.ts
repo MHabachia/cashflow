@@ -19,7 +19,10 @@ interface ApiAccount {
   uid: string;
   identification_hash?: string;
   account_id?: { iban?: string; other?: { identification: string; scheme_name: string } };
+  all_account_ids?: { identification: string; scheme_name: string }[];
   name?: string;
+  product?: string;
+  details?: string;
   currency?: string;
   cash_account_type?: string;
 }
@@ -172,6 +175,76 @@ describe("Bankkonten wiedererkennen", async () => {
     assert.deepEqual([accountsOf(otherBank), accountsOf(foreign)], untouched);
   });
 
+  it("übernimmt Kontoart und Bezeichnung von der Bank", async () => {
+    const bankId = createBank("konto-art");
+    const holder = { name: "Erika Muster" };
+    const rows = await connect("konto-art", bankId, [
+      card("a", { ...holder, product: "Visa Gold", details: "Meine Karte" }),
+      card("b", { ...holder, cash_account_type: "SVGS", details: "Tagesgeld" }),
+      card("c", { ...holder, cash_account_type: "CACC" }),
+      card("d", { name: undefined, cash_account_type: "SVGS" }),
+      card("e", { name: undefined, cash_account_type: "LOAN" }),
+    ]);
+    assert.deepEqual(Object.fromEntries(rows.map((r) => [r.accountName, r.accountType])), {
+      "Visa Gold": "credit_card",
+      Tagesgeld: "savings",
+      "Erika Muster": "checking",
+      Sparkonto: "savings",
+      Girokonto: "checking",
+    });
+  });
+
+  it("zeigt ohne IBAN die letzten vier Stellen der Karten- oder Kontonummer, sonst nichts", async () => {
+    const bankId = createBank("konto-stellen");
+    const other = (identification: string, scheme_name: string) => ({ account_id: { other: { identification, scheme_name } } });
+    const rows = await connect("konto-stellen", bankId, [
+      card("1 Karte", other("5401********9876", "CPAN")),
+      card("2 Konto", other("0532013000", "BBAN")),
+      card("3 Kunde", other("12345678", "CUST")),
+      card("4 Verdeckt", other("5401********", "CPAN")),
+      card("5 Karte vor Konto", { ...other("0532013000", "BBAN"), all_account_ids: [{ identification: "5401 2345 6789 1111", scheme_name: "CPAN" }] }),
+    ]);
+    assert.deepEqual(rows.map((r) => r.ibanMasked), [
+      "**** **** **** 9876",
+      "**** **** **** 3000",
+      UNKNOWN_IBAN_MASK,
+      UNKNOWN_IBAN_MASK,
+      "**** **** **** 1111",
+    ]);
+  });
+
+  it("berichtigt Kontoart und Nummer einer Karte aus 1.1.3 beim Erneuern, der Name bleibt", async () => {
+    const userId = "konto-berichtigt";
+    const bankId = createBank(userId);
+    const now = new Date();
+    db.insert(s.bankAccounts)
+      .values({ id: "alt-karte", userId, connectedBankId: bankId, accountExternalId: crypto.randomUUID(), ibanMasked: UNKNOWN_IBAN_MASK, accountName: "Erika Muster", accountType: "checking", currency: "EUR", balanceCents: -5000, autoSync: true, createdAt: now, updatedAt: now })
+      .run();
+    const rows = await connect(userId, bankId, [
+      card("h", { product: "Visa Gold", account_id: { other: { identification: "5401********9876", scheme_name: "CPAN" } } }),
+    ]);
+    assert.deepEqual(
+      rows.map((r) => [r.id, r.accountName, r.accountType, r.ibanMasked, r.balanceCents]),
+      [["alt-karte", "Erika Muster", "credit_card", "**** **** **** 9876", -5000]]
+    );
+  });
+
+  it("nimmt ein erkanntes Sparkonto aus dem Startsaldo der Prognose, nicht aus dem Nettovermögen", async () => {
+    const { computeBalanceBreakdown, computeLiquidityForecast } = await import("../../src/lib/forecast");
+    const userId = "konto-prognose";
+    const bankId = createBank(userId);
+    await connect(userId, bankId, [
+      giro("giro", "DE89370400440532013000"),
+      card("karte"),
+      card("spar", { cash_account_type: "SVGS" }),
+    ]);
+    for (const [name, balanceCents] of [["giro", 100000], ["karte", -20000], ["spar", 500000]] as const) {
+      db.update(s.bankAccounts).set({ balanceCents }).where(orm.and(orm.eq(s.bankAccounts.connectedBankId, bankId), orm.eq(s.bankAccounts.accountName, name))).run();
+    }
+    assert.equal(computeLiquidityForecast(userId).startBalanceCents, 80000);
+    assert.equal(computeBalanceBreakdown(userId).netWorthCents, 580000);
+  });
+
   describe("Hash nachtragen", () => {
     /** Konto aus 1.1.3: ohne Hash, abgerufen über den echten Provider. */
     async function syncWithSession(t: import("node:test").TestContext, userId: string, accountId: string, sessionResponse: () => Response) {
@@ -244,6 +317,11 @@ describe("Zuordnung der Konten", () => {
   it("erkennt ein einzelnes Konto ohne Hash und ohne IBAN", () => {
     const stored = [entry({}), entry({ ibanMasked: "DE** **** **** **** 1234" })];
     assert.deepEqual(matchBankAccounts([entry({ identificationHash: "h" })], stored), [stored[0]]);
+    // Die Bank liefert eine Kartennummer, die 1.1.3 nicht gespeichert hat
+    const withNumber = entry({ identificationHash: "h", ibanMasked: "**** **** **** 9876" });
+    assert.deepEqual(matchBankAccounts([withNumber], stored), [stored[0]]);
+    const withIban = entry({ identificationHash: "h", ibanMasked: "DE** **** **** **** 9999" });
+    assert.deepEqual(matchBankAccounts([withIban], stored), [null]);
   });
 
   it("rät nicht, wenn mehrere Konten ohne Hash passen", () => {

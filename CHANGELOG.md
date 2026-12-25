@@ -6,7 +6,12 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 
 Mit Datenbank-Migration (15): neue Spalte für die beständige Konto-Kennung. Nach dem Update jede Bank einmal abrufen, bevor ihre Zustimmung abläuft.
 
+### Changed
+- Neu verbundene Konten heißen wie das Produkt bei der Bank statt wie der Kontoinhaber. Vorhandene Namen bleiben.
+- Konten ohne IBAN zeigen die letzten vier Stellen der Karten- oder Kontonummer, falls die Bank sie liefert.
+
 ### Fixed
+- Verbundene Kreditkarten und Sparkonten erscheinen nicht mehr als Girokonto. Bei vorhandenen Konten gilt das, sobald du die Zustimmung erneuerst. Sparkonten zählen dann nicht mehr zum Startsaldo der Prognose, sie kann dadurch sinken. Das Nettovermögen bleibt gleich.
 - Zwei Konten ohne IBAN bei derselben Bank, etwa Kreditkarten, teilen sich beim Verbinden nicht mehr einen Eintrag. Das gilt auch für Währungskonten mit gemeinsamer IBAN. Fehlt dir ein solches Konto, verbinde die Bank erneut.
 - Hast du die Nummer eines verbundenen Kontos geändert, legt das Erneuern der Zustimmung es nicht mehr ein zweites Mal an, und deine Nummer bleibt erhalten.
 
