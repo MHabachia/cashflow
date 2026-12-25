@@ -356,7 +356,8 @@ export async function updateTransactionAction(input: TransactionInput) {
       amountCents: data.amountCents,
       date: data.date,
       description: data.description.trim(),
-      merchant: data.merchant?.trim() || null,
+      // Ohne Angabe bleibt der Händler: Der Bearbeiten-Dialog kennt das Feld nicht
+      ...(data.merchant !== undefined ? { merchant: data.merchant?.trim() || null } : {}),
       paymentMethod: data.paymentMethod,
       receiptPath: data.receiptPath ?? null,
       bankAccountId: newBankAccountId,
