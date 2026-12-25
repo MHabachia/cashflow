@@ -4,6 +4,9 @@ Alle wichtigen Änderungen an Cashflow. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Fixed
+- Beim Bearbeiten einer Buchung bleibt der Händler erhalten. Bisher ging er verloren, und Regeln für den Händler sowie die Abo-Erkennung stützten sich nur noch auf die Beschreibung.
+
 ## [1.1.2] – 2026-12-25
 
 Fehlerkorrekturen für Bankanbindung, Import, Sicherung und Hintergrundaufgaben. Keine Datenbank-Migration.

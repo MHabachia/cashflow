@@ -226,7 +226,7 @@ function findDetachedTransaction(
   return candidates.find(
     (c) =>
       !fetchedIds.has(c.bankTransactionId!) &&
-      // Beim Bearbeiten geht der Händler verloren, die Beschreibung bleibt
+      // Bis 1.1.2 leerte das Bearbeiten den Händler, dann zählt die Beschreibung
       (c.merchant === null
         ? c.description === raw.merchantName
         : c.merchant === raw.merchantName.slice(0, 50))

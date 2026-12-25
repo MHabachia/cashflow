@@ -151,7 +151,7 @@ describe("Bank trennen und neu verbinden", async () => {
     ]);
     const before = rowsOf(userId).map((r) => r.id).sort();
     assert.equal(before.length, 3);
-    // Bearbeiten im Dialog leert den Händler, die Beschreibung bleibt
+    // Bis 1.1.2 leerte das Bearbeiten den Händler, die Beschreibung blieb
     db.update(s.transactions).set({ merchant: null }).where(orm.eq(s.transactions.description, "Bäckerei")).run();
 
     await disconnect(t, "re-gen-1");
@@ -301,5 +301,24 @@ describe("Bank trennen und neu verbinden", async () => {
     const res = await txActions.updateTransactionAction({ ...editInput(rowsOf(userId)[0], null), categoryId: catFood(userId) });
     assert.equal(res.success, true);
     assert.equal(rowsOf(userId)[0].bankTransactionId, "E-1");
+  });
+
+  it("behält den Händler beim Bearbeiten, solange er nicht ausdrücklich geändert wird", async (t) => {
+    const userId = "re-merchant";
+    createUser(userId);
+    await sync(t, connectBank("re-merchant-1", userId), userId, [raw({ bankTransactionId: "H-1" })]);
+    const merchant = () => rowsOf(userId)[0].merchant;
+    // Wie der Bearbeiten-Dialog: ohne Händler und ohne Kontowechsel
+    const { merchant: _merchant, bankAccountId: _account, ...input } = editInput(rowsOf(userId)[0], null);
+
+    assert.equal((await txActions.updateTransactionAction({ ...input, description: "Wocheneinkauf" })).success, true);
+    assert.equal(rowsOf(userId)[0].description, "Wocheneinkauf");
+    assert.equal(merchant(), "Markt am Eck");
+
+    assert.equal((await txActions.updateTransactionAction({ ...input, merchant: " Hofladen " })).success, true);
+    assert.equal(merchant(), "Hofladen");
+
+    assert.equal((await txActions.updateTransactionAction({ ...input, merchant: null })).success, true);
+    assert.equal(merchant(), null);
   });
 });
